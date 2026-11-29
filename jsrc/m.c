@@ -98,7 +98,7 @@ This might be a big waste of memory.  To avoid it, we make the rule that when a 
 There is an exception to this rule.  Consider an operation such as >@:(f"1), where the result of f will be immediately opened.  In this case it is OK to leave a virtual block in the (boxed) result of f"1.  The WILLBEOPENED flag in jt
 tells the verb that its result will be immediately opened.
 
-Similarly, the WILLBEREALIZED flag in jt tell the routine not to create a virtual block, because it will be immediately realized by the caller.
+Similarly, the WILLBEREALIZED flag in jt tells the routine not to create a virtual block, because it will be immediately realized by the caller.
 
 = Faux-virtual and Unincorpable blocks =
 
@@ -126,6 +126,8 @@ Primitives execute inplace when
 * the result fits in the space of the overwritten argument
 
 An unincorpable block may be marked as inplaceable.  For example, in (f"1 inplaceable expression) the unincorpable block will point to successive cells of the inplaceable expression, which may be modified by the operation.
+
+Arguments to explicit definitions are given special treatment: they can be assigned to x/y without being realized, and if they were abandoned they are still inplaceable.
 
 == Memory-mapped files ==
 
@@ -253,7 +255,7 @@ Name lookup involves
 * create a reference for named ACVs
 * encode whether the name was found in a public or private symbol table
 
-In values stored in a symbol table, the type of the word (which must be noun or ACV) is encoded along with the type of the symbol table.
+In values stored in a symbol table, the type of the word (which must be noun or ACV) and the type of the symbol table are encoded in LSBs.
 
 == To support IRS ==
 
@@ -263,7 +265,7 @@ Verbs that support IRS need the verb rank of each argument.  This is encoded in 
 
 Encoding verb rank in the arguments means that the argument addresses are not available until the encoded verb rank has settled in the argument register.  This is OK for most primitives,
 but for the arithmetic dyads that support speedy singletons, it slows the verb down by several cycles because the singleton test does not depend on the verb rank.  For these verbs,
-on 64-bit systems the verb ranks are encoded in the /top/ 16 bits of jt, which now does quadruple duty.
+on 64-bit systems the verb ranks are encoded in the /top/ 16 bits of jt, which thus does quadruple duty.
 
 = Allocation management =
 
@@ -290,7 +292,7 @@ The block header contains
 * allocator work area
 * shape
 
-The allocator work area is 2 bytes that must never be modified, plus (on systems supporting multithreading) owning thread# and a lock field.  The 2 bytes indicate the size of the block and, for small blocks, the offset of the block in its chain unit.
+The allocator work area is 2 bytes that must never be modified, plus (on systems supporting multithreading) originating thread# and a lock field.  The 2 bytes indicate the size of the block and, for small blocks, the offset of the block in its chain unit.
 
 == GMP blocks ==
 
@@ -311,9 +313,9 @@ Symbol tables are a type of their own, containing pointers to other names and va
 definition.  Flags in the rank (AR) field of the symbol table indicate which kind of symbol table it is and its status.  In any case, when the symbol table is freed all the symbols and their associated names and values are freed first.
 
 Private symbol tables are special because they are tied to an explicit definition.  When a valence of an explicit definition is processed, all names that can be recognized in the definition are collected, and a symbol
-table large enough to hold them is allocated.  A symbol is then permanently allocated for each name.  This /explicit symbol table/ is sotred in the h field of the V blovk for the ACV and persists as long
+table large enough to hold them is allocated.  A symbol is then permanently allocated for each name.  This /explicit symbol table/ is stored in the h field of the V block for the ACV and persists as long
 as the ACV is allocated.  It is used when possible, because the preallocated information avoids lookups through the symbol table.
-If the explicit definition is recursive, or if it is already running in another thread, the explicit symbol table is cloned and the cloned table is used.
+If the explicit definition is recursive, or if it is already running in another thread, the explicit symbol table is cloned and the cloned table is used.  The cloned table must do name and value lookups.
 
 Each thread has a /dummy symbol table/ that is used when no explicit definition is running (i. e. execution is from the console).  The dummy table contains no names and cannot be written to.  To make detection of the
 dummy table fast, it is allocated /not/ on a cacheline boundary and is never freed.

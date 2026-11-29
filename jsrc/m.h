@@ -43,14 +43,23 @@
 #define LEAKSNIFF 0
 #define SHOWALLALLOC 0 // to display log of allo/free after peekdata set
 /* useful code for finding leaks when SHOWALLALLOC=1
-allo =. <;._2 ,&LF wd 'clippaste'
-allo =. (#~ '0' = {.@>) allo
+Insert typeout at important points
+
+f =: {{
+log =. <;._2 ,&LF wd 'clippaste'
+isallo =. '0000' -:"1 (4)&{.@> log
+allo =. isallo # allo
+labelx =. (- i.@#) I. -. isallo  NB. index of label in allo
 plus =. 0 {:: plusminus =. ({:@> </. }:"1@:>) allo
 oc=: i.~ (] - {) /:@/:
 leakx=.-.&:(,. oc)&>/ (i.~&.> {.) plusminus
 plusxo =. (,. oc) i.~ plus
-]leakxx =. plusxo i. leakx  NB. index of leaking allocation
-]leakxx { plus  NB. address of leaking block
+leakxx =. plusxo i. leakx  NB. index of leaking allocation
+smoutput 'leaking blocks' , leakxx { plus  NB. address of leaking blocks
+smoutput 'label before leaking blocks' , > (labelx I. leakx) { (-. isallo) # log
+''
+}}
+f ''
  */
 /*  to analyze
 ;@:(<@({.~  2 | #)/.)~ (#~ ('0000' -: 4&{.)@>) {.@;:;._2 wd 'clippaste'

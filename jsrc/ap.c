@@ -518,8 +518,8 @@ static DF2(jtinfixprefix2){DF12IP;PROLOG(00202);A fs;I __attribute__((aligned(AB
  }else{
   RZ(fs=createcycliciterator((A)&cger, self));  // use a verb that cycles through the gerunds.  NOTE cger is incompletely filled in & must be read with FAV()
  }
- V *vf=FAV(fs);  // if verb, point to its u operand
- if(vf->mr>=AR(w)){
+ V *vf=FAV(fs); I ewr=MAX(AR(w),1);  // if verb, point to its u operand; ewr=effective rank of w (atom treated as singleton list)
+ if(vf->mr>=ewr){   // vf will be applied on subarrays whose rank is the same as w.  If there is only one cell in each execution...
   // we are going to execute f without any lower rank loop.  Thus we can use the BOXATOP etc flags here.  These flags are used only if we go through the full assemble path
   state |= vf->flag2>>(VF2BOXATOP1X-ZZFLAGBOXATOPX);  // Don't touch fs yet, since we might not loop
   state &= ~(vf->flag2>>(VF2ATOPOPEN1X-ZZFLAGBOXATOPX));  // We don't handle &.> here; ignore it
@@ -536,7 +536,7 @@ static DF2(jtinfixprefix2){DF12IP;PROLOG(00202);A fs;I __attribute__((aligned(AB
  I stride;  // number of items to advance virtual-arg pointers by between cells
  I strideb;  // stride*number of bytes per cell (not used for prefix)
  I wi; SETIC(w,wi);  // wi=#items of w
- PROD(wc,AR(w)-1,AS(w)+1);  // #atoms in cell of a.  Overflow possible only if wi==0, which will go to fill
+ PROD(wc,ewr-1,AS(w)+1);  // #atoms in cell of a.  Overflow possible only if wi==0, which will go to fill
  // set up for prefix/infix.  Calculate # result slots
  if(a!=mark){
   // infix.
@@ -574,7 +574,7 @@ static DF2(jtinfixprefix2){DF12IP;PROLOG(00202);A fs;I __attribute__((aligned(AB
   ZZPARMS(1,zi,1,1)
 #define ZZINSTALLFRAME(optr) *optr++=zi;
 
-  I vr=AR(w); vr+=(vr==0);  // rank of infix is same as rank of w, except that atoms are promoted to singleton lists
+// obsolete   I vr=AR(w); vr+=(vr==0);  // rank of infix is same as rank of w, except that atoms are promoted to singleton lists
 
   // Allocate a virtual block for the argument, and give it initial shape and atomcount
   fauxblock(virtafaux); fauxblock(virtwfaux); A virtw, virta;
@@ -582,17 +582,17 @@ static DF2(jtinfixprefix2){DF12IP;PROLOG(00202);A fs;I __attribute__((aligned(AB
   // NOTE: gerund/ is encoded as `:, so we can be sure id==SLASH does not have gerund
   if(((FAV(fs)->id^CSLASH)|((ilnabs|(wi&(SGNTO0(ilnval))))^2))){   // char==/ and (ilnabs==2, but not if input array is odd and ilnval is neg)
    // normal case, infix/prefix.  Allocate a virtual block
-   fauxvirtual(virtw,virtwfaux,w,vr,ACUC1);
+   fauxvirtual(virtw,virtwfaux,w,ewr,ACUC1);
 
    ilnabs=(ilnabs>wi)?wi:ilnabs;  // ilnabs will be used to allocate virtual arguments - limit to size of w
-   I *virtws=AS(virtw); virtws[0]=ilnabs; MCISH(virtws+1,AS(w)+1,vr-1) AN(virtw)=ilnabs*wc; // shape is (infix size),(shape of cell)  tally is #items*celllength
+   I *virtws=AS(virtw); virtws[0]=ilnabs; MCISH(virtws+1,AS(w)+1,ewr-1) AN(virtw)=ilnabs*wc; // shape is (infix size),(shape of cell)  tally is #items*celllength
   }else{
    // 2 f/\ y.  The virtual args are now ITEMS of w rather than subarrays
-   fauxvirtual(virta,virtafaux,w,vr-1,ACUC1); // first block is for a
-   MCISH(AS(virta),AS(w)+1,vr-1); AN(virta)=wc; // shape is (shape of cell)  tally is celllength
-   fauxvirtual(virtw,virtwfaux,w,vr-1,ACUC1);  // second is w
+   fauxvirtual(virta,virtafaux,w,ewr-1,ACUC1); // first block is for a
+   MCISH(AS(virta),AS(w)+1,ewr-1); AN(virta)=wc; // shape is (shape of cell)  tally is celllength
+   fauxvirtual(virtw,virtwfaux,w,ewr-1,ACUC1);  // second is w
    AK(virtw) += strideb >> (SGNTO0(ilnval));  // we want to advance 1 cell.  If ilnval is positive, strideb is 1 cell; otherwise strideb is 2 cells
-   MCISH(AS(virtw),AS(w)+1,vr-1); AN(virtw)=wc; // shape is (shape of cell)  tally is celllength
+   MCISH(AS(virtw),AS(w)+1,ewr-1); AN(virtw)=wc; // shape is (shape of cell)  tally is celllength
    // advance from f/ to f and get the function pointer.  Note that 2 <@(f/)\ will go through here too
    fs=FAV(fs)->fgh[0]; f1=FAV(fs)->valencefns[1];
    // mark that we are handling this case

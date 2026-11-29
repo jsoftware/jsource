@@ -27,6 +27,9 @@ void*libcblas=0;
 char hascblas=0;
 C    cblasfile[1000]="";
 char hasopenmp=0;
+void (*jopenblas_set_num_threads)(int)=0; // OpenBLAS only, else NULL
+int (*jopenblas_get_num_threads)(void)=0; // OpenBLAS only, else NULL
+char blasnt_user=0; // user set OPENBLAS_NUM_THREADS, GOTO_NUM_THREADS or OMP_NUM_THREADS
 
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
@@ -353,4 +356,24 @@ void cblasinit(C*libpath) {
 #endif // IMPORTCBLASLIB
 
  hascblas= !!libcblas;
+#if !defined(__APPLE__) && !defined(__wasm__) && !defined(IMPORTCBLASLIB)
+ if(libcblas){
+  jopenblas_set_num_threads=(void(*)(int))GETPROCADDRESS(libcblas,"openblas_set_num_threads");
+  jopenblas_get_num_threads=(int(*)(void))GETPROCADDRESS(libcblas,"openblas_get_num_threads");
+  if(!jopenblas_get_num_threads)jopenblas_set_num_threads=0; // need both
+  blasnt_user=getenv("OPENBLAS_NUM_THREADS")||getenv("GOTO_NUM_THREADS")||getenv("OMP_NUM_THREADS");
+ }
+#endif
+}
+
+int jtblasnt1(J jt,D work){
+ if(!hascblas||!jopenblas_set_num_threads||blasnt_user||work>=BLASNT_THRES)R 0;
+ int nt=jopenblas_get_num_threads(); // current count, possibly set by the user at run time
+ if(nt<=1)R 0; // already single-threaded
+ if(__atomic_load_n(&JT(jt,wthreadhwmk),__ATOMIC_ACQUIRE))R -1; // J has created worker threads: leave OpenBLAS alone
+ jopenblas_set_num_threads(1);
+ R nt;
+}
+void blasntrestore(int nt){
+ if(nt>0)jopenblas_set_num_threads(nt);
 }

@@ -937,12 +937,15 @@ oflo2:
 #endif
     D *av=DAV(a), *wv=DAV(w), *zv=DAV(z);  //  pointers to sections
     I flgs=SHMSK(AFLAG(a),AFUPPERTRIX-FLGAUTRIX,FLGAUTRI)|SHMSK(AFLAG(w),AFUPPERTRIX-FLGWUTRIX,FLGWUTRI);  // flags from a or w
-    if(smallprob || 0>(I)FLOAT16TOFLOAT(JT(jt,dgemm_thres)) || (I)probsize<(I)FLOAT16TOFLOAT(JT(jt,dgemm_thres))){   // test for BLAS.  For AVX2 this should not be taken; for other architectures tuning is required
+    int bnt=0; // OpenBLAS threads to restore after the product
+    if(smallprob || 0>(I)FLOAT16TOFLOAT(JT(jt,dgemm_thres)) || (I)probsize<(I)FLOAT16TOFLOAT(JT(jt,dgemm_thres))
+       || (0>(bnt=jtblasnt1(jt,(D)m*n*p)) && 0<(I)FLOAT16TOFLOAT(JT(jt,dgemm_thres)))){ // test for BLAS
      smallprob=1^cachedmmult(jt,av,wv,zv,m,n,p,flgs);  // run the cached mult; if NaN error, remember that fact
     } else {
      mvc(m*n*sizeof(D),DAV(z),MEMSET00LEN,MEMSET00);
      dgemm_nn(m,n,p,1.0,av,p,1,wv,n,1,0.0,zv,n,1);
     }
+    blasntrestore(bnt);
 #endif
    }
    // If there was a floating-point error, retry it the old way in case it was _ * 0
@@ -963,13 +966,16 @@ oflo2:
    IL probsize = m*n*(IL)p;  // This is proportional to the number of multiply-adds.  We use it to select the implementation
    I smallprob=probsize<1000;  // set if we do the old-fashioned way, possibly after error
    if(!smallprob){  // use old-fashioned way if small.  16b3.4 comes though here
-    if(0>(I)FLOAT16TOFLOAT(JT(jt,zgemm_thres)) || (I)probsize<(I)FLOAT16TOFLOAT(JT(jt,zgemm_thres))){
+    int bnt=0;  // OpenBLAS threads to restore after the product
+    if(0>(I)FLOAT16TOFLOAT(JT(jt,zgemm_thres)) || (I)probsize<(I)FLOAT16TOFLOAT(JT(jt,zgemm_thres))
+       || (0>(bnt=jtblasnt1(jt,4.0*m*n*p)) && 0<(I)FLOAT16TOFLOAT(JT(jt,zgemm_thres)))){ // test for BLAS
      smallprob=1^cachedmmult(jt,DAV(a),DAV(w),DAV(z),m,n*2,p*2,SHMSK(AFLAG(a),AFUPPERTRIX-FLGAUTRIX,FLGAUTRI)|SHMSK(AFLAG(w),AFUPPERTRIX-FLGWUTRIX,FLGWUTRI)|FLGCMP);  // Do the fast matrix multiply - complex.  Change widths to widths in D atoms, not complex atoms  TUNE  this is 130x130 times 130x130
     } else {
       // Large problem - start up BLAS
       mvc(2*m*n*sizeof(D),DAV(z),MEMSET00LEN,MEMSET00);
       zgemm_nn(m,n,p,(dcomplex*)&zone,(dcomplex*)DAV(a),p,1,(dcomplex*)DAV(w),n,1,(dcomplex*)&zzero,(dcomplex*)DAV(z),n,1);
     }
+    blasntrestore(bnt);
    }
    if(smallprob||NANTEST){Z c,*u,*v,*wv,*x,*zv;
     // There was a floating-point error.  In case it was 0*_ retry old-style

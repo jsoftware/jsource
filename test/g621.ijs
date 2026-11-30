@@ -173,8 +173,17 @@ NB. Inplacing
 (1e6 * 8 * IF64 { 3.6 4.1) < 7!:2 '0.5&+@#"0`-:@.(0"0) 1. + i. _1e6'  NB. not inplaceable: create, add (inplace on 64 bits), (apply vb), grade, from, apply gerund vb (not inplace), copy result
 (1e6 * SZI * IF64 { 5.75 5.1) < 7!:2 '(i. 1e6) (0.5&+@#"0@])`-:@.(0"0) i. _1e6'  NB. not inplaceable
 
-
-
+'domain error' -: ". etx '0@.0'
+'domain error' -: ". etx '0.2@.0'
+'domain error' -: ". etx '0j2@.0'
+36 -: +:`-`*:@._1 (6)
+36 -: +:`-`*:@.2 (6)
+_6 -: +:`-`*:@._2 (6)
+_6 -: +:`-`*:@.1 (6)
+12 -: +:`-`*:@._3 (6)
+12 -: +:`-`*:@.0 (6)
+'index error' -: ". etx '+:`-`*:@._4'
+'index error' -: ". etx '+:`-`*:@.3'
 
 epilog''
 

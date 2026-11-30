@@ -41,22 +41,21 @@
 
 
 #define LEAKSNIFF 0
-#define SHOWALLALLOC 0 // to display log of allo/free after peekdata set
+#define SHOWALLALLOC 1      // scaf! // to display log of allo/free after peekdata set
 /* useful code for finding leaks when SHOWALLALLOC=1
 Insert typeout at important points
 
 f =: {{
-log =. <;._2 ,&LF wd 'clippaste'
+if. 0 = #y do. log =: <;._2 ,&LF wd 'clippaste' else. log =: y end.
 isallo =. '0000' -:"1 (4)&{.@> log
-allo =. isallo # allo
+allo =. isallo # log
 labelx =. (- i.@#) I. -. isallo  NB. index of label in allo
-plus =. 0 {:: plusminus =. ({:@> </. }:"1@:>) allo
-oc=: i.~ (] - {) /:@/:
-leakx=.-.&:(,. oc)&>/ (i.~&.> {.) plusminus
-plusxo =. (,. oc) i.~ plus
-leakxx =. plusxo i. leakx  NB. index of leaking allocation
-smoutput 'leaking blocks' , leakxx { plus  NB. address of leaking blocks
-smoutput 'label before leaking blocks' , > (labelx I. leakx) { (-. isallo) # log
+leaks =. (;@:(<@({.~ '+' -@= {:@,)/.)~   }:"1) uallo =. > allo
+leakx=.uallo i: leaks
+leakx =. /:~ leakx [ leaks =. leaks /: leakx
+smoutput 'indexes of leaks: ' , ":leakx  NB. address of leaking blocks
+smoutput 'leaking blocks' , leaks  NB. address of leaking blocks
+smoutput 'label before leaking blocks' , > (<: labelx I. leakx) { (<'none') ,~ (-. isallo) # log
 ''
 }}
 f ''

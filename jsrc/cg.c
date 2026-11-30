@@ -374,10 +374,10 @@ F2(jtagendai){F12IP;I flag;
  ARGCHK2(a,w)
  ASSERT(NOUN&AT(a),EVDOMAIN);  // u must always be a gerund
  if(unlikely(NOUN&AT(w))){  // noun form, as before
-  if(likely(AT(w)&INT+B01&&likely(AN(w)==1))){  // dominant case of integer singleton
-   I j=BIV0(w); j+=REPSGN(j)&AN(w); ASSERT(BETWEENO(j,0,AN(a)),EVINDEX) if(AT(AAV(a)[j])&VERB)R AAV(a)[j];  // extract index, handle negative, verify inrange, return selected verb (if it is a verb)
+  if(likely(AT(a)&BOX)&&likely(AT(w)&INT+B01&&likely(AN(w)==1))){  // dominant case of integer singleton
+   I j=BIV0(w); j+=REPSGN(j)&AN(a); ASSERT(BETWEENO(j,0,AN(a)),EVINDEX) if(AT(AAV(a)[j])&VERB)R AAV(a)[j];  // extract index, handle negative, verify inrange, return selected verb (if it is a verb)
   } 
-  R exg(gerfrom(w,a));  // fall through to general case: multiple verbs selected, or nonverb.  This can return any type
+  R exg(gerfrom(w,a));  // fall through to general casu@e: multiple verbs selected, or nonverb.  This can return any type
  }
  RZ(a=fxeachv(1L,a));  // verb v.  Create a "BOX" type holding the verb form of each gerund in u, ensuring they are all verbs
   // Calculate NOLOCCHG/VNONAME+VNOSELF from all of the verbs (both a and w), provided the user can handle it

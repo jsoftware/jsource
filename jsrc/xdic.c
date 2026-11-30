@@ -1529,12 +1529,12 @@ static DF2(jtdicmgeto){DF12IP;   // length of head/tail, specified by user
  if(dir)DO((I)nkvs>>1, UI4 t=nodens[i]; nodens[i]=nodens[nkvs-1-i]; nodens[nkvs-1-i]=t;)  //reverse to LR order if called for.  This allows overstore on the final copy
 
  // step 3 - copy the kvs
- // allocate the result(s), and run through the indexes, copying
+ // allocate the result(s) (recursive if recursible), and run through the indexes, copying
  A zak=0, zav=0;  // result keys, values; number of results
  I leadax=1-(flags>>MGETFLGK1X);  // number of leading axes to prepend - 0 if single key
  JMCDECL(endmask)  // declare copy mask
  if(flags&MGETFLGK){  // if user wants keys
-  GAE0(zak,dic->bloc.ktype,dic->bloc.kaii*nkvs,leadax+AN(dic->bloc.kshape),goto exitkeyvals)
+  GAE0(zak,dic->bloc.ktype,dic->bloc.kaii*nkvs,leadax+AN(dic->bloc.kshape),goto exitkeyvals) AFLAGINIT(zak,dic->bloc.ktype&RECURSIBLE)
   AS(zak)[0]=nkvs; MCISH(&AS(zak)[leadax],IAV1(dic->bloc.kshape),AN(dic->bloc.kshape)) C *zv=CAVn(leadax+AN(dic->bloc.kshape),zak);  // allocate result
   UI zx,nodex=nodens[0];  // 1 unroll
   JMCSETMASK(endmask,kib>>32,0)
@@ -1548,7 +1548,7 @@ static DF2(jtdicmgeto){DF12IP;   // length of head/tail, specified by user
  DICLKRDRELK(dic,lv)   // release our lock on keys
 
  if(flags&MGETFLGV){  // if user wants values... 
-  GAE0(zav,dic->bloc.vtype,dic->bloc.vaii*nkvs,leadax+AN(dic->bloc.vshape),goto exitvals)
+  GAE0(zav,dic->bloc.vtype,dic->bloc.vaii*nkvs,leadax+AN(dic->bloc.vshape),goto exitvals) AFLAGINIT(zav,dic->bloc.vtype&RECURSIBLE)
   AS(zav)[0]=nkvs; MCISH(&AS(zav)[leadax],IAV1(dic->bloc.vshape),AN(dic->bloc.vshape)) C *zv=CAVn(leadax+AN(dic->bloc.vshape),zav);  // allocate result
   DICLKRDWTV(dic,lv)   // wait for values to be ready
   UI zx,nodex=nodens[0];  // 1 unroll

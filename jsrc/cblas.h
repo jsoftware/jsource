@@ -967,7 +967,7 @@ extern char hasopenmp;
 extern void (*jopenblas_set_num_threads)(int);
 extern int (*jopenblas_get_num_threads)(void);
 extern char blasnt_user;
-#define BLASNT_THRES 2.5e8 // OpenBLAS: products with fewer multiply-adds run single-threaded
+#define BLASNT_SQRTDIV 6e5 // OpenBLAS threads for a product: sqrt(multiply-adds/BLASNT_SQRTDIV)
 extern int jtblasnt1(J jt,D work);
 extern void blasntrestore(int nt);
 

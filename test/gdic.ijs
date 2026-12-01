@@ -868,6 +868,27 @@ put_xxx~ i. 1000
 s1 =: 7!:0''
 1024 > s1-s0
 
+NB. Leak test.
+{{
+ f =. {{
+  d =. 'jdict' conew~ 'tree' ,&< _2]\'kt';'boxed';'vt';'boxed'
+  (<@(10&+)@i."0 ] 1 2 3 4 5) put__d <@i."0 ] 1 2 3 4 5
+  min__d ''
+  max__d ''
+  after__d <i.3
+  since__d <i.3
+  before__d <i.3
+  until__d <i.3
+  0 1 range__d (<i.2),<i.4
+  items__d ''
+  destroy__d ''
+  EMPTY
+ }}
+ s0 =. 7!:0 ''
+ f"0 i. 200
+ 100 > (7!:0 '') - s0
+}} ''
+
 NB. Symbols
 dict =: ('hash';<_2 ]\ 'keytype';32) conew 'jsymbol'
 put__dict <'abc'

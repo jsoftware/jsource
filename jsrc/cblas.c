@@ -366,7 +366,7 @@ void cblasinit(C*libpath) {
 #endif
 }
 
-int jtblasnt1(J jt,D work){
+int jtblasnt(J jt,D work){
  if(!hascblas||!jopenblas_set_num_threads||blasnt_user)R 0;
  int nt=jopenblas_get_num_threads(); // current count, possibly set by the user at run time
  D want=sqrt(work/BLASNT_SQRTDIV); // best thread count for this product

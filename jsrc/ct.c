@@ -1162,7 +1162,7 @@ ASSERT(0,EVNONCE)
 #if PYXES
   I initval=rei0(w);  // must be integer
   GAT0(z,BOX,1,0) AFLAGINIT(z,BOX)  // result is recursive box
-  A zz; GAT0(zz,INT,1,0);  ACINITUNPUSH(zz); AM(zz)=CREDAMV; IAV0(zz)[0]=initval;  // AMV is a boxed integer atom.  The boxing is needed to protect the value from being virtualized and then realized in a different place
+  A zz; GAT0(zz,INT,1,0); ACINITUNPUSH(zz); AM(zz)=CREDAMV; IAV0(zz)[0]=initval;  // AMV is a boxed integer atom.  The boxing is needed to protect the value from being virtualized and then realized in a different place
 // obsolete  AN(zz)=1;
   AAV(z)[0]=zz;   // Make the AMV the contents of the result box
 #else

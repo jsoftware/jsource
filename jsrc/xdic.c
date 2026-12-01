@@ -522,8 +522,8 @@ exit:;  // clean up from error
 
 // kl is keylength in bytes, ku is void* 'pointer' to key, kh is 'pointer' to key in keys array
 // if we are calling a user compare function, the pointers are actually offsets and we use faux virtual blocks for the call
-#define keysne(kl,kh,ku,cond,exit) (likely(cond)?((I (*)(I,void*,void*,J))*cf)(kl,kh,ku,jt) :  /* internal compare function */ \
- ({ AK((A)virt.u)=(I)ku; AK((A)virt.h)=(I)kh; A ka; RZGOTO(ka=((A (*)(J,A,A,A))*cf)(jt,(A)virt.h,(A)virt.u,virt.self),exit) \
+#define keysne(kl,kh,ku,cond,v,exit) (likely(cond)?((I (*)(I,void*,void*,J))*cf)(kl,kh,ku,jt) :  /* internal compare function */ \
+ ({ AK((A)v.u)=(I)ku; AK((A)v.h)=(I)kh; A ka; RZGOTO(ka=((A (*)(J,A,A,A))*cf)(jt,(A)v.h,(A)v.u,v.self),exit) \
  if(unlikely(!(AT(ka)&B01+INT)))RZGOTO(ka=ccvt(INT,ka,0),exit) I kc=likely(AN(ka))?BIV0(ka):0; ASSERT(BETWEENC(kc,-1,1),EVDOMAIN); kc;}) )  /* user compare function */
 
 typedef struct {
@@ -535,8 +535,8 @@ A self;   //
 // fill in virtual block to hold one key
 #define initvirt(v,dic) {AFLAG(v)=AFUNINCORPABLE+AFRO; AT(v)=dic->bloc.ktype; AN(v)=dic->bloc.kaii; AC(v)=ACPERMANENT; AR(v)=AN(dic->bloc.kshape); MCISH(AS(v),IAV1(dic->bloc.kshape),AN(dic->bloc.kshape));}
 
-#define biasforcomp {k=(void *)((I)k-(I)&virt.u); kbase=(void *)((I)kbase-(I)&virt.h); }   // bias k and kbase back so that their values can be used in AK of virt.u and virt.v
-#define unbiasforcomp {k=(void *)((I)k+(I)&virt.u); kbase=(void *)((I)kbase+(I)&virt.h); }   // restore original pointers
+#define biasforcomp(v) {k=(void *)((I)k-(I)&v.u); kbase=(void *)((I)kbase-(I)&v.h); }   // bias k and kbase back so that their values can be used in AK of virt.u and virt.v
+#define unbiasforcomp(v) {k=(void *)((I)k+(I)&v.u); kbase=(void *)((I)kbase+(I)&v.h); }   // restore original pointers
 
 // *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*- unordered map (hashed) *-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-
 
@@ -627,7 +627,7 @@ static INLINE B jtgetslots(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT vi
  C *kbase=CAV(dic->bloc.keys);  // address of first stored key.  Hashvalues 0-3 are empty/tombstone/birthstone and do not take space in the key array
  C *vbase=unlikely(dic->bloc.vtype==0)?0:CAV(dic->bloc.vals);  // address of first stored value.  Hashvalues 0-3 are empty/tombstone/birthstone and do not take space in the value array. if symbols, set vbase=0
 
- if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp
+ if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)
 
  // convert the hash slot#s to index into kvs.  Prefetch each value to get a leg up on moving the data.  We don't prefetch more to avoid needless bus bandwidth; perhaps we should check the length scaf
     // the only advantage of the prefetch is that the value reads will clear earlier, allowing the fence when we end our lock to finish earlier
@@ -636,7 +636,7 @@ static INLINE B jtgetslots(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT vi
   I curslot=(((UI8)(UI4)s[i]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE); I hval; // convert hash to slot# and then to byte offset;  place where biased kv slot# is read into
   while(1){
    s[i]=hval=_bzhi_u64(*(UI4*)&hashtbl[curslot],(hsz>>HSIZHASHELEB))-HASHNRES;   // point to field beginning with hash value, clear higher bits. remember the unbiased hash value, which will be the index of the kv
-   if(withprob(hval>=0,0.6)){if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,k,hsz&(DICFICF<<DICFBASE),exitkeyvals)==0,0.7)){if(vbase)PREFETCH(vbase+s[i]*vn); break;}}  // if we hit a non-tombstone that matches the key, exit found.  No prefetch if symbols read
+   if(withprob(hval>=0,0.6)){if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,k,hsz&(DICFICF<<DICFBASE),virt,exitkeyvals)==0,0.7)){if(vbase)PREFETCH(vbase+s[i]*vn); break;}}  // if we hit a non-tombstone that matches the key, exit found.  No prefetch if symbols read
    else if(withprob(hval<HASHTSTN-HASHNRES,0.3))break;   // if we hit an empty (incl birthstone empty but not a tombstone), that ends the search (not found)
    // here not found
    if(unlikely((curslot-=(hsz>>HSIZHASHELE))<0))curslot+=(UI4)hsz*(hsz>>HSIZHASHELE);  // move to next hash slot, wrap to end if we hit 0
@@ -794,7 +794,7 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
  C *kbase=CAV(dic->bloc.keys);  // key 0 address for empties; address corresponding to hash value of 0.
  C *vbase=unlikely(dic->bloc.vtype==0)?0:CAV(dic->bloc.vals);  // pointer to values vbase=dic->bloc.vtype==0?0:  set vbase=0 if symbols
 
- if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp
+ if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)
 
  // first pass over keys.  If key found, remember the biased kv# (will go to old chain).  If not found, remember the hashslot# and whether it was occupied by a birthstone; and make it a birthstone - will go to new or conflict chain
  // If we encounter a birthstone, that's a conflict.  We must remember the first tombstone we encounter because that will be the store point if we don't find a match
@@ -807,14 +807,14 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
    if(withprob((hval=bhval-HASHNRES)<0,0.3)){   // unbiased slot addr, in case found.  If hole or tombstone
     I8 hc=((I8)bhval<<32)+curslot; tomb1=tomb1==~0?hc:tomb1;  // remember first spot we can store into, empty or tombstone, and its type
     if(withprob(bhval<HASHTSTN,0.8)){hval=tomb1>>32; tomb1=(UI4)tomb1; hashtbl[tomb1*(hsz>>HSIZHASHELE)]=hval|HASHBSTN; s[i]=((I8)0x100000000<<hval)+tomb1; break;}  // if we hit empty, we're done: mark first hole is birthstone; save its status before mark.  1 byte store for atomicity
-   }else{s[i]=hval; if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),errexit)==0,0.7))break;}  // if key match, we're done: we have saved the hashslot in s[] with high 32 bits 0
+   }else{s[i]=hval; if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0,0.7))break;}  // if key match, we're done: we have saved the hashslot in s[] with high 32 bits 0
    // no match.  try next hashslot
    if(unlikely(--curslot<0))curslot+=(UI4)hsz;  // move to next hash slot, wrap to end if we hit 0
   }
  }
  // new|conflict: s[i]=hole mask\hole hashndx (type is 1<<hole value)   old: s[i]=0\unbiased kv index of matching key   
 
- if(unlikely(!(hsz&(DICFICF<<DICFBASE))))unbiasforcomp
+ if(unlikely(!(hsz&(DICFICF<<DICFBASE))))unbiasforcomp(virt)
  // pass slot# back to front, putting them into 3 chains: new kvs, old keys, conflict keys (each in front-to-back order).  Conflict keys are assumed vary rare (usually repeated keys)
  I nroot=-1, oroot=-1, croot=-1, otail=0, nnew=0;;   // base of the 3 chains, inited to empty; tail of old chain, inited to 'not found yet' (safe even if result turns out to be 0); counter of new blocks
  DQ(n, I sh=((UI4*)(&s[i]))[1]; if(unlikely(sh&(BIT(HASHBSTN)+BIT(HASHTSTN+HASHBSTN)))){((UI4*)(&s[i]))[1]=croot; croot=i;}else{((I4*)(&s[i]))[1]=sh?nroot:oroot; nroot=sh?i:nroot; oroot=sh?oroot:i; nnew+=sh!=0; otail=sh|otail?otail:i;})
@@ -847,7 +847,7 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
  // chase the conflict keys (in ascending order), updating everything.  They should be few.  For new kvs, also take an empty slot & update the keys.  Leave values in the conflict chain, in ascending order. s[i] indexes the hashslot
  // Since the original search searched all the way to a hole looking for a match, we know that the only match must come from a previous key in this put.  This key would necessarily have gone into the first tombstone found,
  // so we can stop the search when we hit a tombstone or a hole.
- if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp   // first compare, then copy
+ if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)   // first compare, then copy
  for(cur=croot,emptyx=dic->bloc.emptyn;cur>=0;){
   // cur is the current element of conflict chain, emptyx is the root of the empty chain
   I8 nxthsh=s[cur];  // fetch chain\hashslot
@@ -855,14 +855,14 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
   while(1){
    hval=_bzhi_u64(*(UI4*)&hashtbl[curslot*(hsz>>HSIZHASHELE)],(hsz>>HSIZHASHELEB));   // point to field beginning with hash value, clear higher bits. remember the hash value, which will be the index of the kv.  high 32 0='old key'
    if((hval-=HASHNRES)<0)goto notfound;  // if we hit a hole (birthstones have been filled), go allocate a new kv
-   if(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+cur*(kib>>32)),hsz&(DICFICF<<DICFBASE),errexit)==0)goto found;   // if key matches, hval is the slot
+   if(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+cur*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0)goto found;   // if key matches, hval is the slot
    // no match
    if(unlikely(--curslot<0))curslot+=(UI4)hsz;  // move to next hash slot, wrap to end if we hit 0
   }
 notfound:;
    // search ends at empty/tombstone, in hashslot (curslot).  Allocate a new empty, point curslot to it, move in the key, save the slot in s[cur] which is the first empty/tombstone found
      // in case of resize we have to keep the empty chain valid after each addition, since it is 
-   if(unlikely(!(hsz&(DICFICF<<DICFBASE))))unbiasforcomp   // copying coming up
+   if(unlikely(!(hsz&(DICFICF<<DICFBASE))))unbiasforcomp(virt)   // copying coming up
    UI emptynxt=_bzhi_u64(*(UI4*)&kbase[emptyx*(kib>>32)],((hsz>>HSIZEMPTY)<<LGBB));  // get next empty in chain
    if(unlikely(emptynxt==emptyx)){   // chain to self - indicates end of empties
     // no room in the empty chain - resize.  
@@ -876,7 +876,7 @@ notfound:;
    PUTKVNEW(kbase+hval*(kib>>32),(void*)((I)k+cur*(kib>>32)),kib>>32,hsz&(DICFKINDIR<<DICFBASE));    // copy the new key
    dic->bloc.cardinality++;  // account for the new keys
    emptyx=emptynxt;  // advance to next empty now that we have filled one in
-   if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp   // key copying finished, back to compares
+   if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)   // key copying finished, back to compares
    // fall through...
 found:;  // hval is the kv slot we compared with, or a new empty kv slot
   // copy the values later; save the kv index in s
@@ -1029,7 +1029,7 @@ static INLINE UI8 jtdelslots(DIC *dic,void *k,I n,I8 *s,J jt,UI lv,VIRT virt){I 
  UI8 hsz=dic->bloc.hashsiz; C *hashtbl=CAV1(dic->bloc.hash);  // elesiz/hashsiz kbytelen/kitemlen  compare func  base of hashtbl
  C *kbase=CAV(dic->bloc.keys);  // address corresponding to unbiased hash value.
 
- if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp
+ if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)
 
 // first pass over keys.  If key found, add a record of (unbiased kvslot)\hashslot or ~0 for key not found
 for(i=n-1;i>=0;--i){  // loop over keys, descending for comp. ease
@@ -1038,7 +1038,7 @@ for(i=n-1;i>=0;--i){  // loop over keys, descending for comp. ease
    hval=_bzhi_u64(*(UI4*)&hashtbl[curslot*(hsz>>HSIZHASHELE)],(hsz>>HSIZHASHELEB));   // point to field beginning with hash value, clear higher bits. remember the hash value, which will be the index of the kv.  high 32 0='old key'
    if(withprob((hval-=HASHNRES)<0,0.3)){  // hole or tombstone
     if(withprob(hval<HASHTSTN-HASHNRES,0.8)){s[i]=~0; break;}   // hole, exit not found
-   }else if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),errexit)==0,0.7)){s[i]=((I8)hval<<32)+curslot; break;}  // match, exit found
+   }else if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0,0.7)){s[i]=((I8)hval<<32)+curslot; break;}  // match, exit found
    if(unlikely(--curslot<0))curslot+=(UI4)hsz;  // move to next hash slot, wrap to end if we hit 0
   }
  }
@@ -1046,7 +1046,7 @@ for(i=n-1;i>=0;--i){  // loop over keys, descending for comp. ease
  DICLKWRRQ(dic,lv);   // request write lock
  I vb=dic->bloc.vbytelen; C *vbase=CAV(dic->bloc.vals);  // address corresponding to unbiased hash value of 0.
  UI emptyx=dic->bloc.emptyn; I cur; // starting root of free queue, current index, empty list
- if(unlikely(!(hsz&(DICFICF<<DICFBASE))))unbiasforcomp
+ if(unlikely(!(hsz&(DICFICF<<DICFBASE))))unbiasforcomp(virt)
  DICLKWRWTK(dic,lv)  // wait for write lock for  to be granted.  No resize is possible
 
  // process the list of kvslot\hashslot, turning each hashslot into a tombstone.  If it's already a tombstone, double del, ignore it & remove
@@ -1103,7 +1103,7 @@ static DF1(jtdicdel){DF12IP;A z;
 
  UI lv;   // will hold most recent value of lock
  if((wf+((dic->bloc.flags&DICFIHF+DICFICF)^(DICFIHF+DICFICF)))==0){  // fast path?
-  // put of a single key using internal hash/compare - the fast path
+// obsolete   // del of a single key using internal hash/compare - the fast path
   if(unlikely((AT(w)&kt)==0))RZ(w=ccvt(kt,w,0)) // convert type of k if needed
   DICLKRWRQ(dic,lv,dic->bloc.flags&DICFSINGLETHREADED);   // request prewrite lock, which we keep until end of operation (perhaps including resize)
   void *k=voidAV(w);  // point to the key and value data
@@ -1233,7 +1233,7 @@ static INLINE B jtgetslotso(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT v
  C *vbase=CAV(dic->bloc.vals)-TREENRES*vb;  // value address corresponding to tree value of 0.  Treevalues 0-1 are empty and do not take space in the value array
 
  // loop over keys (reverse order).  Find the key
- if(unlikely(!(nodeb&(DICFICF<<8))))biasforcomp
+ if(unlikely(!(nodeb&(DICFICF<<8))))biasforcomp(virt)
  void *ki=(void *)((I)k+(n-1)*(kib>>32));  // pointer to key being compared
  for(i=n-1;i>=0;--i){I nodex;
   UI8 chirn;  // both children
@@ -1244,13 +1244,13 @@ static INLINE B jtgetslotso(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT v
    if(unlikely(nodex<(TREENRES<<1))){s[i]=0; break;}  // not found.  Set s[i] that way
    chirn=LDUI8(&hashtbl[nodex*(nodeb>>24)]);  // fetch both children
    s[i]=nodex;  // remember the node where we checked, freeing the register
-   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),ki,nodeb&(DICFICF<<8),exitkeyvals);  // compare node key vs k, so k > node is ~0
+   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),ki,nodeb&(DICFICF<<8),virt,exitkeyvals);  // compare node key vs k, so k > node is ~0
    if(comp==0){PREFETCH(vbase+(s[i]>>1)*vb); break;}  // found at node nodex.  chirn have the children, parent the parent\dir (also in pdir[])
    nodex=(chirn>>(comp&nodeb&0xff))&_bzhi_u64(~(UI8)1,nodeb);  // choose left/right based on comparison, mask out garb.
   }
   ki=(void *)ki-(kib>>32);  // back up to next key
  }
- if(unlikely(!(nodeb&(DICFICF<<8))))unbiasforcomp
+ if(unlikely(!(nodeb&(DICFICF<<8))))unbiasforcomp(virt)
 
  // copy using the kv indexes we calculated.  Copy in ascending order so we can overstore
  if(a==(A)1){DICLKRDRELKV(dic,lv) DO(n, ((C*)zv)[i]=s[i]>=TREENRES<<1;)  // if processing has, just copy found status
@@ -1335,7 +1335,7 @@ static I alwayslt(I n,void* a,void* b){R -1;}  // always return lt
 //  4 - no stack
 // at end, if there is a stack: stack has been created, and result is the index into the stack of the best node found; otherwise result is index of best node found
 // result of 0 indicates empty database; -1 for error
-static I searchtree(I type,J jt,C *hashtbl, UI8 kib, I nodeb, C *kbase, VIRT virt, I (*cf)(I,void*,void*), UI4 sp[][2], I *flags, C *k){
+static I searchtree(I type,J jt,C *hashtbl, UI8 kib, I nodeb, C *kbase, VIRT *avirt, I (*cf)(I,void*,void*), UI4 sp[][2], I *flags, C *k){  // must pass virt by reference so it will not be copied: its address was used to bias k/kbase
  I res1[3];  // sp during tree search.  Values are stored into res1[comp+1] and the correct sign is selected at the end, giving the last thing stored with that sign
  UI8 chirn;  // both children
  UI nodex=type&4?sp[0][0]:*(UI4*)hashtbl&_bzhi_u64(~(UI8)1,nodeb);  // search node.  Init to biased node# of the root of the tree, or at the node given by the stack if we are resuming search
@@ -1354,7 +1354,7 @@ static I searchtree(I type,J jt,C *hashtbl, UI8 kib, I nodeb, C *kbase, VIRT vir
   }
   I comp;  // comparison result
   if(!(type&2)){  // normal case, do compare
-   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),errexit);  // compare node key vs k (key to be found), so node > k is 1
+   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),(*avirt),errexit);  // compare node key vs k (key to be found), so node > k is 1
    if(comp==0)R type&4?nodex:zx;  // found at node nodex.  sp points to the children
   }else{  // comparison forced
    comp=1-2*(type&1);  // if L-to-R, stack R and go to L descendant: comp=1
@@ -1460,7 +1460,6 @@ static DF2(jtdicmgeto){DF12IP;   // length of head/tail, specified by user
  I iflags=IAV(a)[0]; flags=iflags&0b1111;  // init flags we will use
  nkvrq=IAV(a)[1];  // get #items requested, if valid
  if(AN(w)>0){ // 1 or 2 keys
-  k=voidAV(w);  // point to key data
   if(AR(w)>AN(dic->bloc.kshape)){  // 2 keys
    ASSERT(AR(w)==AN(dic->bloc.kshape)+1,EVRANK)  // list of 2 keys
    ASSERT(AS(w)[0]==2,EVLENGTH)  // exactly 2 keys
@@ -1475,6 +1474,8 @@ static DF2(jtdicmgeto){DF12IP;   // length of head/tail, specified by user
    flags|=(AN(a)&1)<<MGETFLGK1X;  // remember if the length defaulted so we return a single kv
   }
   ASSERTAGREE(AS(w)+AR(w)-AN(dic->bloc.kshape),ks,kr)  // verify correct shape of key
+  if(unlikely((AT(w)&kt)==0))RZ(w=ccvt(kt,w,0))   // convertr key to correct type if needed
+  k=voidAV(w);  // point to key data
  }else{   // 0key
   ASSERT(!(iflags&MGETFLG1KEY+MGETFLG2KEY),EVRANK)   // if the user used a 1 or 2key cover name with only 0 key, give rank error
   ASSERT((iflags&MGETFLGGT)==0,EVDOMAIN)   // gt flags not allowed
@@ -1499,10 +1500,13 @@ static DF2(jtdicmgeto){DF12IP;   // length of head/tail, specified by user
  C *vbase=CAV(dic->bloc.vals)-TREENRES*vn;  // address corresponding to tree value of 0.  Hashvalues 0-3 are empty/tombstone/birthstone and do not take space in the value array
  I vb=dic->bloc.vbytelen;   //  len of 1 value
 
+
  // Step 1 - read & create stack
  UI4 stack[64][2];  // stack we will use.  has node and node's distal child (i. e. for LR scan, distal=R).  This allows quick recovery of distal child for recursion on it
  I sx;  // index into stack.  On return from first scan, points to the stack entry for the found node
- sx=searchtree(plist&PLISTS1,jt,hashtbl,kib,nodeb,kbase,virt,cf,stack,&flags,k);  // search as requested, for min/start, LR/RL
+ if(unlikely(!(nodeb&(DICFICF<<8))))biasforcomp(virt)
+
+ sx=searchtree(plist&PLISTS1,jt,hashtbl,kib,nodeb,kbase,&virt,cf,stack,&flags,k);  // search as requested, for min/start, LR/RL
  if(unlikely(sx<=0)){if(sx==0)goto retempty; goto exitkeyvals;}  // empty database or error
 
  // Step 2 - search or scan to get list of kvs to copy
@@ -1514,20 +1518,21 @@ static DF2(jtdicmgeto){DF12IP;   // length of head/tail, specified by user
   UI nodex; I sx1;  // will be starting point for downward search, holding the highest stacked node index <= max; stack pointer+1 when nodex was the current node
   for(nodex=stack[sx][0],sx1=sx;sx1>0;sx1--){   // do not look at sx=0, which is 0
    UI nextx=stack[sx1-1][0];  // unroll 1 loop - parent of nodex
-   I comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),exitkeyvals);  // compare node key vs k01 (max), so node > max is 1
+   I comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),virt,exitkeyvals);  // compare node key vs k01 (max), so node > max is 1
    if(comp>0)break;  // stop when node > max.  If node=max, we want to start on it, so we go 1 more turn
    PREFETCH(&hashtbl[stack[sx1][1]*(nodeb>>24)]);  // prefetch right side on the way up
    nodex=nextx;  // advance to next
   }
   if(unlikely(sx1==sx))goto retempty;  // if startx was > max, there are no keys in the range
   // nodex, which is stack[sx1][0], is > max.  That means we can start searching for the largest node at stack[sx1+1][0]
-  endx=searchtree(5,jt,hashtbl,kib,nodeb,kbase,virt,cf,stack+sx1+1,&flags,k); if(endx<0)goto exitkeyvals; // LR search for ending node, no stack.  Start of search is stack[sx1+1][0]
+  endx=searchtree(5,jt,hashtbl,kib,nodeb,kbase,&virt,cf,stack+sx1+1,&flags,k); if(endx<0)goto exitkeyvals; // LR search for ending node, no stack.  Start of search is stack[sx1+1][0]
   dir=0;  // the scan here is always LR
  }else{endx=-1; dir=plist>>(PLISTS2X+1);}   // non-comparison search: invalidate ending node, set direction
  nkvs=scantree(dir,jt,hashtbl,stack+sx,&flags,nodeb,&nodens,nkvrq,endx);   // LR scan from stack[sx][0] to nkvrq, creating list of nodes
  if(unlikely((I)nkvs<=0)){if(nkvs==0)goto retempty; goto exitkeyvals;}  // empty result or error
  if(dir)DO((I)nkvs>>1, UI4 t=nodens[i]; nodens[i]=nodens[nkvs-1-i]; nodens[nkvs-1-i]=t;)  //reverse to LR order if called for.  This allows overstore on the final copy
 
+ if(unlikely(!(nodeb&(DICFICF<<8))))unbiasforcomp(virt)
  // step 3 - copy the kvs
  // allocate the result(s) (recursive if recursible), and run through the indexes, copying
  A zak=0, zav=0;  // result keys, values; number of results
@@ -1602,7 +1607,7 @@ static INLINE UI8 jtputslotso(DIC *dic,void *k,I n,void *v,I vn,J jt,UI lv,VIRT 
  // lock after the first key.
  for(i=0;i<n;++i){UI nodex;
   UI8 chirn;  // both children
-  if(unlikely(!(nodeb&(DICFICF<<8))))biasforcomp
+  if(unlikely(!(nodeb&(DICFICF<<8))))biasforcomp(virt)
   UI4 pdir[64]; pdir[0]=0; I pi=1;   // parent/direction history; next slot to fill.  Ensure initial gparent=0 if the tree is empty
   UI parent=0, rootx=*(UI4*)hashtbl&_bzhi_u64(~(UI8)1,nodeb);  // tree-node# of the root of the tree
   I comp=1;  // will be compare result.  The root is considered to have compared low
@@ -1611,13 +1616,13 @@ static INLINE UI8 jtputslotso(DIC *dic,void *k,I n,void *v,I vn,J jt,UI lv,VIRT 
   for(nodex=rootx;nodex>=(TREENRES<<1);){  // traverse the tree, searching for index k.  Current node is nodex (includes LSB).  Stop when we have fallen off the end of the tree (or tree is empty)
    chirn=LDUI8(&hashtbl[nodex*(nodeb>>24)]);  // fetch both children
    pdir[pi++]=parent+SGNTO0(comp);  // stack parent/dir going into nodex
-   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),errexit);  // compare node key vs k, so k > node is ~0
-   if(comp==0){nodex|=1; if(unlikely(!(nodeb&(DICFICF<<8))))unbiasforcomp; goto finput;}  // found at node nodex.  Set nodex bit0 to indicate key already in place.  chirn have the children, parent the parent\dir (also in pdir[])
+   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),virt,errexit);  // compare node key vs k, so k > node is ~0
+   if(comp==0){nodex|=1; if(unlikely(!(nodeb&(DICFICF<<8))))unbiasforcomp(virt); goto finput;}  // found at node nodex.  Set nodex bit0 to indicate key already in place.  chirn have the children, parent the parent\dir (also in pdir[])
    parent=nodex;  // we will fetch again.  remember the parent of the next fetch
    nodex=(chirn>>(comp&nodeb&0xff))&_bzhi_u64(~(UI8)1,nodeb);  // choose left/right based on comparison, mask out garb. incl LSB
   }
   // the key was not found.  We have to add it.  Install the new node as parent[comp], with color red.  parent[pi-1] matches parent
-  if(unlikely(!(nodeb&(DICFICF<<8))))unbiasforcomp;
+  if(unlikely(!(nodeb&(DICFICF<<8))))unbiasforcomp(virt);
   ++pi;  // we don't need to push parent, but to align stack properly we need to leave a space for it so that [pi-2] is gparent
   nodex=dic->bloc.emptyn;  // next slot to allocate, as empty index
   UI emptynxt=_bzhi_u64(*(UI4*)&kbase[(nodex+TREENRES)*(kib>>32)],(nodeb>>16));  // get next in free chain
@@ -1729,7 +1734,7 @@ static INLINE UI8 jtdelslotso(DIC *dic,void *k,I n,J jt,UI lv,VIRT virt,B *zv){I
  // Because we don't store parent info, we have to do each key separately, which requires keeping a write
  // lock after the first key - so we go ahead and keep the write lock throughout.
  k=(void *)((I)k+(n-1)*(kib>>32));  // pointer to key being compared
- if(unlikely(!(nodeb&(DICFICF<<8))))biasforcomp   // we compare, not copy, and we use the original addr for the delete
+ if(unlikely(!(nodeb&(DICFICF<<8))))biasforcomp(virt)   // we compare, not copy, and we use the original addr for the delete
  for(i=n-1;i>=0;--i){I nodex;
   UI8 chirn;  // both children
   UI4 pdir[64]; I pi=0;   // parent/direction history; next slot to fill
@@ -1741,7 +1746,7 @@ static INLINE UI8 jtdelslotso(DIC *dic,void *k,I n,J jt,UI lv,VIRT virt,B *zv){I
   for(nodex=rootx;;){  // traverse the tree, searching for index k.  Current node is nodex
    chirn=LDUI8(&hashtbl[nodex*(nodeb>>24)]);  // fetch both children
    pdir[pi++]=parent+=SGNTO0(comp);  // stack parent/dir going into nodex
-   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),errexit);  // compare node key vs k, so k > node is ~0
+   comp=keysne((UI4)kib,kbase+(kib>>32)*(nodex>>1),k,nodeb&(DICFICF<<8),virt,errexit);  // compare node key vs k, so k > node is ~0
    if(comp==0)break;  // found at node nodex.  chirn have the children, parent the parent\dir (also in pdir[])
    parent=nodex;  // we will fetch again.  remember the parent of the next fetch
    nodex=(chirn>>(comp&nodeb&0xff))&_bzhi_u64(~(UI8)1,nodeb);  // choose left/right based on comparison, mask out garb.

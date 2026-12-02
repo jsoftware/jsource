@@ -114,7 +114,7 @@ if. hashsiz do.
    vvals =. 2 (16!:_8) y  NB. Get block of values (possibly with holes) - but error if symbols
    vvals (newy 16!:_3)&((<<<empties)&{) (1 (16!:_8) y)  NB. Not symbols.  Put all keys from y into newy, and values too
   catch.
-   (newy 16!:_3)&((<<<empties)&{) (1 (16!:_8) y)  NB. Symbols table.  Install all keys from y into newy, in order
+   (newy 16!:_3"_1)&((<<<empties)&{) (1 (16!:_8) y)  NB. Symbols table.  Install all keys from y into newy, one at a time to preserve order
   end.
   (1) 16!:_5 y  NB. Delete chains; prevents free error when releasing y
 else.

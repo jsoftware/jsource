@@ -193,6 +193,16 @@ destroy__mydict ''
 EMPTY
 }}"0 INDEX_TYPES
 
+{{
+d =. 'jdict' conew~ 'tree' ,&< 'keycompare' ,&< {{ x 16!:0 y }}`''
+(10 + i. 5) put__d i. 5
+assert. (3 4 ; 13 14) -: after__d 2
+assert. (3 4 ; 13 14) -: after__d 2.0
+assert. 'domain error' -: after__d etx 'q'
+destroy__d ''
+EMPTY
+}} ''
+
 NB. EMPTY.
 
 {{

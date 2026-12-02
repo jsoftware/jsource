@@ -408,6 +408,7 @@ MN(18,7)  XPRIM(VERB, jtsetpermanent,    0,       VNONAME+VNOSELF,VF2NONE,RMAX,R
 
  MN(0,-1) XPRIM(VERB, jtskipinscript,     0,       VNONAME+VNOSELF,VF2NONE,RMAX,RMAX,RMAX);
  MN(5,-1)  XPRIM(VERB, 0,            jtoutstr,     VNONAME+VNOSELF,VF2NONE,RMAX,RMAX,RMAX);
+ MN(7,-1)  XPRIM(VERB, jtspfree1,    0,            VNONAME+VNOSELF,VF2NONE,RMAX,RMAX,RMAX);
  MN(9,-1)  XPRIM(VERB, jtleakblockread, 0,         VNONAME+VNOSELF,VF2NONE,RMAX,RMAX,RMAX);
  MN(9,-2)  XPRIM(VERB, jtleakblockreset, 0,        VNONAME+VNOSELF,VF2NONE,RMAX,RMAX,RMAX);
  MN(9,-3)  XPRIM(VERB, jtshowinplacing1, jtshowinplacing2,  VNONAME+VNOSELF,VF2NONE,RMAX,RMAX,RMAX);

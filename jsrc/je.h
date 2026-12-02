@@ -356,6 +356,7 @@ extern F1(jtsnl);
 extern F1(jtsp);
 extern F1(jtsparse1);
 extern F1(jtspres);
+extern F1(jtspfree1);
 extern F1(jtspcount);
 extern F1(jtspfor);
 extern F1(jtspforloc);

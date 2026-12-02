@@ -143,7 +143,8 @@ assert. (<'base')-:18!:5''
 4!:55 ;:'x y'
 4!:55 ;:'x y'
 4!:55 (nl'') -. oldnl
-1: techo^:ECHOFILENAME RUNFILE,'  time(sec): ',(":RUNTIME-~6!:1''),'  memory used: ',":(7!:1,7!:7)''
+7!:_1''
+1: techo^:ECHOFILENAME RUNFILE,'  time(sec): ',(":RUNTIME-~6!:1''),'  memory cur,alloc,resi: ',(":7!:0''),(' (',')',~":7!:1''),(' (',')',~":7!:7'')
 )
 
 THRESHOLD=: 0 NB. allow timing tests to trigger failure 

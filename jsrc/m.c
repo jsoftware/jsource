@@ -580,6 +580,12 @@ F1(jtspcount){F12IP;A z;I c=0,i,j,*v;A x;
  RETF(z);
 }    /* 7!:3 count of unused blocks */
 
+// call garbage collector
+F1(jtspfree1){F12IP;
+ ASSERTMTV(w);
+ R num(jtspfree(jt));
+}    /* 7!:_1 force gc */
+
 // Garbage collector.  Called when free has decided a call is needed.
 B jtspfree(J jt){I i;A p;
 //  SEGFAULT;  // !!! test debugger backtrace

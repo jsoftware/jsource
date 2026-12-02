@@ -483,13 +483,13 @@ static UI diclkwrwt(DIC *dic,I type){I n;
 A dicresize(DIC *dic,J jt){
  A *_ttop=jt->tnextpushp;  // stack restore point
   // call dicresize in the locale of the dic.  No need for explicit locative because locale is protected by dic
- A nam, val;
  A savjtg=jt->global; SYMSETGLOBAL(dic->bloc.locale);  // push global, and move to locale.  We know resize is explicit verb so we don't need to worry about locals
- ASSERTGOTO(((nam=nfs(13,"resize_jdict_",0))!=0)
-  &&((val=jtsyrd1((J)((I)jt+NAV(nam)->m),NAV(nam)->s,NAV(nam)->hash,jt->global))!=0  // look up name in current locale and ra() if found; QCSYMVAL semantics
-  &&((val=QCWORD(namerefacv(nam,val)))!=0)   // turn the value into a reference, undo the ra
-  &&((val&&LOWESTBIT(AT(val))&VERB))),EVVALUE, exit)   // make sure the result is a verb
- A newdica; RZ(newdica=jtunquote(jt,(A)dic,val,val)); DIC *newdic=(DIC*)newdica;  // execute resize on the dic, returning new dic
+ A val; ASSERTGOTO(val=jtnamerefforname(jt,"resize_jdict_"),EVVALUE,exit)
+// obsolete  ASSERTGOTO(((nam=nfs(13,"resize_jdict_",0))!=0)
+// obsolete   &&((val=jtsyrd1((J)((I)jt+NAV(nam)->m),NAV(nam)->s,NAV(nam)->hash,jt->global))!=0  // look up name in current locale and ra() if found; QCSYMVAL semantics
+// obsolete   &&((val=QCWORD(namerefacv(nam,val)))!=0)   // turn the value into a reference, undo the ra
+// obsolete   &&((val&&LOWESTBIT(AT(val))&VERB))),EVVALUE, exit)   // make sure the result is a verb
+ A newdica; RZGOTO(newdica=jtunquote(jt,(A)dic,val,val),exit); DIC *newdic=(DIC*)newdica;  // execute resize on the dic, returning new dic
  struct Dic t=dic->bloc; dic->bloc=newdic->bloc; newdic->bloc=t;  // Exchange the parms and data areas from the new dic to the old.  Since they are recursive, this exchanges ownership and will cause the old blocks to be freed when the new dic is.
  AN(newdic->bloc.keys)=newdic->bloc.maxeles*newdic->bloc.kaii; if(newdic->bloc.vtype)AN(newdic->bloc.vals)=newdic->bloc.maxeles*newdic->bloc.vaii;  // newdic is going away - restore its AN values for the free.  AS immaterial 
  // NOTE: we keep the old blocks hanging around until the new have been allocated.  This seems unnecessary for the hashtable, but we do it because other threads still have the old pointers and may prefetch from
@@ -508,7 +508,6 @@ A dicresize(DIC *dic,J jt){
   dic->bloc.cardinality=newdic->bloc.cardinality;  // record the moved keys in the key count
   UI nkold=newdic->bloc.maxeles; dic->bloc.emptyn=nkold-1;  // the end of the free chain is always the last key, which is never allocated.  Point that to the first new key and make it the head of the free chain
   UI t=nkold; WRHASH1234(t, dic->bloc.emptysiz, &CAV(dic->bloc.keys)[(nkold-1)*newdic->bloc.kbytelen])  // hang the excess new empty chain off the old
-
  }
  // for hashtables, we let the resize function make the copy, to work for downsizing.  We have to recreate the hashtable anyway.
 

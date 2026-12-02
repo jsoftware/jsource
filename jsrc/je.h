@@ -874,6 +874,7 @@ extern void     jtmf(J, A,I,I);
 extern A        jtmkwris(J, A);
 extern I        jtmult(J,I,I);
 extern A        jtnamerefacv(J, A, A);
+extern A        jtnamerefforname(J,C*);   // place to hold name and value
 extern A        jtnfs(J,I,C*,I);
 extern A        jtodom(J,I,I,I* RESTRICT);
 extern A        jtopenforassembly(J,A);

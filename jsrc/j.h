@@ -778,7 +778,7 @@ struct jtimespec jmtfclk(void); //'fast clock'; maybe less inaccurate; intended 
 // #define MEMAUDIT 0x3e   // test = decimal 46
 // Use MEMAUDIT to sniff out errant memory alloc/free
 #ifndef MEMAUDIT
-#define MEMAUDIT 0        // Bitmask for memory audits: 
+#define MEMAUDIT 0x00               // Bitmask for memory audits: 
 //        1:  make sure  headers match pool#
 //        2:  full audit of tpush/tpop (ignored in J32)
 //            detect double-frees before they happen,
@@ -2237,7 +2237,7 @@ else{--_i; NOUNROLL do{z*=_zzt[_i-1];}while(--_i); } \
 #define SYMGLOBALROOT SYMORIGIN[0].next   // the root of the shared free-symbol chain
 #define SYMRESERVEPREFSUFF(n,pref,suff) if(unlikely(SYMNEXT(jt->symfreehead[0])==0||((n)>1&&SYMNEXT(SYMORIGIN[SYMNEXT(jt->symfreehead[0])].next)==0))){pref RZ(jtreservesym(jt,n)) suff}   // if call to reserve needed, bracket with pref/suff
 #define SYMRESERVE(n) SYMRESERVEPREFSUFF(n,,)   // called outside of lock to make sure n symbols are available for assignment
-// fa() the value when a symbol is deleted/reassigned.  If the symbol was ABANDONED, don't fa() because there was no ra() - but do revert 1 to 8..1 so that it may be freed by the caller as abandoned
+// fa() the value (if there is one) when a symbol is deleted/reassigned.  If the symbol was ABANDONED, don't fa() because there was no ra() - but do revert 1 to 8..1 so that it may be freed by the caller as abandoned
 // Implies that AM must not be modified when abandoned block is assigned to x/y.
 // Clear KNOWNNAMED since we are removing the value from a name.  Never when PERMANENT, which can never be ABANDONED
 // split into two parts: the symbol-dependent and not, so we can move the expensive part outside of lock

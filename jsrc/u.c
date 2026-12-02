@@ -375,6 +375,14 @@ I jtmaxtype(J jt,I s,I t){
  R (I)1 << resultbit;   // otherwise, return normal version
 }
 
+A jtnamerefforname(J jt, C *name){A nam, val;   // place to hold name and value
+ ASSERT(((nam=nfs(strlen(name),name,0))!=0)
+  &&((val=jtsyrd1((J)((I)jt+NAV(nam)->m),NAV(nam)->s,NAV(nam)->hash,jt->global))!=0  // look up name in current locale and ra() if found in public; QCSYMVAL semantics
+  &&((val=QCWORD(namerefacv(nam,val)))!=0)   // turn the value into a reference, undo the ra
+  &&(LOWESTBIT(AT(val))&VERB)),EVVALUE)   // make sure the result is a verb
+ R val;
+}
+
 // Copy m bytes from w to z, repeating every n bytes if n<m
 // This overfetches from z and w, but does not overstore z
 void mvc(I m,void*z,I n,void*w){

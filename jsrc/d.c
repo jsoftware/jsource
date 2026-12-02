@@ -243,9 +243,10 @@ A jteformat(J jtfg,A self,A a,A w,A m){F12IP;
        // we are going to try to run eformat.
        // we have to reset the state of the error system after saving what we will need
        I pareninfo = (jt->emsgstate&EMSGSTATEPAREN)>>EMSGSTATEPARENX;  // unbalanced-paren info from infererrtok
+       A val=jtnamerefforname(jt,"eformat_j_"); if(unlikely(val==0))goto noeformat;   // get ref for name of verb
+// obsolete        A nam; if((nam=nfs(10,"eformat_j_",0))==0)goto noeformat; A val; if((val=syrd(nam,jt->locsyms))==0)goto noeformat;  // val has QCSYMVAL semantics
+// obsolete        if((val=QCWORD(namerefacv(nam,val)))==0)goto noeformat; if(!(val&&LOWESTBIT(AT(val))&VERB))goto noeformat;  // there is always a ref, but it may be to [:.   namerefacv will undo ra() in syrd
        RESETERR; jt->emsgstate|=EMSGSTATEFORMATTED; // clear error system; indicate that we are starting to format, so that the error line will not be modified during eformat
-       A nam; if((nam=nfs(10,"eformat_j_",0))==0)goto noeformat; A val; if((val=syrd(nam,jt->locsyms))==0)goto noeformat;  // val has QCSYMVAL semantics
-       if((val=QCWORD(namerefacv(nam,val)))==0)goto noeformat; if(!(val&&LOWESTBIT(AT(val))&VERB))goto noeformat;  // there is always a ref, but it may be to [:.   namerefacv will undo ra() in syrd
        // we also have to reset processing state: ranks.  It seems too hard to force eformat to infer the ranks from the args
        // other internal state (i. e. from !.n) will have been restored before we get here  
        // establish internal-state args: jt->ranks.

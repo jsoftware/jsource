@@ -137,8 +137,10 @@ static B jtforinit(J jt,CDATA*cv,A t){A x;C*s,*v;I k;
   // We must keep ABACK in case we create a virtual block from xyz.
   // We store the block in 2 places: cv and symp.val.  We ra() once for each place.  We also store in lookaside, unprotected
   // If there is an incumbent value, discard it
-  asym=&SYMORIGIN[cv->itemsym]; A val=QCWORD(asym->fval);  // stored reference address; incumbent value there
-  if(unlikely(val!=0))fa(val); SETLOCALFVAL(0,asym,jt->locsyms)    // free the incumbent if any, clear val in symbol in case of error
+  asym=&SYMORIGIN[cv->itemsym];    // stored reference address
+// obsolete  A val=QCWORD(asym->fval);  ; incumbent value there
+// obsolete   if(unlikely(val!=0))fa(val); SETLOCALFVAL(0,asym,jt->locsyms)    // free the incumbent if any, clear val in symbol in case of error
+  SYMVALFA(*asym) SETLOCALFVAL(0,asym,jt->locsyms)    // free the incumbent if any, clear val in symbol in case of error
   // Calculate the item size and save it
   I isz; I r=AR(t)-((UI)AR(t)>0); PROD(isz,r,AS(t)+1); I tt=AT(t); cv->itemsiz=isz<<bplg(tt); // rank of item; number of bytes in an item
   // Allocate a virtual block.  Zap it, fill it in, make noninplaceable.  Point it to the item before the data, since we preincrement in the loop

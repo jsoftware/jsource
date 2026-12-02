@@ -449,6 +449,10 @@ g0 =: 7!:0''
 1: f1 a
 1000 > (7!:0 '') - g0
 
+{{ for_y. y do. end. 1 }} i. 500   NB. verify x/y/m/n don't fail as loop names
+(i. 500) {{ for_x. y do. x end. 1 }} i. 500
+(i. 500) {{ for_m. m do. end. 1 }}
+(i. 500) {{ for_n. n do. end. 1 }} (i. 500)
 
 
 

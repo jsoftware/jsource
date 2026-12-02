@@ -277,7 +277,7 @@ jobs:
  jemacos:
   name: JE (macOS)
   needs: all
-  runs-on: macos-15-intel
+  runs-on: macos-26-intel
   steps:
    - name: Checkout Git repository
      uses: actions/checkout@v6
@@ -338,7 +338,7 @@ jobs:
  jemacosarm:
   name: JE (macOS arm64)
   needs: all
-  runs-on: macos-15
+  runs-on: macos-26
   steps:
    - name: Checkout Git repository
      uses: actions/checkout@v6
@@ -902,7 +902,7 @@ jobs:
  jeandroid:
   name: JE (android)
   needs: all
-  runs-on: macos-15-intel
+  runs-on: macos-26-intel
   steps:
    - name: Checkout Git repository
      uses: actions/checkout@v6

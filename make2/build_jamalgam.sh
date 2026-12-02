@@ -786,7 +786,7 @@ case "$jplatform/$j64x" in
  darwin/j64avx512*) # darwin intel 64bit
   TARGET=jamalgam
   CFLAGS="$common $macmin -DC_AVX2=1 -DC_AVX512=1 "
-  LDFLAGS=" -Wl,-stack_size,0xc00000 -lm -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
+  LDFLAGS=" -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   CFLAGS_SIMD=" -march=skylake-avx512 -mtune=skylake-avx512 -msse4.1 -msse4.2 -mavx2 -mfma -mbmi -mbmi2 -mlzcnt -mmovbe -mpopcnt -mno-vzeroupper "
   OBJS_FMA=" blis/gemm_int-fma.o "
   OBJS_AESNI=" aes-ni.o "
@@ -800,7 +800,7 @@ case "$jplatform/$j64x" in
  darwin/j64avx2*) # darwin intel 64bit
   TARGET=jamalgam
   CFLAGS="$common $macmin -DC_AVX2=1 "
-  LDFLAGS=" -Wl,-stack_size,0xc00000 -lm -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
+  LDFLAGS=" -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   CFLAGS_SIMD=" -march=skylake -mtune=skylake -msse4.1 -msse4.2 -mavx2 -mfma -mbmi -mbmi2 -mlzcnt -mmovbe -mpopcnt -mno-vzeroupper "
   OBJS_FMA=" blis/gemm_int-fma.o "
   OBJS_AESNI=" aes-ni.o "
@@ -842,7 +842,7 @@ case "$jplatform/$j64x" in
  darwin/j64*) # darwin intel 64bit nonavx
   TARGET=jamalgam
   CFLAGS="$common $macmin -msse3 "
-  LDFLAGS=" -Wl,-stack_size,0xc00000 -lm -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
+  LDFLAGS=" -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   OBJS_AESNI=" aes-ni.o "
   SRC_ASM="${SRC_ASM_MAC}"
   GASM_FLAGS="$macmin"

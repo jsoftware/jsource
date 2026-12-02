@@ -365,7 +365,7 @@ case "$jplatform/$j64x" in
   ;;
  darwin/j64*)
   CFLAGS="$common $macmin "
-  LDFLAGS=" -Wl,-stack_size,0xc00000 -ldl $LDTHREAD $macmin "
+  LDFLAGS=" -ldl $LDTHREAD $macmin "
   ;;
  windows/j32)
   TARGET=jconsole.exe

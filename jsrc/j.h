@@ -941,43 +941,21 @@ struct jtimespec jmtfclk(void); //'fast clock'; maybe less inaccurate; intended 
 
 
 // Tuning options for cip.c
-#define DCACHED_THRES  (64*64*64)    // when m*n*p less than this in a single thread use blocked; when higher, use cached
-#if ((C_AVX2 || EMU_AVX2) && PYXES)
+// #define DCACHED_THRES  (64*64*64)    // when m*n*p less than this in a single thread use blocked; when higher, use cached
+#if SY_64
 // cachedmmult accuracy issue
-#define DCACHED_THRESn  (10*10*10)    // when m*n*p less than this, don't even look for multithreads; use blocked
+#define DCACHED_THRES  (10*10*10)      // when m*n*p less than this, don't even look for multithreads; use blocked
 #else
-#define DCACHED_THRESn  (24*24*24)    // when m*n*p less than this, don't even look for multithreads; use blocked
+#define DCACHED_THRES  (24*24*24)      // when m*n*p less than this, don't even look for multithreads; use blocked
 #endif
-#if defined(__aarch64__) || defined(__APPLE__)
-#define IGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS
-#define DGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
-#define ZGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
-#elif ((C_AVX2 || EMU_AVX2) && PYXES) || !defined(_OPENMP)
-#define IGEMM_THRES  (-1)     // when m*n*p less than this use cached; when higher, use BLAS
-#define DGEMM_THRES  (-1)     // when m*n*p less than this use cached; when higher, use BLAS   _1 means 'never'
-#define ZGEMM_THRES  (-1)     // when m*n*p less than this use cached; when higher, use BLAS   _1 means 'never'
-#elif defined(_WIN32)
-// tuned for windows
-#if ((C_AVX2 || EMU_AVX2) && !PYXES)
-#define IGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS
-#define DGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
-#define ZGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
-#else
+#if defined(_WIN32) && PYXES
 #define IGEMM_THRES  (400*400*400)   // when m*n*p less than this use cached; when higher, use BLAS
-#define DGEMM_THRES  (300*300*300)   // when m*n*p less than this use cached; when higher, use BLAS   _1 means 'never'
-#define ZGEMM_THRES  (400*400*400)   // when m*n*p less than this use cached; when higher, use BLAS  
-#endif
+#define DGEMM_THRES  (400*400*400)   // when m*n*p less than this use cached; when higher, use BLAS   _1 means 'never'
+#define ZGEMM_THRES  (400*400*400)   // when m*n*p less than this use cached; when higher, use BLAS
 #else
-// tuned for linux
-#if defined(_OPENMP) || ((C_AVX2 || EMU_AVX2) && !PYXES)
-#define IGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS
-#define DGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
-#define ZGEMM_THRES  DCACHED_THRESn     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
-#else
-#define IGEMM_THRES  (200*200*200)   // when m*n*p less than this use cached; when higher, use BLAS
-#define DGEMM_THRES  (200*200*200)   // when m*n*p less than this use cached; when higher, use BLAS   _1 means 'never'
-#define ZGEMM_THRES  (60*60*60)      // when m*n*p less than this use cached; when higher, use BLAS  
-#endif
+#define IGEMM_THRES  DCACHED_THRES     // when m*n*p less than this use cached; when higher, use BLAS
+#define DGEMM_THRES  DCACHED_THRES     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
+#define ZGEMM_THRES  DCACHED_THRES     // when m*n*p less than this use cached; when higher, use BLAS   0 means 'always'
 #endif
 
 // prompt strings for jtgets()

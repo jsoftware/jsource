@@ -911,5 +911,122 @@ _1 = get__dict <'xxx'
 'index error' -: get__dict etx 4
 destroy__dict''
 
+NB. creation
+'domain error' -: 'jsymbol' conew etx~ 'tree';<_2]\'kt';'boxed'
+'domain error' -: 'jsymbol' conew etx~ 'hash';<_2]\'kt';'integer'
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed';'vt';'integer';'vs';2  NB. values are ignored
+put__s"0 ;: 'a b'
+0 1 -: get__s ;: 'a b'
+destroy__s ''
+
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed'
+put__s"0 ;: 'a b c'
+0 1 2 -: get__s ;: 'a b c'
+2 -: get__s <,'c'
+_1 -: get__s <'zz'
+(2 2 $ 0 1 _1 2) -: get__s 2 2 $ ;: 'a b zz c'
+_1 -: get__s <<'a'
+3 -: count__s ''
+put__s ;: 'c a'
+0 1 2 -: get__s ;: 'a b c'
+3 -: count__s ''
+1 0 -: has__s ;: 'a zz'
+put__s k =: ;: 'd e f g'
+(3 + i. 4) -: get__s k
+7 -: count__s ''
+put__s ;: 'h h i h'
+9 -: count__s ''
+7 8 -: get__s ;: 'h i'
+
+NB. reverse lookup
+(;: 'a b c') -: get__s 0 1 2
+(<,'b') -: get__s 1
+(2 2 $ ;: 'a b c a') -: get__s 2 2 $ 0 1 2 0
+(;: 'b c') -: get__s 1.0 2
+(<,'b') -: get__s 1x
+(;: 'a b') -: get__s 0 1
+(items__s '') -: get__s i. count__s ''
+(items__s '') -: get__s get__s items__s ''
+
+NB. errors
+'index error' -: get__s etx 9
+'index error' -: get__s etx _1
+'domain error' -: get__s etx 1.5
+'domain error' -: get__s etx 'a'
+'domain error' -: has__s etx 1
+'value error' -: del__s etx <'a'
+'valence error' -: (<'x') put__s etx <'q'
+
+NB. empty arguments
+put__s 0 $ a:
+9 -: count__s ''
+0 -: # get__s 0 $ a:
+0 -: # get__s 0 $ 0
+2 0 -: $ get__s 2 0 $ a:
+0 3 -: $ get__s i. 0 3
+2 0 -: $ has__s 2 0 $ a:
+destroy__s ''
+
+NB. resizes
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed';'initcapacity';5
+put__s"0 k =: <"0 'abcdefghijklmnopqrst'
+(i. 20) -: get__s k
+destroy__s ''
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed'
+(i. 1000) -: {{ get__s y [ put__s y }}"0 k =: <@":"0 i. 1000
+(i. 1000) -: get__s k
+(k -: get__s i. 1000) *. 1000 -: count__s ''
+destroy__s ''
+
+NB. no memory leak
+{{
+f =. {{
+ s =. 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed';'initcapacity';1
+ put__s"0 k =. <@":"0 i. 50
+ put__s <@":"0 i. 100
+ get__s k
+ get__s i. 100
+ has__s k
+ items__s ''
+ destroy__s ''
+ EMPTY
+}}
+s0 =. 7!:0 ''
+f"0 i. 50
+100 > (7!:0 '') - s0
+}} ''
+
+NB. ======= Caution (road work ahead) =======
+
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed';'initcapacity';3
+put__s ;: 'a b c d e f'
+6 -: count__s ''
+destroy__s ''
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed'
+put__s <@":"0 i. 1000
+1000 -: count__s ''
+0 -: get__s <,'0'
+destroy__s ''
+
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'literal';'ks';3
+put__s"1 ] 4 3 $ 'abcdefghijkl'
+'ghi' -: get__s 2
+(4 3 $ 'abcdefghijkl') -: get__s i. 4
+(2 2 3 $ 'abcdefghijkl') -: get__s i. 2 2
+destroy__s ''
+
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed';'initcapacity';7
+put__s k =: <"0 'abcdef'
+6 -: count__s ''
+(i. 6) -: get__s k
+destroy__s ''
+
+s =: 'jsymbol' conew~ 'hash',&<'kt';'boxed'
+put__s"0 ;: 'a b'
+_1 -: get__s <'zz'
+0 _9 -: _9 get__s ;: 'a zz'
+4 -: 3!:0 get__s 0 $ a:
+destroy__s ''
+
 epilog''
 

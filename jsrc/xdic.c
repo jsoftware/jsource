@@ -324,7 +324,7 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
  if(likely((t=((DIC*)z)->bloc.vtype)!=0)){   // if normal non-symbols case...
   sa=((DIC*)z)->bloc.vshape;   // value type & shape
   GA0(box,t,maxeles*((DIC*)z)->bloc.vaii,AN(sa)+1) AFLAG(box)=(t&RECURSIBLE); INCORPNV(box) AN(box)=AS(box)[0]=0; MCISH(AS(box)+1,IAV1(sa),AN(sa)) ((DIC*)z)->bloc.vals=box;   // allocate array of vals, recursive
- }else ((DIC*)z)->bloc.vals=mtv;  // if symbols, there is no values block (even though we set the shape/type of INT for the value).
+ }else ((DIC*)z)->bloc.vals=mtvi;  // if symbols, there is no values block (even though we set the shape/type of INT for the value).
  ((DIC*)z)->bloc.cardinality=0;  // init the dic is empty
  ra0(z); INCORP(z); AM(z)=0;  // make z recursive, protecting descendants; INCORP and clear the lock
  RETF(z)
@@ -677,7 +677,7 @@ exitkeyvals:;  DICLKRDRELKV(dic,lv) R 0;
 //   get/has.   Bivalent. w is keys, [a] is default value, 0 if monad.  Called from parse/unquote as a,w,self or w,self,self.  dic was u to self
 static DF2(jtdicget){DF12IP;A z;
  ARGCHK2(a,w)
- A adyad=w!=self?a:0; w=w!=self?w:a;  // if dyad, keep a,w, otherwise 0,w
+ A adyad=w!=self?a:0; w=w!=self?w:a;  // if dyad, keep a,w, otherwise 0,w  adyad is 0 for monad, default for dyad, 1 for has
  DIC *dic=(DIC*)FAV(self)->fgh[0]; I kt=dic->bloc.ktype; I kr=AN(dic->bloc.kshape), *ks=IAV1(dic->bloc.kshape);  // point to dic block, key type, shape of 1 key.  Must not look at hash etc yet
  ASSERT(dic->bloc.emptyn+1!=0,EVUNTIMELY)  // If dictionary is zombie, don't allow any operation
  I wf=AR(w)-kr; ASSERT(wf>=0,EVRANK) ASSERTAGREE(AS(w)+wf,ks,kr)   // w must be a single key or an array of them, with correct shape
@@ -833,7 +833,7 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
   (*empties)[nnew][0]=((I4*)(&s[cur]))[0]; (*empties)[nnew][1]=emptyx; ++nnew;  // save (hashslot we are about to use),(kv index to put into the hashslot)
   UI emptynxt=_bzhi_u64(*(UI4*)&kbase[emptyx*(kib>>32)],((hsz>>HSIZEMPTY)<<LGBB));  // get next empty, which must exist
   PUTKVNEW(kbase+emptyx*(kib>>32),(void*)((I)k+cur*(kib>>32)),kib>>32,hsz&(DICFKINDIR<<DICFBASE))
-; if(vbase)PUTKVNEW(vbase+emptyx*vb,(void*)((I)v+(likely(cur<vn)?cur:cur%vn)*vb),vb,hsz&(DICFVINDIR<<DICFBASE));  // not worth testing to skip empty values; but skip symbols
+  if(vbase)PUTKVNEW(vbase+emptyx*vb,(void*)((I)v+(likely(cur<vn)?cur:cur%vn)*vb),vb,hsz&(DICFVINDIR<<DICFBASE));  // not worth testing to skip empty values; but skip symbols
   cur=nxt; emptyx=emptynxt;  // advance to next
  }
  dic->bloc.emptyn=emptyx;  // We have allocated all the new blocks successfully.  Update the free root, freeing the old blocks
@@ -921,7 +921,7 @@ static DF2(jtdicput){DF12IP;A z;
  I wf=AR(w)-kr; ASSERT(wf>=0,EVRANK) ASSERTAGREE(AS(w)+wf,ks,kr)   // w must be a single key or an array of them, with correct shape
  UI lv;   // will hold most recent value of lock
  if((af+wf+((dic->bloc.flags&DICFIHF+DICFICF)^(DICFIHF+DICFICF)))==0&&dic->bloc.vtype!=0){  // fast path?
-  // put of a single key using internal hash/compare - the fast path
+  // put of a single non-symbol key using internal hash/compare - the fast path
   if(unlikely((AT(w)&kt)==0))RZ(w=ccvt(kt,w,0)) if(unlikely((AT(a)&vt)==0))RZ(a=ccvt(vt,a,0))  // convert type of k and v if needed
   DICLKRWRQ(dic,lv,dic->bloc.flags&DICFSINGLETHREADED);   // request prewrite lock, which we keep until end of operation (perhaps including resize)
   void *k=voidAV(w), *v=voidAV(a);  // point to the key and value data
@@ -1881,13 +1881,13 @@ static DF1(jtdicdelo){DF12IP;
 
 
 // u 16!:_2  get: u=dic
-// We create a verb to handle (get y).  It is up to the user (or a name) to run it in the correct locale.  We raise the locale to keep it valid while this verb is about.
+// We create a verb to handle ([x] get y, dyad only for non-symbols).  It is up to the user (or a name) to run it in the correct locale.  We raise the locale to keep it valid while this verb is about.
 DF1(jtdicgetc){DF12IP;
  // We must not anticipate any values about the Dic because they may change during a resize and will not be visible to threads that have not taken a lock on the Dic
  ARGCHK1(w)
  ASSERT(AT(w)&NOUN,EVDOMAIN)  // must be a dic.  Perhaps we should demand credentials
  A z; fdefallo(z);
- fdeffillall(z,0,CMODX,VERB, !(((DIC*)w)->bloc.flags&DICFRB)?jtdicget:jtdicgeto,!(((DIC*)w)->bloc.flags&DICFRB)?jtdicget:jtdicgeto,w,self,0, VNOLOCCHG+VNONAME+VNOSELF, RMAX,RMAX,RMAX,fffv->localuse.lu0.cachedloc=0,FAV(z)->localuse.lu1.varno=0);
+ fdeffillall(z,0,CMODX,VERB, !(((DIC*)w)->bloc.flags&DICFRB)?jtdicget:jtdicgeto,(((DIC*)w)->bloc.vtype==0)?(AF)jtvalenceerr:(!(((DIC*)w)->bloc.flags&DICFRB)?jtdicget:jtdicgeto),w,self,0, VNOLOCCHG+VNONAME+VNOSELF, RMAX,RMAX,RMAX,fffv->localuse.lu0.cachedloc=0,FAV(z)->localuse.lu1.varno=0);
  R z;
 }
 
@@ -1903,7 +1903,7 @@ DF1(jtdichasc){DF12IP;
 }
 
 // u 16!:_3  put: u=dic
-// We create a verb to handle (x put y).  It is up to the user (or a name) to run it in the correct locale.  We raise the locale to keep it valid while this verb is about.
+// We create a verb to handle ([x] put y, monad only for symbols).  It is up to the user (or a name) to run it in the correct locale.  We raise the locale to keep it valid while this verb is about.
 DF1(jtdicputc){DF12IP;
  // We must not anticipate any values about the Dic because they may change during a resize and will not be visible to threads that have not taken a lock on the Dic
  ARGCHK1(w)

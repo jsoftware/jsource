@@ -996,8 +996,6 @@ f"0 i. 50
 100 > (7!:0 '') - s0
 }} ''
 
-NB. ======= Caution (road work ahead) =======
-
 s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed';'initcapacity';3
 put__s ;: 'a b c d e f'
 6 -: count__s ''
@@ -1008,24 +1006,26 @@ put__s <@":"0 i. 1000
 0 -: get__s <,'0'
 destroy__s ''
 
-s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'literal';'ks';3
-put__s"1 ] 4 3 $ 'abcdefghijkl'
-'ghi' -: get__s 2
-(4 3 $ 'abcdefghijkl') -: get__s i. 4
-(2 2 3 $ 'abcdefghijkl') -: get__s i. 2 2
-destroy__s ''
-
 s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed';'initcapacity';7
 put__s k =: <"0 'abcdef'
 6 -: count__s ''
-(i. 6) -: get__s k
+(i. 6) -:&(/:~) get__s k
 destroy__s ''
 
 s =: 'jsymbol' conew~ 'hash',&<'kt';'boxed'
 put__s"0 ;: 'a b'
 _1 -: get__s <'zz'
-0 _9 -: _9 get__s ;: 'a zz'
+'valence error' -: _9 get__s etx ;: 'a zz'
 4 -: 3!:0 get__s 0 $ a:
+destroy__s ''
+
+NB. ======= Caution (road work ahead) =======
+
+s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'literal';'ks';3
+put__s"1 ] 4 3 $ 'abcdefghijkl'
+'ghi' -: get__s 2
+(4 3 $ 'abcdefghijkl') -: get__s i. 4
+(2 2 3 $ 'abcdefghijkl') -: get__s i. 2 2
 destroy__s ''
 
 epilog''

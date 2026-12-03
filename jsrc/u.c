@@ -375,9 +375,10 @@ I jtmaxtype(J jt,I s,I t){
  R (I)1 << resultbit;   // otherwise, return normal version
 }
 
+// name is a C NUL-delimited string that names a locative; result is a nameref for that name, if it is defined and is a verb; otherwise error
 A jtnamerefforname(J jt, C *name){A nam, val;   // place to hold name and value
  ASSERT(((nam=nfs(strlen(name),name,0))!=0)
-  &&((val=jtsyrd1((J)((I)jt+NAV(nam)->m),NAV(nam)->s,NAV(nam)->hash,jt->global))!=0  // look up name in current locale and ra() if found in public; QCSYMVAL semantics
+  &&((val=jtsyrd(jt,nam,0))!=0  // look up name in current locale and ra() if found in public; QCSYMVAL semantics
   &&((val=QCWORD(namerefacv(nam,val)))!=0)   // turn the value into a reference, undo the ra
   &&(LOWESTBIT(AT(val))&VERB)),EVVALUE)   // make sure the result is a verb
  R val;

@@ -228,7 +228,7 @@ parameter flags.  Only one parameter is needed to give quick access to JTT, JST,
 
 On x64 systems, 4 parameters can be passed in registers; more parameters use the stack which imposes a small delay.  Using jt for the parameter flags avoids the delay.
 
-The calling sequence for monads has been changed to f(jt,w,self,self) so that the dyadic entry point can be used for both monads and dyads.  If w=self the call is monadic.
+The calling sequence for monads has been changed to f(jt,w,self,self) so that the dyadic entry point can be used for both monads and dyads.  A bivalent entry point has parameters (jt,a,w,self) and if w=self the call is monadic.
 
 == A-block alignment ==
 
@@ -236,36 +236,45 @@ A blocks are aligned on cacheline boundaries (0x40) to minimize the number of ca
 
 Those 0 bits can be put to good use.  The very-high-use code in JE has been whittled down so far that saving a single memory fetch makes a measurable difference.
 
-== In words in sentences ==
+=== Semantic domains ===
 
-The stacking phase of parsing involves
-* reading the address of a word from the sentence
-* checking its type
-* if the type is a name, looking up the name
-* writing the value
+In several cases, the LSBs of an A block encode the type of the block, plus other information that depends on the context.  We distinguish these different /semantics/.  In all cases the encoded information
+is used to avoid a costly dependent fetch that would require an extra nonoverlapped read to load the type and flags.
 
-The type cannot be checked until the address of the word has been read.  To save this extra memory-fetch latency, the type of the word is stored in LSBs of the address in a 6-bit form that
-distinguishes part of speech, punctuation, and assignment.
+=== QCSENTENCE semantics ===
 
-== In values coming from name lookup ==
+In the pointer to a word in an executing sentence, the LSBs distinguish the parsing types (noun/verb/adv/conj/lpar/rpar/asgn) and also whether the word is a name requiring lookup.
 
-Name lookup involves
-* reading the address of the value from the symbol table
-* checking its type
-* create a reference for named ACVs
-* encode whether the name was found in a public or private symbol table
+=== QCSYMVAL semantics ===
 
-In values stored in a symbol table, the type of the word (which must be noun or ACV) and the type of the symbol table are encoded in LSBs.
+In values stored in a symbol table or lookaside (which must be NACV), the flags indicate whether the symbol table is public or private.
 
-== To support IRS ==
+=== QCNAMEDLOC semantics ===
+
+In values looked up in a public table, the flags indicate whether the table containing the value was named or numbered.
+
+=== QCFAOWED semantics ===
+
+In values looked up through the full search path, the flags indicate whether the value was found in a public or private table.  QCFAOWED is set for any value coming from a public table,
+because it must be fa()'d before the end of the sentence, prefderably as early as possible.
+
+=== STKNAMED semantics ===
+
+In values put onto the parser stack awaiting execution, flags indicate that FA is required and whether the value came from a name.  Only 2 bits of flag are used because txhe A block may cohabit with a pointer to a pointer.
+
+=== To support IRS ===
 
 Verbs that support IRS need the verb rank of each argument.  This is encoded in the low 6 bits of each argument, as the complement of the actual rank so that 000000 means 'infinite rank'.
 
-== In ATOMIC2 primitives ==
+=== In ATOMIC2 primitives ===
 
 Encoding verb rank in the arguments means that the argument addresses are not available until the encoded verb rank has settled in the argument register.  This is OK for most primitives,
 but for the arithmetic dyads that support speedy singletons, it slows the verb down by several cycles because the singleton test does not depend on the verb rank.  For these verbs,
 on 64-bit systems the verb ranks are encoded in the /top/ 16 bits of jt, which thus does quadruple duty.
+
+=== In parser results ===
+
+An LSB in the A value for an executed sentence indicates whether the sentence ended with an sassignment.
 
 = Allocation management =
 

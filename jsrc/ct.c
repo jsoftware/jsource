@@ -8,25 +8,10 @@
 
 #define NANOS 1000000000uLL
 
-#if PYXES && (defined(__aarch64__) || defined(__arm__)) && !EMU_AVX2
-INLINE void _mm_pause(void)
-{
-#if defined(_MSC_VER) && !defined(__clang__)
-    __isb(_ARM64_BARRIER_SY);
-#else
-#if defined(__aarch64__)
-    __asm__ __volatile__("isb\n");
-#else
-    __asm__ __volatile__("nop" ::: "memory");
-#endif
-#endif
-}
-#endif
-
 // burn some time, approximately n nanoseconds
 NOINLINE I johnson(I n){I johnson=0x1234; if(n<0)R n; do{johnson ^= (johnson<<1) ^ johnson>>(BW-1);}while(--n); R johnson&-256;}  // return low byte 0
 #if PYXES
-void delay(I n){if(uncommon(n>36))DONOUNROLL((n-7)/36,_mm_pause();)else johnson(n);}
+void delay(I n){if(uncommon(n>36))DONOUNROLL((n-7)/36,YIELD)else johnson(n);}
 #else
 #define delay(n)
 A jtpyxvalid(J jt,A pyx){R 0;}   // else linking error
@@ -453,7 +438,7 @@ nexttasklocked: ;  // come here if already holding the lock, and job is set.  nd
       while(1){
        if(jtmfdif(endtime)<0)break;  // if time expired, exit loop.  Would prefer to deal with ns only rather than timespec, but these are the primitives we have
 #define THREADSPERPAUSE 4  // We want to reduce the bus load when all threads are lingering.  With PAUSE at 140 cycles, one read per 35 cycles seems negligible
-       I threadct=jobq->nthreads; do{_mm_pause();}while((threadct-=THREADSPERPAUSE)>0);  // pause long enough for every thread to poll without bus overload: pausetime * #threads / THREADSPERPAUSE
+       I threadct=jobq->nthreads; do{YIELD}while((threadct-=THREADSPERPAUSE)>0);  // pause long enough for every thread to poll without bus overload: pausetime * #threads / THREADSPERPAUSE
        if(__atomic_load_n((I*)&jobq->ht[0],__ATOMIC_ACQUIRE)!=0)break;  // if a job shows up, exit and try to acquire it
       }
       if((job=JOBLOCK(jobq))!=0)goto jobfound;   // reestablish lock, checking in case a job has arrived.  If it has, exit to process
@@ -754,7 +739,7 @@ C jtjobrun(J jt,unsigned char(*f)(J,void*,UI4),void *ctx,UI4 n,I poolno){JOBQ *j
  }
  // There are no more tasks to start.  Wait for all to finish.
  // The threads and us acquire job->internal.nf to ensure all writes have been seen.  For this reason the call and the threads do not need atomic ops when accessing the ctx block
- while(__atomic_load_n(&job->internal.nf,__ATOMIC_ACQUIRE)<n){_mm_pause(); YIELD}  // scaf  should we have a mutex & wait for a wakeup from the finisher?
+ while(__atomic_load_n(&job->internal.nf,__ATOMIC_ACQUIRE)<n){YIELD}  // scaf  should we have a mutex & wait for a wakeup from the finisher?
  C r=__atomic_load_n(&job->internal.err,__ATOMIC_ACQUIRE); fa(jobA); R r;  // extract return code from the job, then free the job and return the error code
  // job may still be in the job list - if so it will be fa()d when it reaches the top
 }

@@ -488,14 +488,17 @@ endamend:;
 // if valid will fit into an integer.
 static A jtcelloffset(J jt,AD * RESTRICT w,AD * RESTRICT ind,I wframelen){A z=0;
  ARGCHK1(w);
+ ASSERTSYS(AR(w),"w cannot be scalar");
  if(AR(ind)<2){
   // rank of ind is 0 or 1.  Treat as list of first-axis values (as is suitable for (<ind)}) unless ind} is specified and rank=1 and length>1; then treat as list of successive axes
-  if((wframelen|(AN(ind)-2))<0)RZ(z=pind(AS(w)[~wframelen],ind));  // (m} only, or length<2) treat a list as a list of independent indexes.  pind handles that case quickly and possibly in-place.
+  // AS(w)[wframelen^REPSGN(wframelen)] is the length of first axis
+  if((wframelen|(AN(ind)-2))<0)RZ(z=pind(AS(w)[wframelen^REPSGN(wframelen)],ind));  // (m} only, or length<2) treat a list as a list of independent indexes.  pind handles that case quickly and possibly in-place.
   // if (<ind)} on list, leave z=0 and fall through to treat as table
  }
  if(likely(z==0)){  // if not handled already...
   wframelen^=REPSGN(wframelen);  // remove flag, leaving wframelen
   // rank of ind>1 (or = if (<ind)}), and rows of ind are longer than 1. process each row to a cell offset
+  ASSERTSYS(AR(ind),"ind cannot be scalar");
   I naxes = AS(ind)[AR(ind)-1];
   I nzcells; PROD(nzcells,AR(ind)-1,AS(ind));
   if(!ISDENSETYPE(AT(ind),INT))RZ(ind=cvt(INT,ind));  // w is now an INT vector, possibly the input argument

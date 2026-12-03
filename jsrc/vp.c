@@ -24,6 +24,7 @@ DF1(jtpinv){DF12IP;I m=-1,n,*v;  // empty perm will set m=0
 // w contains indexes (its shape is immaterial).  n is the length of the axis.  Result is new array, same shape, with equivalent positive indexes
 A jtpind(J jt,I n,A w){A z;I j,*v;
  RE(n); ARGCHK1(w);
+ if(n<0)SEGFAULT; // scaf
  RZ(z=ISDENSETYPE(AT(w),INT)?w:cvt(INT,w));  // z is now an INT vector, possibly the input argument
 
 #if C_AVX2 || EMU_AVX2

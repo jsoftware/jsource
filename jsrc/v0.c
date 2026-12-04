@@ -297,6 +297,7 @@ DFI2(jtpoly2){A c,za;I b;D*ad,d,p,*x,u,*z;I an,at,j,t,n,wt;Z*az,e,q,*wz,y,*zz;
  n=AN(w); wt=AT(w);
  ASSERT(!ISSPARSE(at),EVNONCE);  // sparse polynomial not supported
  ASSERT((-an&((at&NUMERIC+BOX)-1))>=0,EVDOMAIN);  // error if nonnumeric unless degree __ 
+ if(unlikely(b&&an==0)){a=mtv; at=B01; b=0;} // empty boxed x is the zero polynomial like any other empty x
  // if we are applying f@:p, revert if not sum-of-powers form
  I postfn=FAV(self)->flag&VFATOPPOLY;  //  index of function to apply after p. 0=none 1=^
  if(unlikely(b)){A*av=AAV(a); // mplr/roots or multinomial
@@ -310,7 +311,7 @@ DFI2(jtpoly2){A c,za;I b;D*ad,d,p,*x,u,*z;I an,at,j,t,n,wt;Z*az,e,q,*wz,y,*zz;
   ASSERT(1>=AR(a),EVRANK); if(!AR(a))RZ(a=ravel(a));  // treat atomic a as list
  }else if((((at&wt)^INT)+(n^1))==0){  // special case: integer polynomial, integer singleton.  Evaluate integer result, inplace if possible.  Eschew Horner's rule because of carried dependency
   I pn=1,*av=IAV(a); DQ(an, if(av[i]!=0){pn=i+1; break;})  // pn is degree of polynomial with high 0 terms removed
-  DPMULDECLS I h=av[0],xx=IAV(w)[0],xxi=xx,oflo=0; DO(pn-1, I tt,avv; DPMULD(av[i+1],xxi,tt,goto noint;) if(__builtin_add_overflow(h,tt,&h))goto noint; if(i+1==_n)break; DPMULD(xxi,xx,xxi,goto noint;))
+  DPMULDECLS I h=an?av[0]:0,xx=IAV(w)[0],xxi=xx,oflo=0; DO(pn-1, I tt,avv; DPMULD(av[i+1],xxi,tt,goto noint;) if(__builtin_add_overflow(h,tt,&h))goto noint; if(i+1==_n)break; DPMULD(xxi,xx,xxi,goto noint;))
   if(ASGNINPLACENEG(SGNIF((I)jtfg&~AFLAG(w),JTINPLACEWX),w)<0&&likely(a!=w))za=w;else{GATV(za,INT,AN(w),AR(w),AS(w));}  // inplace if possible (puns AFRO=JTINPLACEWX), otherwise allocate.  Inplace VIRT+UNINCORP is OK if no change of type
   IAV(za)[0]=h; RETF(za);  // install the value, return
  noint:; // if overflow, fall through to treat as float

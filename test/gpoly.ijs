@@ -262,6 +262,14 @@ x (p."2 1 -: p."1 0"2 1) y
 'rank error'   -: (3 4;1 2 3) p. etx 4 5     
 'rank error'   -: (3;i.2 3)   p. etx 4 5     
 
+0 -: (0$a:) p. 5
+0 -: (0$<1) p. 5
+0 0 0 -: (0$a:) p. 1 2 3
+0 0 -: (2 0$a:) p. 5
+0 -: (i.0) p. 5
+0 -: (i.0) p. _7
+0 -: (0 {. 100 $ 12345) p. 5
+
 NB. integer x, singleton integer y, result integer inplace
 32 = 2 5 p. 6
 4 = 3!:0 ]  2 5 p. 6

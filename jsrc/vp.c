@@ -5,13 +5,19 @@
 
 #include "j.h"
 
-
+// Result is order z of the permutation that w describes: w is a (possibly incomplete) permutation of i.z or the raze of its cycles. Negative elements index from the end.
+// z is >: >./ w or 0 if w is empty.
+// Index error if w is not empty and has no element >=0 (no order fits). Duplicates (within a permutation or a cycle) and negative elements out of range are checked by the callers.
 static I jtord(J jt,A w){I j,n,*v,z;
  ARGCHK1(w);
  n=AN(w); z=-n;
- if(n){if(!ISDENSETYPE(AT(w),INT))RZ(w=cvt(INT,w)); v=AV(w); DQ(n, j=*v++; z=z<j?j:z;); ++z;}
+ if(n){
+  if(!ISDENSETYPE(AT(w),INT))RZ(w=cvt(INT,w));
+  v=AV(w); DQ(n, j=*v++; z=z<j?j:z;); ASSERT(z<IMAX,EVLIMIT); ++z;
+ }
+ ASSERT(z>0||n==0,EVINDEX);
  R z;
-}  // the order of the permutation w: max element of w (could be negative)
+}
 
 DF1(jtpinv){DF12IP;I m=-1,n,*v;  // empty perm will set m=0
  F1RANK(1,jtpinv,self);
@@ -84,7 +90,7 @@ static F1(jtcfd){F12IP;A b,q,x,z,*zv;B*bv;I c,i,j,n,*qv,*u,*v,zn;
  }
  if(!c){n=ord(w); RZ(w=pfill(n,w)); v=AV(w); GATV0(b,B01,1+n,1);}
  bv=BAV1(b); mvc(1+n,bv,MEMSET00LEN,MEMSET00); ++bv;
- i=0; j=n-1; zn=(I)(log((D)n)+1.6); 
+ i=0; j=n-1; zn=(I)(log((D)MAX(n,1))+1.6); // initial #boxes for the cycles. MAX(n,1) because (I)log(0) is undefined
  GATV0(q,INT,n, 1); qv= AV1(q);
  GATV0(z,BOX,zn,1); zv=AAV1(z);  // always rank 1
  while(1){

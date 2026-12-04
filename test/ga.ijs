@@ -113,6 +113,28 @@ Adot2 =: dfr@(base@] #: [) { ]
 'index error'  -:  24 A. etx 'abcd' 
 'index error'  -: _25 A. etx 'abcd'
  
+'index error' -: A. etx , _5
+'index error' -: A. etx _1 _2
+'index error' -: A. etx _5 _5
+'index error' -: A. etx 3 $ _5
+'index error' -: A. etx 4 $ _5
+'index error' -: A. etx _5 _2 _3 _3
+'index error' -: A. etx 8 $ _5
+'index error' -: A. etx 2 4 $ _5 _2 _3 _3
+'index error' -: A. etx 4 $ imin
+'index error' -: A. etx < _5 _2 _3 _3
+'limit error' -: A. etx imax
+'limit error' -: A. etx 0 1 2 , imax
+3 -: A. 3 1
+3 -: A. 3 _3
+0 -: A. , 0
+0 -: A. <,0
+0 -: A. i. 0
+0 -: A. ''
+0 -: A. 0 $ 0
+0 -: A. 0 $ 1.
+0 -: A. a:
+0 -: A. 0 $ a:
 
 NB. A. encore -----------------------------------------------------------
 

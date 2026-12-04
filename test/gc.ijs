@@ -115,6 +115,29 @@ p (C. -: cdot2) x [ p=:?~#x=:(?200$#t){t=:;:'#a.){a.now is the 1 2 3'
 'domain error' -: 'abc'     C. etx i.4
 'domain error' -: (3 4;'a') C. etx i.4
 
+'index error' -: C. etx , _5
+'index error' -: C. etx _1 _2
+'index error' -: C. etx _5 _5
+'index error' -: C. etx 3 $ _5
+'index error' -: C. etx 4 $ _5
+'index error' -: C. etx _5 _2 _3 _3
+'index error' -: C. etx 8 $ _5
+'index error' -: C. etx 2 4 $ _5 _2 _3 _3
+'index error' -: C. etx 4 $ imin
+'index error' -: C. etx < _5 _2 _3 _3
+'limit error' -: C. etx imax
+'limit error' -: C. etx 0 1 2 , imax
+0 2 3 1 -: C. C. 3 1
+0 2 3 1 -: C. C. 3 _3
+(,<,0) -: C. ,0.
+(,0) -: C. <,0
+(32;,0) -: (3!:0 ; $) C. i. 0
+(32;,0) -: (3!:0 ; $) C. ''
+(32;,0) -: (3!:0 ; $) C. 0 $ 0
+(32;,0) -: (3!:0 ; $) C. 0 $ 1.
+(4;,0) -: (3!:0 ; $) C. C. i. 0
+(4;,0) -: (3!:0 ; $) C. a:
+(4;,0) -: (3!:0 ; $) C. 0 $ a:
 
 NB. C. ------------------------------------------------------------------
 

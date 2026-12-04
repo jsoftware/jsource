@@ -94,7 +94,7 @@ static FI2(jtrotsp){A q,x,y,z;B bx,by;I af,*av,d,k,m,n,p,*qv,*s,*v,wf;P*wp,*zp;
 // for left shift (ar positive) ks=0, js=dk*shift, kd=e-k, jd=0
 // for right shift              ks=e-k, js=0, kd=0, jd=dk*shift
 // r is signed shift amount, n is axis length
-#define ROTF(r) {I tr=(r); UI ar=ABSUI(tr); if(unlikely(ar>=(UI)n)){if(jt->fill)ar=n; else{tr=tr%n; ar=ABSUI(tr);}} k=dk*ar; kd=e-k; ks=tr<0?kd:0; jd=tr<0?k:0; kd-=ks; js=k-jd;}   // UI in case ABS(IMIN)
+#define ROTF(r) {UI ar=ABSUI(r); if(unlikely(ar>=(UI)n)){if(jt->fill)ar=n; else{r=r%n; ar=ABSUI(r);}} k=dk*ar; kd=e-k; ks=r<0?kd:0; jd=r<0?k:0; kd-=ks; js=k-jd;}   // UI in case ABS(IMIN)
 
 // Do not EPILOG
 FI2(jtrotate){A z;C *u,*v;I af,d,k,m,n,p,*s,wf,wn;
@@ -147,21 +147,21 @@ FI2(jtrotate){A z;C *u,*v;I af,d,k,m,n,p,*s,wf,wn;
   s+=wf;   // skip over w frame to get to the cell.  We will start 1 axis in
   for(i=0;i<p-1;++i){
    m*=n; n=*++s; PROD(d,wr-wf-i-2,s+1); e=(n*d)<<klg; dk=d<<klg;  // update cell sizes
-   ROTF(av[i+1])  // calculate offsets  scaf skip the rest of the loop if r==0&&(ar==0 or no fill) ?
+   av0=av[i+1]; ROTF(av0)  // calculate offsets  scaf skip the rest of the loop if r==0&&(ar==0 or no fill) ?
    u=CAV(z);   // we saved where the previous output went; it is the input
    // z here is always inplaceable.  See if it has extra room.  Since we might have added front slack on the first axis, we have the option of backing up
    I backslack=(FHRHSIZE(AFHRH(z))-(AK(z)+(AN(z)<<klg)))&-SZI;  // slack space at end
    I frontslack=AK(z)-AKXR(AR(z));  // slack space at front
-   backslack=(ks+js-backslack)&~(jt->fill?REPSGN(av[i+1]):0);  // backslack is neg if we can move AK right, EXCEPT when right-shift with fill
-   frontslack=(e-(ks+js)-frontslack)&(jt->fill?REPSGN(av[i+1]):-1);  // frontslack is neg if we can move AK left, EXCEPT when left-shift with fill
+   backslack=(ks+js-backslack)&~(jt->fill?REPSGN(av0):0);  // backslack is neg if we can move AK right, EXCEPT when right-shift with fill
+   frontslack=(e-(ks+js)-frontslack)&(jt->fill?REPSGN(av0):-1);  // frontslack is neg if we can move AK left, EXCEPT when left-shift with fill
    if((backslack|frontslack)<0){   // there is room for inplacing, front or back
     if((backslack<0?e-(ks+js):-1)>(frontslack<0?ks+js:-1)){  // choose the allowed direction that has the smaller wrapped area.  The unwrapped area will stay in place; its length is e-k.  Don't pick a direction disabled in *slack
      // inplace, adding to AK.  Still copy back to front
-     AK(z)+=ks+js; k=av[i+1]<0?ks:k;  // move AK right, which shifts the buffer left.  If k was calculated from <<, the wrap length is correct.  If from >>, take other side
+     AK(z)+=ks+js; k=av0<0?ks:k;  // move AK right, which shifts the buffer left.  If k was calculated from <<, the wrap length is correct.  If from >>, take other side
      ks=0; kd=e; u+=(m-1)*e; e=-e;  // adjust offsets, copy back to front
      // leave z unchanged for next axis
     }else{  // inplace subtracting from AK.  copy front to back
-     AK(z)-=e-(ks+js); k=av[i+1]<0?k:kd;    // move AK left, which shifts the buffer right,  If k was calculated from >>, the wrap length is correct.  If from <<, take other side
+     AK(z)-=e-(ks+js); k=av0<0?k:kd;    // move AK left, which shifts the buffer right,  If k was calculated from >>, the wrap length is correct.  If from <<, take other side
      u-=e-(ks+js); ks=e; kd=0;  // adjust offsets; back u to start of wrapped area
     }
     v=u;   // this suppresses the copy of j

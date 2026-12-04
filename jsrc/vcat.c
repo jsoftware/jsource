@@ -209,11 +209,11 @@ DFI2(jtover){AD * RESTRICT z;I replct,framect,ma,mw,p,q,t,zn;
 
      // The result can be pristine if both inputs are abandoned pristine, and are not the same block (note: if one is boxed, no conversion will ever happen)
      I xfer, aflg=AFLAG(a), wflg=AFLAG(w);
-     xfer=aflg&wflg&REPSGN((JTINPLACEA-((JTINPLACEA+JTINPLACEW)&(I)jtfg))&AC(a)&AC(w));  // flags, if abandoned inplaceable and not the same block
+     xfer=aflg&wflg&REPSGN((JTINPLACEA-((JTINPLACEA+JTINPLACEW)&(I)jtfg))&AC(a)&AC(w));  // ANDed flags, if abandoned
      if(unlikely(a==w))xfer=0;       // If a and w are the same, we mustn't mark the result pristine!  It has repetitions
-     if(unlikely((xfer&=AFPRISTINE|((aflg|wflg)&AFVIRTUAL?0:RECURSIBLE))!=0)){  // preserve the PRISTINE flag and RECURSIBLE too, if not VIRTUAL
+     if(unlikely((xfer&=AFPRISTINE|((aflg|wflg)&AFVIRTUAL?0:RECURSIBLE))!=0)){  // if not VIRTUAL and there is recursive/pristine status to transfer...
       // a and w are both non-shared blocks, and not VIRTUAL or PERMANENT.  xfer is the transferable recursibility if any, plus inherited pristinity
-      AFLAGORLOCAL(z,xfer); xfer|=AFPRISTINE; AFLAGANDLOCAL(a,~xfer) AFLAGANDLOCAL(w,~xfer)  // transfer inplaceability/pristinity; always clear pristinity from a/w
+      AFLAGORLOCAL(z,xfer); xfer|=AFPRISTINE; AFLAGANDLOCAL(a,~xfer) AFLAGANDLOCAL(w,~xfer)  // transfer recursive/pristinity; always clear pristinity from a/w
      }else{AFLAGCLRPRIST(w); AFLAGCLRPRIST(a);}  // if we can't transfer pristinity, we must clear it
      // We extracted from a and w, so mark them (or the backer if virtual) non-pristine.  If both were pristine and abandoned, transfer its pristine status to the result
      // if they were boxed nonempty, a and w have not been changed.  Otherwise the PRISTINE flag doesn't matter.

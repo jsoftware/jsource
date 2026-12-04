@@ -454,18 +454,22 @@ isprist 13!:_4 (<"0 i. 2 5) [&.> <"0 i. 2 5
 a =: <"1 i. 100 1000
 5000 > 7!:2 'a =: >:&.> a'
 
-NB. x,y transfers ownership to result if both args are abandoned pristine (but not VIRTUAL).  But not in the first set below: now all exec results are made recursive
+NB. x,y transfers pristinity to result if both args are abandoned pristine.
+NB. Here the result of x,y is made recursive by the parser
 16b20 = 16b20 (17 b.) 1 { 13!:_4 (;:'a b c d e f g') , (4) { <"0 i. 6  NB. RHS is not recursible.  But apip keeps result recursible
 16b20 = 16b20 (17 b.) 1 { 13!:_4 (;:'a b c d e f g h') , (4) { <"0 i. 6  NB. no apip; new block not recursible
-16b1000020 = 16b1000020 (17 b.) 1 { 13!:_4 (;:'a b c d e f g h') , (;:'a b')  NB. both sides abandoned recursible pristine, transferred to result
-16b1000020 = 16b1000020 (17 b.) 1 { 13!:_4 (;:'a b c d e f g h') , (}. ;:'a b c')  NB. if a value is virtual, can't transfer ownership, because the virtual doesn't really own it
-16b0000020 = 16b1000020 (17 b.) 1 { 13!:_4 ,~ (;:'a b c d e f g h')  NB. if sides equal, blocks are repeated, not pristine, and cannot take ownership because usecount repeated
+16b1000020 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) 13!:_4 (;:'a b c d e f g h') , (;:'a b')  NB. both sides abandoned recursible pristine, transferred to result
+16b1000020 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) 13!:_4 (;:'a b c d e f g h') , (}. ;:'a b c')  NB. second term is virtual pristine
+16b0000020 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) 13!:_4 (;:'a b c d e f g h') , ((] ] }.) ;:'a b c')  NB. second term is virtual but not pristine
+16b0000020 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) 13!:_4 ,~ (;:'a b c d e f g h')  NB. if sides equal, blocks are repeated, not pristine, and cannot take ownership because usecount repeated
 
+NB. Here we use the actual result of x,y
 16b20 = 16b20 (17 b.) 1 { (;:'a b c d e f g') 13!:_4@, (4) { <"0 i. 6  NB. RHS is not recursible.  But apip keeps result recursible
 16b20 = 16b20 (17 b.) 1 {  (2 1 3 2 4 3 5 4&{ 13!:_4@, 2 1&{)   <"0 i. 6  NB. no apip; but EPILOG makes result recursible
-16b1000020 = 16b1000020 (17 b.) 1 {  (;:'a b c d e f g h') 13!:_4@, (;:'a b')  NB. both sides abandoned recursible pristine, transferred to result
-16b1000000 = 16b1000020 (17 b.) 1 {  (;:'a b c d e f g h') 13!:_4@, (}. ;:'a b c')  NB. if a value is virtual, can't transfer ownership, because the virtual doesn't really own it
-16b0000000 = 16b1000020 (17 b.) 1 { 13!:_4@,~ (;:'a b c d e f g h')  NB. if sides equal, blocks are repeated, not pristine, and cannot take ownership because usecount repeated
+16b1000020 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) (;:'a b c d e f g h') 13!:_4@, (;:'a b')  NB. both sides non-virtual abandoned recursive pristine, recursive/pristine transferred to result to make result recursive
+16b1000000 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) (;:'a b c d e f g h') 13!:_4@, (}. ;:'a b c')  NB. second term is virtual pristine
+16b0000000 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) (;:'a b c d e f g h') 13!:_4@, ((] ] }.) ;:'a b c')  NB. second term is virtual but not pristine
+16b0000000 _1 = (*@(4&{) ,~ 16b1000020 (17 b.) 1&{) 13!:_4@,~ (;:'a b c d e f g h')  NB. if sides equal, blocks are repeated, not pristine, and cannot take ownership because usecount repeated
 
 
 

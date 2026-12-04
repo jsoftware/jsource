@@ -28,6 +28,9 @@ Except at these times, issuing ra*() will cause a memory leak.
 
 /Note/ that putting a private name into execution does not require ra*(), because no other thread can delete the value.  This is an important performance improvement.
 
+Issuing ra() when the usecount is not 0x80..01, or fa() when the usecount is greater than 1, generate a /read-for-ownership/ (RFO) bus cycle to ensure synchronization between cores.  RFO cycles take several
+clocks and are to be avoided when possible.
+
 = Permanent blocks =
 
 If the next-to-highest bit in a block's usecount is set (AC=0x40..00), the block is /permanent/: it will never be freed and its usecount will never be modified, and it will never be put onto the tpop stack.
@@ -155,12 +158,34 @@ to point to the data: the original header can be reused.  This creates a /self-v
 In the special case of (x , y), even if x is not eligible for inplacing, it might be possible to create a /virtual extension/ by copying y onto the end of x and creating a virtual block for the result.  The original x survives, and is the backer for
 the virtual extension.  This is valuable for something like ((table i. keys) { x , default) where the (keys) might not exist in (table) .  The value of default will be fetched where index=#keys, without requiring a new copy of x.
 
-= Freeing abandoned arguments; Zapping the tpop stack =
+= Blocks visible in multiple threads =
 
-It is important to free blocks as early as possible so that they can be reallocated and refilled while they are still in cache.  The primary executants are parsing lines 1-3, FORK1() and FORK2().  Each of these checks after a
-verb has been executed to see if there are abandoned arguments that are still abandoned (and also not the result of the verb).  Any such unincorporated arguments are immediately freed.  If there is a death warrant for the
-block on the tpop stack, it must be cancelled so that it does not result in an erroneous second free for the same block.  This is feasible because AM in every inplaceable block points to the death warrant.  Storing 0 into
-the death warrant cancels it, and is called /zapping/ the death warrant.  Zapping can also be used immediately after a block is allocated to make the block incorpable.
+If a block has been exposed to multiple threads, by being assigned to a value in a public namespace or by being used as an argument to a task, its usecount is liable to be modified at any time by any thread.  The only limitation
+is that a thread must not issue more fa()s for a block than it has issued ra().  If a thread has issued as many fa()s as ra()s on a block, it must not refer to the block again, since it may have been freed and reallocated.
+
+To make this viable, the routines that look up symbols (syrd and syrd1) always issue ra() before they return a value that was found in a public symbol table.  They issue this ra() under lock to ensure
+that the returned value is protected.
+
+= Blocks visible in a single thread. =
+
+== Ownership ==
+
+Each routine that raises the usecount of a block creates an /owner/ for that block.  The initial allocation creates the tstack as an owner.  Other owners are names that have the block as their value,
+or recursive boxes that have the block as contents.  When contents of a recursive block are incorporated, it is often possible to do the incorporation without modifying the usecount.  Example: consider (x,y)
+where x and y are both abandoned recursive and y is abandoned.  To avoid all usecount changes, make the result recursive, copy each contents of x/y to the result, and then mark x/y nonrecursive.  There
+are other variations on this theme.
+
+== Zapping the tpop stack; Freeing abandoned arguments  ==
+
+When a block is visible only in the thread that allocated it, RFO cycles can be avoided in most cases.  The block is allocated with a usecount of 0x80..01.  If that is still the usecount when the block is incorporated,
+the block can be incorporated without an RFO cycle: the usecount is moved from 0x80..01 to 1 and the death warrant for the block is cancelled by storing 0 over it.  This is called /zapping/ the tstack.
+When the block is eventually freed it can be freed without an RFO cycle if the usecount is still 1.
+
+If a block is to be incorporated immediately after it is allocated, it can be zapped by simply backing up the tstack pointer so that the cancelled death warrant disappears.
+
+It is important to free argument blocks to an operation right after the operation completes so that they can be reallocated and refilled while they are still in cache.  The primary executants are parsing lines
+1-3, FORK1() and FORK2().  Each of these checks after a verb has been executed to see if there are abandoned arguments that are still abandoned (and also not the result of the verb).  Any such unincorporated
+arguments are immediately zapped, and freed if the usecount was 1. 
 
 = Pristine blocks =
 
@@ -314,7 +339,7 @@ Garbage collection is triggered from time to time.  When a small-block chain has
 === Repatriation ===
 
 Because of the way blocks are garbage-collected, it is necessary for each small-chain block to be freed in the thread where it was allocated.  This is achieved by diverting blocks that were allocated in a
-different thread into a /repatriation queue/, whence they are sent back to their origin from time to time, to participate in garbage colletion.
+different thread into a /repatriation queue/, whence they are sent back to their origin from time to time, to participate in garbage collection.
 
 = Symbol tables & Locales =
 
@@ -325,9 +350,17 @@ Private symbol tables are special because they are tied to an explicit definitio
 table large enough to hold them is allocated.  A symbol is then permanently allocated for each name.  This /explicit symbol table/ is stored in the h field of the V block for the ACV and persists as long
 as the ACV is allocated.  It is used when possible, because the preallocated information avoids lookups through the symbol table.
 If the explicit definition is recursive, or if it is already running in another thread, the explicit symbol table is cloned and the cloned table is used.  The cloned table must do name and value lookups.
+The cloning recreates all preallocated names in their original order, and can be performed even if the explicit symbol table is being used, perhaps in another thread.
 
 Each thread has a /dummy symbol table/ that is used when no explicit definition is running (i. e. execution is from the console).  The dummy table contains no names and cannot be written to.  To make detection of the
 dummy table fast, it is allocated /not/ on a cacheline boundary and is never freed.
+
+= Missing contents =
+
+Indirect blocks, which hold pointers to contents, are cleared to 0 when they are allocated.  If an error occurs while an indirect block is being filled, some of these 0s may remain.  This is OK,
+because the code to free contents checks for 0.  However, a block with unfilled contents must never be allowed to escape into general execution.
+
+The key and value arrays of a dictionary may contain 0s, but the arrays containing the 0s are never exposed directly.  Only using a hidden system call can the dict addon examine these arrays safely.
 
 */
 

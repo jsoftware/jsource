@@ -94,7 +94,7 @@ static FI2(jtrotsp){A q,x,y,z;B bx,by;I af,*av,d,k,m,n,p,*qv,*s,*v,wf;P*wp,*zp;
 // for left shift (ar positive) ks=0, js=dk*shift, kd=e-k, jd=0
 // for right shift              ks=e-k, js=0, kd=0, jd=dk*shift
 // r is signed shift amount, n is axis length
-#define ROTF(r) {UI ar=ABSUI(r); if(unlikely(ar>=(UI)n)){if(jt->fill)ar=n; else{r=r%n; ar=ABSUI(r);}} k=dk*ar; kd=e-k; ks=r<0?kd:0; jd=r<0?k:0; kd-=ks; js=k-jd;}   // UI in case ABS(IMIN)
+#define ROTF(r) {I tr=(r); UI ar=ABSUI(tr); if(unlikely(ar>=(UI)n)){if(jt->fill)ar=n; else{tr=tr%n; ar=ABSUI(tr);}} k=dk*ar; kd=e-k; ks=tr<0?kd:0; jd=tr<0?k:0; kd-=ks; js=k-jd;}   // UI in case ABS(IMIN)
 
 // Do not EPILOG
 FI2(jtrotate){A z;C *u,*v;I af,d,k,m,n,p,*s,wf,wn;

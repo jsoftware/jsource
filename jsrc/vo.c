@@ -43,14 +43,14 @@ DFI1(jtbox){A y,z,*zv;C*wv;I f,k,m,n,*ws;
 #endif
  f=wr-wcr;
  if(likely(!f)){
-  // single box: fast path.  Allocate a scalar box and point it to w.
+  // single box: fast path.  Allocate a recursive scalar box and point it to w.
   INCORPNC(w);  // this realizes w if virtual or ANCHORED
   I aband=SGNTO0(AC(w))&((I)jtfg>>JTINPLACEWX);  // aband = 1 if w is abandoned
   // it's not worth checking WILLBEOPENED, because the only reasonable time to box is at the end of a compound, which has its own result   scaf this seems wrong, since the test is so cheap
   // if w is abandoned and is the last thing on the tstack (somewhat likely, from the tests), back up the tstack so that the GA writes over it, effecting a ra().  We still have to make sure the block is recursive
   if(withprob((UI)aband>((UI)(jt->tnextpushp-1)^(UI)AZAPLOC(w)),0.3)){jt->tnextpushp=jt->tnextpushp-1; razapwhenatend(w);} else ra(w)  // INCORPNC+this=INCORPRA
   GAT0E(z,BOX,1,0,tpush(w); R0);  // allocate the result; if error, undo the ra()
-  // If the input is DIRECT and abandoned inplaceable, mark the result as PRISTINE
+  // Make z recursive; if the input is DIRECT and abandoned inplaceable, mark the result as PRISTINE
   AFLAGINIT(z,BOX+((-(wt&DIRECT))&((aband)<<AFPRISTINEX)))
   AAV0(z)[0]=w;  // install the address of the (possibly realized) input
  } else {

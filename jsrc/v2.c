@@ -406,7 +406,8 @@ F2(jtpco2){F12IP;A z;B*b;I k;
 static A jtqco2x(J jt,I m,A w){A y;I c,*dv,i,*pv,*yv;X d,q,r,x;
  RZ(init4792(jt));
  if(!(XNUM&AT(w)))RZ(w=cvt(XNUM,w));
- x=XAV(w)[0]; pv=AV(JT(jt,p4792)); RZ(d=xc(2L)); dv=AV(d);
+ x=XAV(w)[0]; ASSERT(XSGN(x)>0,EVDOMAIN); // w must be positive (as in factor): 0 would loop forever below
+ pv=AV(JT(jt,p4792)); RZ(d=xc(2L)); dv=AV(d);
  GATV0(y,INT,m,1); yv=AV1(y); mvc(m*SZI,yv,MEMSET00LEN,MEMSET00);
  for(i=0;i<m;++i){
   c=0; *dv=pv[i];
@@ -420,8 +421,8 @@ F2(jtqco2){F12IP;A q,y,z;B b,bb,xt;I c,j,k,m,*qv,wn,wr,*yv,*zv;
  ARGCHK2(a,w);
  ASSERT(AN(a)==0||AT(a)&NUMERIC,EVDOMAIN)   // the left arg must be numeric of some kind
  wn=AN(w); wr=AR(w); b=all1(lt(a,zeroionei(0))); xt=1&&AT(w)&XNUM+RAT;  // b: every a is < 0
- if(AR(a)||wr&&(b||xt))R rank2ex0(a,w,DUMMYSELF,jtqco2);
- if(!b&&xt){m=rei0(a); if(BETWEENO(m,0,1229))R qco2x(m,w);}  /* 1229=p:^:_1 XBASE */
+ if(AR(a)||wr&&(b||xt&&wn))R rank2ex0(a,w,DUMMYSELF,jtqco2); // empty XNUM/RAT w goes to factor below like INT
+ if(!b&&xt&&!wr){m=rei0(a); if(BETWEENO(m,0,1229))R qco2x(m,w);}  /* 1229=p:^:_1 XBASE */
  RZ(q=factor(w)); qv=AV(q);  // q is factors of w
  if(b)RZ(a=negate(a));
  bb=equ(a,ainf);  // bb: a is _ or __

@@ -350,7 +350,7 @@ Private symbol tables are special because they are tied to an explicit definitio
 table large enough to hold them is allocated.  A symbol is then permanently allocated for each name.  This /explicit symbol table/ is stored in the h field of the V block for the ACV and persists as long
 as the ACV is allocated.  It is used when possible, because the preallocated information avoids lookups through the symbol table.
 If the explicit definition is recursive, or if it is already running in another thread, the explicit symbol table is cloned and the cloned table is used.  The cloned table must do name and value lookups.
-The cloning recreates all preallocated names in their original order, and can be performed even if the explicit symbol table is being used, perhaps in another thread.
+The cloning recreates all preallocated names in their original order, and can be performed even if the explicit symbol table is being used, even in another thread.
 
 Each thread has a /dummy symbol table/ that is used when no explicit definition is running (i. e. execution is from the console).  The dummy table contains no names and cannot be written to.  To make detection of the
 dummy table fast, it is allocated /not/ on a cacheline boundary and is never freed.
@@ -360,7 +360,8 @@ dummy table fast, it is allocated /not/ on a cacheline boundary and is never fre
 Indirect blocks, which hold pointers to contents, are cleared to 0 when they are allocated.  If an error occurs while an indirect block is being filled, some of these 0s may remain.  This is OK,
 because the code to free contents checks for 0.  However, a block with unfilled contents must never be allowed to escape into general execution.
 
-The key and value arrays of a dictionary may contain 0s, but the arrays containing the 0s are never exposed directly.  Only using a hidden system call can the dict addon examine these arrays safely.
+The key and value arrays of a dictionary may contain 0s, but the arrays containing the 0s are never exposed directly.  Only using a hidden system call can the dict addon see the blocks, and it must
+immediately extract the non0 elements to work on.
 
 */
 

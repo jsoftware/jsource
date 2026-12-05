@@ -10,21 +10,26 @@
 #define CWCASE(x,y)    (x+256*y)
 #define CWASSERT(b)    if(!(b))R i
 
-// create v[n][2], the start/end of control structures that must not be crossed by goto
-static A jtcongotoblk(J jt,I n,CW*con){A z;CW*d=con;I i,j,k,*u,*v;
- GATV0(z,INT,2*n,2); v=AS(z); v[0]=n; v[1]=2;
- u=v=AV2(z);
- for(i=j=0;i<n;++i,++d){
-  *u++=-1; *u++=-1; 
-  switch(d->tcesx>>TCESXTYPEX){
-  case CEND: 
-   v[k]=i; while(0<k&&0<v[k])k-=2; break;
-  case CCASE: case CCATCH: case CDO: case CELSE: case CELSEIF: case CFCASE:
-   v[k]=i;  /* fall thru */
-  case CFOR: case CIF: case CSELECT: case CTRY: case CWHILE: case CWHILST:
-   v[j]=i; k=1+j; j+=2;
+// create v[n][2], the start/end of control structures that must not be crossed by goto.  The control structures may not be well-formed
+static A jtcongotoblk(J jt,I n,CW*con){A z;CW*d=con;I i;
+ GATV0(z,INT,2*n,2);  // allocate result area & install shape.  We allocate enough for each CW, even though we will fill only 1 pair per control structure
+// obsolete  u=
+ I *v=AV2(z);  // start of table
+ I j=0;   // index of the next start-of-structure word, increasing with each structure-start
+ I k=2*(n-1);   // index of the next end-of-structure, which looks back into the stack of structures.  Init to harmless end value in case we get a struct-end before the first struct
+ for(i=0;i<n;++i,++d){  // i and d are line# being worked on and pointer to the control word for that line
+// obsolete   *u++=-1; *u++=-1; 
+// obsolete   v[i]=v[i+1]=-1;  // init each new line to 'none'
+  switch(d->tcesx>>TCESXTYPEX){   // switch on CW type
+  case CEND:   // end. 
+   v[k+1]=i; while(k>0&&v[k+1]>0)k-=2; break;  // fill in the end index in the lowest open block; then back the end index to the last unclosed block (i. e. the next block waiting for end.)
+  case CCASE: case CCATCH: case CDO: case CELSE: case CELSEIF: case CFCASE:  // CWs inside a structure
+   v[k+1]=i;  // indicate and end for the first part of the structure, then fall through to treat the word as starting its onw new struture
+  case CFOR: case CIF: case CSELECT: case CTRY: case CWHILE: case CWHILST:  // start of a new structure, possibly fallthrough
+   v[j]=i; v[j+1]=-1; k=j; j+=2;  // add struct-start for new struct, with 'invalid' end; remember it as current open struct; advance to empty for next open struct
   }
  }
+ AS(z)[0]=j>>1;  AS(z)[1]=2;  // set table length to length actually filled
  R z;
 }    /* compute blocks for goto checking */
 
@@ -38,10 +43,10 @@ static I jtcongotochk(J jt,I i,I j,A x){I k,n,*v;
 #define LABELEQU(m,s,e)    (CLABEL==(e->tcesx>>TCESXTYPEX)&&(x=lv[e->tcesx&TCESXSXMSK],!memcmpne(s,6+CAV(x),m)))
 
 // check all lines for invalid goto
-static I jtcongoto(J jt,I n,CW*con,A*lv){A x,z;C*s;CW*d=con,*e;I i,j,k,m;
- RZ(z=congotoblk(n,con));
- for(i=0;i<n;++i,++d)
-  if(CGOTO==(d->tcesx>>TCESXTYPEX)){
+static I jtcongoto(J jt,I n,CW*con,A*lv){A x;C*s;CW*d=con,*e;I i,j,k,m;
+ A z; RZ(z=congotoblk(n,con))   // create the GOTO table
+ for(i=0;i<n;++i,++d){
+  if(unlikely(CGOTO==(d->tcesx>>TCESXTYPEX))){
    x=lv[d->tcesx&TCESXSXMSK]; s=5+CAV(x); m=0; NOUNROLL while('.'!=s[m])++m; ++m;
    e=con-1; j=-1;
    DO(n, ++e; if(LABELEQU(m,s,e)){j=1+i; d->go=(US)j; break;});
@@ -50,6 +55,7 @@ static I jtcongoto(J jt,I n,CW*con,A*lv){A x,z;C*s;CW*d=con,*e;I i,j,k,m;
    for(k=j;k<n;++k){++e; if(LABELEQU(m,s,e)){i=k; CWASSERT(0);}}
    if(0<=congotochk(i,j-1,z))R i;
   }
+ }
  R -1;
 }    /* same result as conall */
 
@@ -436,7 +442,7 @@ B jtpreparse(J jt,A w,A*zl,A*zc){PROLOG(0004);A c,l,*lv,*v,w0,w1,*wv,x,y;B b=0,t
   ASSERT(m<EXPWMAX,EVLIMIT);  // limit on total # words in a definition
  }
  ASSERTCW(!as,p-1);
- ASSERTCW(!b||0>(i=congoto(n,cv,lv)),(i+cv)->source); // Audit control structures and point the go line correctly
+ ASSERTCW(!b||0>(i=congoto(n,cv,lv)),(i+cv)->source); // Audit control structures and point the go line correctly - if there is a goto
  ASSERTCW(    0>(i= conall(n,cv   )),(i+cv)->source); // Install the number of words and cws into the return blocks, and return those blocks
  AN(l)=AS(l)[0]=m; AT(l)=BOX; *zl=incorp(l);
  AN(c)=AS(c)[0]=n; *zc=incorp(c);

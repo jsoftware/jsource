@@ -222,11 +222,8 @@ r
 20 = fc 0
 10 = fc 1
 
-
-
-
-
-
+'control error' -: ". etx '{{do. goto_a.}}'
+'control error' -: ". etx '{{elseif. goto_a.}}'
 
 epilog''
 

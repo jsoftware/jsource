@@ -67,6 +67,8 @@ static int err_write(void *data, uintptr_t pc, const char *file, int line, const
  (void)!write(STDERR_FILENO, buf, strlen(buf));
  R 0;}
 static void err_error(void *data, const char *msg, int errnum) {
+ static int shown;  // libbacktrace can report the same error for every frame (macOS without .dSYM)
+ if(shown++)return; // print it once
  char buf[512];
  snprintf(buf, sizeof(buf), "Could not generate stack trace: %s (%d)\n", msg, errnum);
  (void)!write(STDERR_FILENO, buf, strlen(buf));
@@ -82,8 +84,7 @@ static void sigsegv(int k){
  const char line[] = "-----------------------------------------------------------------------------\n";
  (void)!write(STDERR_FILENO, line, 78);
  fsync(STDERR_FILENO);
- //abort rather than exit to ensure a core dump is still generated
- abort();}
+ signal(k,SIG_DFL); raise(k);} // original signal
 #endif
 
 static char input[30000];
@@ -280,6 +281,8 @@ int main(int argc, char* argv[])
 #if LIBBACKTRACE
  signal(SIGSEGV,sigsegv);
  signal(SIGILL,sigsegv);
+ signal(SIGBUS,sigsegv);
+ signal(SIGFPE,sigsegv);
 #ifdef __APPLE__
  signal(SIGTRAP,sigsegv); //catch SEGFAULT
 #endif

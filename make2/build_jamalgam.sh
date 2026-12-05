@@ -400,6 +400,7 @@ elif [ "$USE_LINENOISE" -eq 1 ]; then
 fi
 
 if [ $LIBBACKTRACE -eq 1 ]; then
+ common="$common -DLIBBACKTRACE=1"
 # elf.o
 # pecoff.o
 # alloc.o -- alternative to mmap.o

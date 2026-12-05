@@ -50,6 +50,18 @@ f 2+10?@$1000
 'domain error' -: i: etx _2.3
 'domain error' -: i: etx <3
 
+'limit error' -: i: etx imin
+'limit error' -: i: etx _1e300
+'limit error' -: i: etx 3 , -2^70x
+'limit error' -: i: etx _5j1e300
+
+_1e300 0 1e300 -: i: 1e300j2
+
+ib =: 2 ^ IF64 { 30 62
+(4 ; (ib - IF64{1 512) * _1 0 1) -: (type ; ]) i: (ib - IF64{1 512) j. 2
+(8 ; ib * _1 0 1) -: (type ; ]) i: ib j. 2
+(8 ; ib * 1 0 _1) -: (type ; ]) i: (-ib) j. 2
+
 mtchontally =: ((<:@(*>:) i:~) -: (# i: ]))
 mtchonreshape =: ((i:~@] + (<:@[ * #@])) -: (,/@($ ,:) i: ]))
 mtchontally0 =: ((<:@(*>:) i:!.0~) -: (# i:!.0 ]))

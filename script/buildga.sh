@@ -2,7 +2,7 @@
 #
 # build linux/macOS on github actions
 #
-# argument is linux|windows|darwin|raspberry|android|openbsd|freebsd|wasm [arm64|armv6l|i386|x86_64|wasm32]
+# argument is linux|windows|darwin|raspberry|android|openbsd|freebsd|wasm [arm64|armv6l|i386|x86_64|wasm32|wasm64]
 # wasm is experimental
 #
 # if !x86_64 skip build avx2 and avx512
@@ -52,7 +52,7 @@ uname -a
 unameop=$(uname -o || uname -s)
 echo $unameop
 uname -m
-if [ "$2" = "arm64" ] || [ "$2" = "x86_64" ]; then
+if [ "$2" = "arm64" ] || [ "$2" = "x86_64" ] || [ "$2" = "wasm64" ]; then
  m64=1
 elif [ "$2" = "i386" ] || [ "$2" = "wasm32" ]; then
  export j64x=j32
@@ -61,7 +61,7 @@ elif [ "$2" = "armv6l" ]; then
  export j64x=j32arm
  m64=0
 else
- echo "argument is [arm64|armv6l|i386|x86_64|wasm32]"
+ echo "argument is [arm64|armv6l|i386|x86_64|wasm32|wasm64]"
  exit 1
 fi
 
@@ -73,9 +73,11 @@ C=jlibrary/bin32
 
 if [ $m64 -eq 1 ]; then
  mkdir -p j64
+ D=$B
 else
  mkdir -p j32
  mkdir -p $C
+ D=$C
  cp $B/profile.ijs $C
 fi
 
@@ -212,19 +214,24 @@ fi
 
 if [ "$1" = "wasm" ]; then
  export _DEBUG=0
+ if [ "$2" = "wasm64" ]; then
+  MBIT=64
+ else
+  MBIT=32
+ fi
  cd make2
  ./clean.sh
- USE_WASM=1 jplatform=wasm j64x=j32 ./build_libj.sh
+ USE_WASM=1 jplatform=wasm j64x=j$MBIT ./build_libj.sh
  ./clean.sh
- USE_WASM=1 jplatform=wasm j64x=j32 ./build_jamalgam.sh
+ USE_WASM=1 jplatform=wasm j64x=j$MBIT ./build_jamalgam.sh
  cd ..
- cp bin/$dest/j32/* $C
- find $C -type d -exec chmod 755 {} \;
- find $C -type f -exec chmod 644 {} \;
- find $C \( -name 'jconsole' -o -name 'jamalgam' \) -type f -exec chmod 755 {} \;
- rm -f $C/profile.ijs
- cp $C/* j32
- ls -l j32
+ cp bin/$dest/j$MBIT/* $D
+ find $D -type d -exec chmod 755 {} \;
+ find $D -type f -exec chmod 644 {} \;
+ find $D \( -name 'jconsole' -o -name 'jamalgam' \) -type f -exec chmod 755 {} \;
+ rm -f $D/profile.ijs
+ cp $D/* j$MBIT
+ ls -l j$MBIT
  exit 0
 fi
 

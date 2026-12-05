@@ -29,6 +29,8 @@ libgmp binaries are built from https://gmplib.org/download/gmp/gmp-6.2.1.tar.lz
 
 #if defined(__wasm32__)
 #include "linux/gmp-wasm32.h"
+#elif defined(__wasm64__)
+#include "linux/gmp-wasm64.h"
 #elif defined(ANDROID)
 #if defined(__aarch64__)
 #include "android/gmp-arm64-v8a.h"

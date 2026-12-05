@@ -2,7 +2,7 @@
 #
 # test linux/macOS on github actions
 #
-# argument is linux|windows|darwin|raspberry|android|openbsd|freebsd|wasm [arm64|armv6l|i386|x86_64|wasm32]
+# argument is linux|windows|darwin|raspberry|android|openbsd|freebsd|wasm [arm64|armv6l|i386|x86_64|wasm32|wasm64]
 # openbsd/freebsd is experimental
 #
 # if !x86_64 skip test avx2 and avx512
@@ -56,13 +56,13 @@ uname -a
 unameop=$(uname -o || uname -s)
 echo $unameop
 uname -m
-if [ "$2" = "arm64" ] || [ "$2" = "x86_64" ]; then
+if [ "$2" = "arm64" ] || [ "$2" = "x86_64" ] || [ "$2" = "wasm64" ]; then
  m64=1
 elif [ "$2" = "armv6l" ] || [ "$2" = "i386" ] || [ "$2" = "wasm32" ]; then
  export j64x=j32
  m64=0
 else
- echo "argument is [arm64|armv6l|i386|x86_64|wasm32]"
+ echo "argument is [arm64|armv6l|i386|x86_64|wasm32|wasm64]"
  exit 1
 fi
 
@@ -110,9 +110,15 @@ fi
 ulimit -a || true
 
 if [ "$1" = "wasm" ]; then
+if [ $m64 -eq 1 ]; then
+ ls -l $B
+ cd $B
+else
  ls -l $C
  cd $C
+fi
  node jamalgam.js
+ cd -
  exit $?
 fi
 

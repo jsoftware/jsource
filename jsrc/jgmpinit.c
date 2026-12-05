@@ -375,12 +375,17 @@ void jgmpinit(C*libpath) {
  ((UIL*)GUARDBLOCK)[0]= (UIL)0x1abe11ed1abe11edLL;
  DO(GUARDSIZE-sizeof (UIL), GUARDBLOCK[i+sizeof (UIL)]= GUARDBLOCK[i]+i;)
 #endif
-#ifndef IMPORTGMPLIB
+#if defined(IMPORTGMPLIB) || defined(__wasm__)
+#if !defined(IMPORTGMPLIB)
+ libgmp= 0;
+#else
+ mp_set_memory_functions(jmalloc4gmp, jrealloc4gmp, jfree4gmp);
+#endif
+ R;
+#else
  if (jmpz_init) return; // link with libgmp only once
  C dllpath[1000];
-#if defined(__wasm__)
- libgmp= 0; R;
-#elif defined(_WIN32)
+#if defined(_WIN32)
 #if !defined(_WIN64)
  if(libpath&&*libpath){
   strcpy(dllpath,libpath);strcat(dllpath,"\\");strcat(dllpath,LIBGMPNAME2);
@@ -448,10 +453,6 @@ void jgmpinit(C*libpath) {
  } else libgmp= dlopen(LIBGMPNAME10, RTLD_LAZY);
  if (!libgmp) {dldiag();R;}
 #endif
-#endif
-#ifdef IMPORTGMPLIB
- mp_set_memory_functions(jmalloc4gmp, jrealloc4gmp, jfree4gmp);
-#else
  jgmpfn(mp_set_memory_functions);
 #ifdef _WIN32
  if(!(jmp_set_memory_functions)){FreeLibrary(libgmp); libgmp=0; R;}

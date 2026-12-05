@@ -300,7 +300,7 @@ B jtequ(J jtfg,A a,A w){F12IP;A x;  // allow inplace request - it has no effect
  ARGCHK2(a,w);
  if(a==w)R 1;
  if(unlikely(ISSPARSE(AT(a)|AT(w))))if(AR(a)&&AR(w)){RZ(x=matchs(a,w)); R BAV(x)[0];}
- B z=((B (*)())jtmatchsub)(jt,a,w,0   MATCHSUBDEFAULTS);  // don't check level - it takes too long for big arrays
+ B z=jtmatchsub(jt,a,w,0   MATCHSUBDEFAULTS);  // don't check level - it takes too long for big arrays
  RE(z); R z;
 }
 
@@ -312,7 +312,7 @@ B jteqx(J jtfg,A a,A w){F12IP;A x;  // allow inplace request - it has no effect
  ARGCHK2(a,w);
  if(a==w)R 1;
  if(unlikely(ISSPARSE(AT(a)|AT(w))))if(AR(a)&&AR(w)){RZ(x=matchs(a,w)); R BAV(x)[0];}
- R ((B (*)())jtmatchsub)(jt,a,w,0   MATCHSUBDEFAULTS);  // don't check level - it takes too long for big arrays
+ R jtmatchsub(jt,a,w,0   MATCHSUBDEFAULTS);  // don't check level - it takes too long for big arrays
 }
 
 // Return 1 if a and w match intolerantly, 0 if not
@@ -331,16 +331,16 @@ static B eqname(A a,A w){
 // Test for equality of functions, 1 if they match.  To match, the functions must have the same pseudocharacter and fgh
 B jteqf(J jtfg,A a,A w){F12IP;A p,q;V*u=FAV(a),*v=FAV(w);
  if(TYPESXOR(AT(a),AT(w))+(u->id^v->id))R 0;   // must match on type and id
- p=u->fgh[0]; q=v->fgh[0]; if(!((p==q||(p==0)==(q==0)&&((B (*)())jtmatchsub)(jt,p,q,0   MATCHSUBDEFAULTS))))R 0;
- p=u->fgh[1]; q=v->fgh[1]; if(!((p==q||(p==0)==(q==0)&&((B (*)())jtmatchsub)(jt,p,q,0   MATCHSUBDEFAULTS))))R 0;
+ p=u->fgh[0]; q=v->fgh[0]; if(!((p==q||(p==0)==(q==0)&&jtmatchsub(jt,p,q,0   MATCHSUBDEFAULTS))))R 0;
+ p=u->fgh[1]; q=v->fgh[1]; if(!((p==q||(p==0)==(q==0)&&jtmatchsub(jt,p,q,0   MATCHSUBDEFAULTS))))R 0;
  if(u->id==CCOLONE&&!(u->flag&VXOP)&&u->fgh[0]!=0){
   // explicit definition (original, not filled in with operands, not nameless).  Compare equal if the text matches exactly (including comments) - tolerance and type made it hard to match based on h[0]
   if(!(v->id==CCOLONE&&!(v->flag&VXOP)&&v->fgh[0]!=0))R 0;  // both must be explicit
   DO(2, p=AAV1(u->fgh[2])[HN*i+2]; q=AAV1(v->fgh[2])[HN*i+2];
-   if(p!=q){if((p==0)!=(q==0))R 0; if(!((B (*)())jtmatchsub)(jt,p,q,0  MATCHSUBDEFAULTS))R 0;}  // check source text
+   if(p!=q){if((p==0)!=(q==0))R 0; if(!jtmatchsub(jt,p,q,0  MATCHSUBDEFAULTS))R 0;}  // check source text
   )
   R 1;  // if no differences, call them equal
- }else {p=u->fgh[2]; q=v->fgh[2];    R (p==q||(p==0)==(q==0)&&((B (*)())jtmatchsub)(jt,p,q,0   MATCHSUBDEFAULTS));}
+ }else {p=u->fgh[2]; q=v->fgh[2];    R (p==q||(p==0)==(q==0)&&jtmatchsub(jt,p,q,0   MATCHSUBDEFAULTS));}
 }
 
 // compare function for boxes.  Do a test on the single contents of the box.  Reset comparison direction to normal.
@@ -348,10 +348,10 @@ B jteqf(J jtfg,A a,A w){F12IP;A p,q;V*u=FAV(a),*v=FAV(w);
 // We are comparing the contents of boxes, which thus cannot be virtual; so it's OK to assume that if the address are the same the values have the same length
 #ifndef BOXEDSPARSE
 #define EQA(a,w) \
- ({ A ma=QCWORD(C(a)), mw=QCWORD(C(w)); ((-(ma!=mw)&((AN(ma)^AN(mw))-1))>=0?(ma==mw):((B (*)())jtmatchsub)(jt,ma,mw,0   MATCHSUBDEFAULTS)); })
+ ({ A ma=QCWORD(C(a)), mw=QCWORD(C(w)); ((-(ma!=mw)&((AN(ma)^AN(mw))-1))>=0?(ma==mw):jtmatchsub(jt,ma,mw,0   MATCHSUBDEFAULTS)); })
 #else
 #define EQA(a,w) \
- ({ A ma=C(QCWORD(a)), mw=C(QCWORD(w)); (((!ISSPARSE(AT(ma)|AT(mw)))&&((-(ma!=mw)&((AN(ma)^AN(mw))-1))>=0))?(ma==mw):((B (*)())jtmatchsub)(jt,ma,mw,0   MATCHSUBDEFAULTS)); })
+ ({ A ma=C(QCWORD(a)), mw=C(QCWORD(w)); (((!ISSPARSE(AT(ma)|AT(mw)))&&((-(ma!=mw)&((AN(ma)^AN(mw))-1))>=0))?(ma==mw):jtmatchsub(jt,ma,mw,0   MATCHSUBDEFAULTS)); })
 #endif
 // compare rationals
 #define EQQ(a,w)  (equx(a.n,w.n)&&equx(a.d,w.d))
@@ -518,7 +518,7 @@ DFI2(jtmatch){A z;I m,n,mn;
  if(wf==0){
   if(unlikely(a==w))RETF(num(1^eqis0));  // same block matches
   if(AN(a)!=AN(w))RETF(num(eqis0));  // different # elements mismatches
-  I res=((B (*)())jtmatchsub)(jt,a,w,0   MATCHSUBDEFAULTS);  // compare value, 0/1
+  I res=jtmatchsub(jt,a,w,0   MATCHSUBDEFAULTS);  // compare value, 0/1
   RE(0)  // abort if error, presumably stack error
   RETF(num(res^eqis0));  // return compare result
  }

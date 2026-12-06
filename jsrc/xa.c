@@ -393,7 +393,7 @@ F1(jtcpufeature){F12IP;
  if (!strcasecmp(CAV(w),"CPU")) {
 #if defined(__wasm32__)
   R cstr("wasm32");
-#elif defined(__wasm__)
+#elif defined(__wasm64__)
   R cstr("wasm64");
 #elif defined(__aarch64__)||defined(_M_ARM64)
   R cstr("arm64");

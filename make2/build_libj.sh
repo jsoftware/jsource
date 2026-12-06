@@ -271,6 +271,7 @@ case "$jplatform/$j64x" in
  darwin/j64) # darwin intel 64bit nonavx
   common="$common -msse4.1 -msse4.2 "
   ;;
+ wasm/*) ;;
  */j64)
   if [ -n "$_SSE4_2" ]; then
    common="$common -msse4.1 -msse4.2 "
@@ -902,6 +903,19 @@ case "$jplatform/$j64x" in
   SRC_ASM="${SRC_ASM_WIN}"
   OBJS_ASM=""
   NASM_FLAGS="$NASM_FLAGS -fwin64"
+  GASM_FLAGS=""
+  FLAGS_BASE64=""
+  ;;
+
+ wasm/j64*) # webassembly
+  TARGET_a=libj.a
+  # 948KB stack on v8
+  CFLAGS="$common -mbulk-memory -matomics -m64 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
+  # these flags do not work on iOS
+  # -msse2 -msimd128
+  # EMSCRIPTEN_KEEPALIVE instead of -s LINKABLE=1 -s EXPORT_ALL=1
+  LDFLAGS_a=" rcs "
+  SRC_ASM=""
   GASM_FLAGS=""
   FLAGS_BASE64=""
   ;;

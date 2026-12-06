@@ -941,27 +941,80 @@ jobs:
 
 #   - name: Copy Test (android)
 
-# wasm -----------------------------------------------------------------
- jewasm:
-  name: JE (wasm)
+# wasm64 -----------------------------------------------------------------
+ jewasm64:
+  name: JE (wasm64)
   needs: all
   runs-on: ubuntu-latest
   steps:
    - name: Checkout Git repository
      uses: actions/checkout@v6
 
-   - name: Setup Node.js (wasm)
-     uses: actions/setup-node@v4
+   - name: Setup Node.js (wasm64)
+     uses: actions/setup-node@v7
      with:
-       node-version: '22'
+       node-version: '24'
 
-   - name: Setup Environment (wasm)
+   - name: Setup Environment (wasm64)
      uses: emscripten-core/setup-emsdk@v16
      with:
-       version: 4.0.10
+       version: 5.0.1
        actions-cache-folder: emsdk-cache
 
-   - name: Build, Test JE (wasm)
+   - name: Build, Test JE (wasm64)
+     env:
+      CC: emcc
+      AR: emar
+      USE_WASM: 1
+      USE_SLEEF: 1
+      USE_OPENMP: ${{ env.USE_OPENMP }}
+      USE_PYXES: 0
+      USE_EMU_AVX: 0
+      _DEBUG: 0   # lldb unavailable
+      OPTL: ${{ env.OPTL }}
+      OPTLD: ${{ env.OPTLD }}
+      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      _MEMAUDIT: ${{ env._MEMAUDIT }}
+      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+     run: |
+      script/buildga.sh wasm wasm64 || exit 1
+      script/testga.sh wasm wasm64 || exit 1
+      ls -l j64
+      zip -r wasm64.zip j64
+
+   - name: Release JE (wasm64)
+     if: ${{ env.RELEASE == 'true' }}
+     uses: ncipollo/release-action@v1
+     with:
+      tag: build
+      artifacts: "wasm64.zip"
+      token: ${{ secrets.GITHUB_TOKEN }}
+      allowUpdates: true
+      replacesArtifacts: true
+
+#   - name: Copy Test (wasm64)
+
+# wasm32 -----------------------------------------------------------------
+ jewasm32:
+  name: JE (wasm32)
+  needs: all
+  runs-on: ubuntu-latest
+  steps:
+   - name: Checkout Git repository
+     uses: actions/checkout@v6
+
+   - name: Setup Node.js (wasm32)
+     uses: actions/setup-node@v7
+     with:
+       node-version: '24'
+
+   - name: Setup Environment (wasm32)
+     uses: emscripten-core/setup-emsdk@v16
+     with:
+       version: 5.0.1
+       actions-cache-folder: emsdk-cache
+
+   - name: Build, Test JE (wasm32)
      env:
       CC: emcc
       AR: emar
@@ -982,7 +1035,7 @@ jobs:
       ls -l j32
       zip -r wasm32.zip j32
 
-   - name: Release JE (wasm)
+   - name: Release JE (wasm32)
      if: ${{ env.RELEASE == 'true' }}
      uses: ncipollo/release-action@v1
      with:
@@ -992,7 +1045,7 @@ jobs:
       allowUpdates: true
       replacesArtifacts: true
 
-#   - name: Copy Test (wasm)
+#   - name: Copy Test (wasm32)
 
 # windows --------------------------------------------------------------
  jewin:
@@ -1635,7 +1688,8 @@ jobs:
    - jewin32
    - jewinarm64
    - jeandroid
-   - jewasm
+   - jewasm64
+   - jewasm32
    - jefreebsd
    - jeopenbsd
    - jewin-msys2-x64-clang
@@ -1680,7 +1734,8 @@ jobs:
    - jewin32
    - jewinarm64
    - jeandroid
-   - jewasm
+   - jewasm64
+   - jewasm32
    - jefreebsd
    - jeopenbsd
    - jewin-msys2-x64-clang

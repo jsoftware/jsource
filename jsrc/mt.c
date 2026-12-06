@@ -139,9 +139,26 @@ I jfutex_waitn(UI4 *p,UI4 v,UI8 ns){
  if(errno==ETIMEDOUT)R -1;
  if(errno==EAGAIN||errno==EINTR||errno==ECANCELED)R 0;
  R EVFACE;}
+#elif defined(__wasm__)
+// int emscripten_futex_wait(void/*uint32_t*/ *addr, uint32_t val, double maxWaitMilliseconds);
+// int emscripten_futex_wake(void/*uint32_t*/ *addr, int count);
+void jfutex_wake1(UI4 *p){emscripten_futex_wake(p, 1);}
+void jfutex_waken(UI4 *p,UI4 n){emscripten_futex_wake(p, n);}
+void jfutex_wakea(UI4 *p){emscripten_futex_wake(p,INT_MAX);}
+C jfutex_wait(UI4 *p,UI4 v){
+ int r=emscripten_futex_wait(p, v, 0);
+ if (r==0)R 0;
+ if (errno==EINTR)R 0;
+ R EVFACE;}
+I jfutex_waitn(UI4 *p,UI4 v,UI8 ns){
+ int r=emscripten_futex_wait(p, v, ns/1000);
+ if (r==0)R 0;
+ if (errno==ETIMEDOUT)R -1;
+ if (errno==EINTR)R 0;
+ R EVFACE;}
 #endif
 
-#if !defined(__linux__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) //no native waken on other platforms
+#if !defined(__linux__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__wasm__) //no native waken on other platforms
 void jfutex_waken(UI4 *p,UI4 n){jfutex_wakea(p);} // TUNE: should DO(n,jfutex_wake1(p)) depending on n and the #threads waiting on p
 #endif
 

@@ -28,6 +28,8 @@ Except at these times, issuing ra*() will cause a memory leak.
 
 /Note/ that putting a private name into execution does not require ra*(), because no other thread can delete the value.  This is an important performance improvement.
 
+= RFO bus cycles =
+
 Issuing ra() when the usecount is not 0x80..01, or fa() when the usecount is greater than 1, generate a /read-for-ownership/ (RFO) bus cycle to ensure synchronization between cores.  RFO cycles take several
 clocks and are to be avoided when possible.
 
@@ -61,7 +63,15 @@ Indirect types are /traversible/: when one is freed, it may be necessary to free
 
 = Recursive usecounts =
 
-When block A is recursive, the usecount of each of A's immediate descendants is the descendant's AC field /plus/ the usecount of A.  This is a huge performance improvement over the alternative of storing the actual usecount in each block.
+When block A is recursive, the usecount of each of A's immediate descendants is the descendant's AC field /plus/ the usecount of A.  The alternative is a /nonrecursive/ block. in which each contents has its own independent usecount.
+
+ra() on a recursive block requires only adding 1 to the usecount of the block itself.  ra() on a nonrecursive block requires incrementing all contents, potentially very expensive.  Therefore,
+any block that is ra()d, including blocks incorporated or passed to EPILOG, is made recursive, since there is no penalty as all the contents must be traversed anyway.  It is always a good idea to make a
+boxed array recursive if all the contents are inplaceable, because the ra() on the contents would be cheap.
+
+Structural verbs such as (x # y) or (x { y), which may produce recursive boxed results from recursive boxed arguments, would pay a penalty for making their results recursive in that case: they would have to issue ra()
+on each contents, which would create expensive RFO cycles since the usecount would be 1.  There is value in keeping their results nonrecursive, because they are frequently called as helper functions
+by other primitives, in which use they can be discarded without ever having to be made recursive.  Therefore, some primitives produce nonrecursive results.
 
 Rule: when a block is marked recursive, each of its immediate descendants must also be marked recursive.  It follows that all descendants must be marked recursive.  It further follows that a block with a recursive usecount can never be freed
 until all parent blocks have been freed.  Thus, the usecounts in descendants do not need to be modified when the usecount of a recursive block is incremented, or when the usecount of a recursive block is decremented to a nonzero value.
@@ -73,9 +83,7 @@ We make the following rules about recursive usecounts:
 * permanent blocks of recursible types must be recursive.
 * ACVs are always recursive.
 
-As a result of these rules, recursible types are always recursive /except/ for intermediate values that are calculated by a primitive on the way to its final result.
-
-Sparse types are traversible but not recursible: their components' usecounts are modified whenever the parent's usecount is modified.
+Sparse types are traversible but not recursible and thus never recursive: their components' usecounts are modified whenever the parent's usecount is modified.
 
 = Incorporating a block =
 

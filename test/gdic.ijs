@@ -978,8 +978,6 @@ s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed'
 (k -: get__s i. 1000) *. 1000 -: count__s ''
 destroy__s ''
 
-0!:_1`1:@.(0) '?'   NB. skip not yet work
-
 NB. no memory leak
 {{
 f =. {{
@@ -1022,6 +1020,8 @@ _1 -: get__s <'zz'
 destroy__s ''
 
 NB. ======= Caution (road work ahead) =======
+
+0!:_1`1:@.(0) '?'   NB. skip not yet work
 
 s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'literal';'ks';3
 put__s"1 ] 4 3 $ 'abcdefghijkl'

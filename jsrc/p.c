@@ -1079,7 +1079,8 @@ RECURSIVERESULTSCHECK
        // ***** line 6, hook, other bidents, and non-fork tridents *******************************************************************************************************************************************************************************
        A arg1=stack[1].a, arg2=stack[2].a, arg3=stack[3].a;
        // Because we use some bits in the PT flags to distinguish assignment types, those bits indicate valid-parse on some invalid combinations.  They come to here with an ASGN in stack[2].  Catch it and reject the fragment
-       if(unlikely(QCPTYPE(arg2)>=QCASGN))goto rejectfrag;     // We could defer the check until later (in hook) but this seems tolerable.  If we wait till hook we have to distinguish this from a real error here.
+       if(unlikely(stack[2].pt&0x8000))goto rejectfrag;  // if the value is stack[2] would match line 7 if in stack position 1, it's ASGN.  We could delay to hook() but this seems OK.  If we wait till hook we would have to have a way to continue the parse
+// obsolete        if(unlikely(QCPTYPE(arg2)>=QCASGN))goto rejectfrag;     // We could defer the check until later (in hook) but this seems tolerable.  If we wait till hook we have to distinguish this from a real error here.
        pt0ecam|=PTISCAVN(stack[3].pt)?0:(FLGPMONAD|FLGPINCR); // set initial value of loop counter/flag, cleared by stacker
        arg3=PTISCAVN(stack[3].pt)?arg3:0;  // beginning of stack after execution; a is invalid in end-of-stack.  mark suffices to show not FAOWED
        yy=hook(QCWORD(arg1),QCWORD(arg2),QCWORD(arg3));  // create the hook

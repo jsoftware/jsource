@@ -67,13 +67,14 @@ When block A is recursive, the usecount of each of A's immediate descendants is 
 
 ra() on a recursive block requires only adding 1 to the usecount of the block itself.  ra() on a nonrecursive block requires incrementing all contents, potentially very expensive.  Therefore,
 any block that is ra()d, including blocks incorporated or passed to EPILOG, is made recursive, since there is no penalty as all the contents must be traversed anyway.  It is always a good idea to make a
-boxed array recursive if all the contents are inplaceable, because the ra() on the contents would be cheap.
+boxed array recursive if all the contents are inplaceable, because the ra() on the contents is cheap.  Primitives that are designed to box their contents (e. g. (x ; y) or (<"r y) usually ra() each box as it
+is allocated, while it is known to be in cache; other verbs that create boxes (e. g. {{ < y }}"0) have to traverse the contents at the end of the operation.
 
 Structural verbs such as (x # y) or (x { y), which may produce recursive boxed results from recursive boxed arguments, would pay a penalty for making their results recursive in that case: they would have to issue ra()
 on each contents, which would create expensive RFO cycles since the usecount would be 1.  There is value in keeping their results nonrecursive, because they are frequently called as helper functions
 by other primitives, in which use they can be discarded without ever having to be made recursive.  Therefore, some primitives produce nonrecursive results.
 
-Rule: when a block is marked recursive, each of its immediate descendants must also be marked recursive.  It follows that all descendants must be marked recursive.  It further follows that a block with a recursive usecount can never be freed
+Principle: when a block is marked recursive, each of its immediate descendants must also be marked recursive.  It follows that all descendants must be marked recursive.  It further follows that a block with a recursive usecount can never be freed
 until all parent blocks have been freed.  Thus, the usecounts in descendants do not need to be modified when the usecount of a recursive block is incremented, or when the usecount of a recursive block is decremented to a nonzero value.
 
 We make the following rules about recursive usecounts:

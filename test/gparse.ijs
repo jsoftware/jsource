@@ -205,6 +205,9 @@ a =: < aa =: >: 6
 aa =: 5 + >a  NB. should not execute in place
 a -: <7
 
+'syntax error' -: {{ + =. }} etx ''  NB. this sentence matches parse line 6 and then has to be rejected
+'syntax error' -: {{ - =. }} etx ''
+
 
 
 

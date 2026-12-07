@@ -10,7 +10,7 @@
 #define CWCASE(x,y)    (x+256*y)
 #define CWASSERT(b)    if(!(b))R i
 
-// create v[n][2], the start/end of control structures that must not be crossed by goto.  The control structures may not be well-formed
+// create v[n][2], the start/end of control structures that must not be crossed by goto.  The control structures must be well-formed
 static A jtcongotoblk(J jt,I n,CW*con){A z;CW*d=con;I i;
  GATV0(z,INT,2*n,2);  // allocate result area & install shape.  We allocate enough for each CW, even though we will fill only 1 pair per control structure
 // obsolete  u=
@@ -21,15 +21,20 @@ static A jtcongotoblk(J jt,I n,CW*con){A z;CW*d=con;I i;
 // obsolete   *u++=-1; *u++=-1; 
 // obsolete   v[i]=v[i+1]=-1;  // init each new line to 'none'
   switch(d->tcesx>>TCESXTYPEX){   // switch on CW type
-  case CEND:   // end. 
+  case CEND: case CENDSEL:  // end. 
    v[k+1]=i; while(k>0&&v[k+1]>0)k-=2; break;  // fill in the end index in the lowest open block; then back the end index to the last unclosed block (i. e. the next block waiting for end.)
-  case CCASE: case CCATCH: case CDO: case CELSE: case CELSEIF: case CFCASE:  // CWs inside a structure
-   v[k+1]=i;  // indicate and end for the first part of the structure, then fall through to treat the word as starting its onw new struture
-  case CFOR: case CIF: case CSELECT: case CTRY: case CWHILE: case CWHILST:  // start of a new structure, possibly fallthrough
+// obsolete   case CDO: case CDOSEL: case CELSE: case CELSEIF:
+  case CCASE: case CFCASE:   // [f]case.  If the open block is select., close the select. and open a case. for the rest of the structure
+   if(!BETWEENC(con[v[k]].tcesx>>TCESXTYPEX,CSELECT,CSELECTN))break;  // ignore any case. after the first, else fall through...
+  case CCATCH: case CCATCHD: case CCATCHT: case CDOF:  // CWs inside a structure
+   v[k+1]=i;  // indicate and end for the first part of the structure, then fall through to treat the word as starting its own new struture.  Fall through to...
+  case CTRY: case CFOR: case CSELECT: case CSELECTN: case CIF: case CWHILE: case CWHILST:  // start of a new structure, possibly fallthrough
    v[j]=i; v[j+1]=-1; k=j; j+=2;  // add struct-start for new struct, with 'invalid' end; remember it as current open struct; advance to empty for next open struct
   }
  }
- AS(z)[0]=j>>1;  AS(z)[1]=2;  // set table length to length actually filled
+ // Remove records for if. and while., leaving only try./catch./catchd./catcht., for.-do.-end., select.-(first case./fcase.), (first case./fcase.)-end. 
+ for(i=n=0;n<j;n+=2){if(BETWEENC(con[v[n]].tcesx>>TCESXTYPEX,CFOR,CFCASE)){v[i]=v[n]; v[i+1]=v[n+1]; i+=2;}}
+ AS(z)[0]=i>>1;  AS(z)[1]=2;  // set table length to length actually filled
  R z;
 }    /* compute blocks for goto checking */
 
@@ -129,7 +134,7 @@ static I conendtry(I e,I top,I stack[],CW*con){CW*v;I c[3],d[4],i=-1,j,k=0,m,t=0
  // if there is a catch./catchd., scan the lines from after-try. to the first catchx., and point
  // any hitherto not-processed throw. to go to the catch. (if it exists) or catchd. (if no catch.).
  // That way, unfielded throw. counts as an error that can be picked up in catch.
- // kludge if break/continue encountered:  while. do. try. break. catch. end. end.  leaves the break pointing past the outer end, and the try stack unpopped
+ // scaf! error if break/continue encountered:  while. do. try. break. catch. end. end.  leaves the break pointing past the outer end, and the try stack unpopped
  if     (0<=c[0]){ii=(US)(1+c[0]); v=j+con; DQ(m-j-1, ++v; if(CWMAX==v->go&&!PEXT0(BIT(CCONT)|BIT(CCONTS)|BIT(CBREAK)|BIT(CBREAKS),PEXT0(v->tcesx,TCESXTYPEX,31),1))v->go=ii;);}
  else if(0<=c[1]){ii=(US)(1+c[1]); v=j+con; DQ(m-j-1, ++v; if(CWMAX==v->go&&!PEXT0(BIT(CCONT)|BIT(CCONTS)|BIT(CBREAK)|BIT(CBREAKS),PEXT0(v->tcesx,TCESXTYPEX,31),1))v->go=ii;);}
  R top;  //return stack pointer with the try. ... end. removed
@@ -442,8 +447,8 @@ B jtpreparse(J jt,A w,A*zl,A*zc){PROLOG(0004);A c,l,*lv,*v,w0,w1,*wv,x,y;B b=0,t
   ASSERT(m<EXPWMAX,EVLIMIT);  // limit on total # words in a definition
  }
  ASSERTCW(!as,p-1);
+ ASSERTCW(    0>(i= conall(n,cv   )),(i+cv)->source); // Install the number of words and cws into the return blocks, and return those blocks.  Also resolve DO to DO/DOSEL/DOF, BREAK to BREAK/BREAKF/BREAKS, END to END/ENDSEL
  ASSERTCW(!b||0>(i=congoto(n,cv,lv)),(i+cv)->source); // Audit control structures and point the go line correctly - if there is a goto
- ASSERTCW(    0>(i= conall(n,cv   )),(i+cv)->source); // Install the number of words and cws into the return blocks, and return those blocks
  AN(l)=AS(l)[0]=m; AT(l)=BOX; *zl=incorp(l);
  AN(c)=AS(c)[0]=n; *zc=incorp(c);
  R 2*try+1;

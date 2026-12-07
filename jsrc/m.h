@@ -41,7 +41,7 @@
 
 
 #define LEAKSNIFF 0
-#define SHOWALLALLOC 1      // scaf! // to display log of allo/free after peekdata set
+#define SHOWALLALLOC 0  // to display log of allo/free after peekdata set
 /* useful code for finding leaks when SHOWALLALLOC=1
 Insert typeout at important points
 

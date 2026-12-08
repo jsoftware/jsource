@@ -145,14 +145,6 @@
 #undef EMU_AVX2
 #define EMU_AVX2 0
 #elif defined(__SSE2__) && (defined(__x86_64__)||defined(__wasm64__))
-#if EMU_AVX2
-#include <stdint.h>
-#include <string.h>
-#include "avxintrin-emu.h"
-//#include "avx2intrin-emu.h"
-#else
-#include <emmintrin.h>
-#endif
 #define _CMP_EQ          0
 #define _CMP_LT          1
 #define _CMP_LE          2
@@ -173,6 +165,14 @@
 #define _CMP_LE_OQ _CMP_LE
 #define _CMP_LT_OQ _CMP_LT
 #define _CMP_NEQ_OQ _CMP_NEQ
+#if EMU_AVX2
+#include <stdint.h>
+#include <string.h>
+#include "avxintrin-emu.h"
+//#include "avx2intrin-emu.h"
+#else
+#include <emmintrin.h>
+#endif
 #endif //__SSE2__
 
 #if defined(__aarch64__)||defined(_M_ARM64)

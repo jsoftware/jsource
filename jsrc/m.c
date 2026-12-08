@@ -839,7 +839,7 @@ F1(jtmmaxq){F12IP;ASSERTMTV(w); RETF(sc((I)1<<(JT(jt,lgmmax)+1)));}
 F1(jtmmaxs){F12IP;
  I n=rei0(w);
  ASSERT(n>=100000,EVLIMIT);  // Don't allow so small a value that we can't reset it
- JT(jt,lgmmax)=CTLZI(n-1);  // save lg(rounded-up max blksize)-1
+ JT(jt,lgmmax)=MIN(MLEN-2,CTLZI(n)-1);  // save lg(rounded-up max blksize)-1, clamp4d to address-space limit
  RETF(mtm);
 }    /* 9!:21 space limit set */
 
@@ -1669,9 +1669,9 @@ __attribute__((noinline)) A jtgafallopool(J jt){
 
 // allocate from OS and fill in h field.  n is full size to allocate, padded for all reasons
 __attribute__((noinline)) A jtgafalloos(J jt,I blockx,I n){A z;
-#if SY_64
- ASSERT(n<0x1000000000000LL,EVLIMIT)   // 48-bit virtual address space
-#endif
+// obsolete detected in lgmmax test #if SY_64
+// obsolete  ASSERT(n<0x1000000000000LL,EVLIMIT)   // 48-bit virtual address space
+// obsolete #endif
 #if ALIGNTOCACHE
  // Allocate the block, and start it on a cache-line boundary
  I *v;

@@ -133,7 +133,7 @@ case "$jplatform/$j64x" in
   USE_OPENMP=0
   LDTHREAD=" -pthread "
   NO_SHA_ASM=1
-  USE_PYXES="${USE_PYXES:=0}" ;;
+  USE_PYXES="${USE_PYXES:=0}"
   ;;
 esac
 case "$j64x" in

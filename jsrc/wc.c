@@ -47,9 +47,19 @@ static I jtcongotochk(J jt,I i,I j,A x){I k,n,*v;
 
 #define LABELEQU(m,s,e)    (CLABEL==(e->tcesx>>TCESXTYPEX)&&(x=lv[e->tcesx&TCESXSXMSK],!memcmpne(s,6+CAV(x),m)))
 
-// check all lines for invalid goto
+// check all lines for invalid goto.  Modifies con table, installing label line in goto.  Must be done after for./select. processing
 static I jtcongoto(J jt,I n,CW*con,A*lv){A x;C*s;CW*d=con,*e;I i,j,k,m;
  A z; RZ(z=congotoblk(n,con))   // create the GOTO table
+ for(i=0;i<n;++i,++d){
+  if(unlikely(CGOTO==(d->tcesx>>TCESXTYPEX))){
+   if(0<=congotochk(i,d->go-1,z))R i;
+  }
+ }
+ R -1;
+}    /* same result as conall */
+
+// check all lines for invalid goto.  Modifies con table, installing label line in goto, and checking for duplicate labels
+static I jtfillgoto(J jt,I n,CW*con,A*lv){A x;C*s;CW*d=con,*e;I i,j,k,m;
  for(i=0;i<n;++i,++d){
   if(unlikely(CGOTO==(d->tcesx>>TCESXTYPEX))){
    x=lv[d->tcesx&TCESXSXMSK]; s=5+CAV(x); m=0; NOUNROLL while('.'!=s[m])++m; ++m;
@@ -58,7 +68,6 @@ static I jtcongoto(J jt,I n,CW*con,A*lv){A x;C*s;CW*d=con,*e;I i,j,k,m;
    CWASSERT(0<=j);
    e=con+j-1;
    for(k=j;k<n;++k){++e; if(LABELEQU(m,s,e)){i=k; CWASSERT(0);}}
-   if(0<=congotochk(i,j-1,z))R i;
   }
  }
  R -1;
@@ -447,8 +456,9 @@ B jtpreparse(J jt,A w,A*zl,A*zc){PROLOG(0004);A c,l,*lv,*v,w0,w1,*wv,x,y;B b=0,t
   ASSERT(m<EXPWMAX,EVLIMIT);  // limit on total # words in a definition
  }
  ASSERTCW(!as,p-1);
+ ASSERTCW(!b||0>(i=jtfillgoto(jt,n,cv,lv)),(i+cv)->source); // Change go in goto to match label - if there is a goto
  ASSERTCW(    0>(i= conall(n,cv   )),(i+cv)->source); // Install the number of words and cws into the return blocks, and return those blocks.  Also resolve DO to DO/DOSEL/DOF, BREAK to BREAK/BREAKF/BREAKS, END to END/ENDSEL
- ASSERTCW(!b||0>(i=congoto(n,cv,lv)),(i+cv)->source); // Audit control structures and point the go line correctly - if there is a goto
+ ASSERTCW(!b||0>(i=congoto(n,cv,lv)),(i+cv)->source); // Check for goto into a forbidden block - if there is a goto
  AN(l)=AS(l)[0]=m; AT(l)=BOX; *zl=incorp(l);
  AN(c)=AS(c)[0]=n; *zc=incorp(c);
  R 2*try+1;

@@ -225,5 +225,9 @@ r
 'control error' -: ". etx '{{do. goto_a.}}'
 'control error' -: ". etx '{{elseif. goto_a.}}'
 
+(<1) -:  f =: {{ for_i. 1 ; 2 ; 3 do. i if. 1 do. goto_a. end. end. 'wrong' label_a. }}''  NB. verifies that goto uses label's can-exit flags
+
+
+
 epilog''
 

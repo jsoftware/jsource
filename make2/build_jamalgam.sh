@@ -126,14 +126,14 @@ case "$jplatform/$j64x" in
   USE_READLINE=0
   USE_LINENOISE=0
   ;;
- wasm*)
+ wasm/*)
   LIBBACKTRACE=0
   USE_READLINE=0
   USE_LINENOISE=0
   USE_OPENMP=0
   LDTHREAD=" -pthread "
   NO_SHA_ASM=1
-  USE_PYXES=0
+  USE_PYXES="${USE_PYXES:=0}" ;;
   ;;
 esac
 case "$j64x" in
@@ -496,7 +496,7 @@ fi
 
 case "$jplatform/$j64x" in
  *32*) USE_EMU_AVX=0 ;;
- wasm*) USE_EMU_AVX=0 ;;
+ wasm/*) USE_EMU_AVX="${USE_EMU_AVX:=0}" ;;
  *) USE_EMU_AVX="${USE_EMU_AVX:=1}" ;;
 esac
 if [ $USE_EMU_AVX -eq 1 ]; then
@@ -988,18 +988,18 @@ case "$jplatform/$j64x" in
  wasm/j64*) # webassembly
   TARGET=jamalgam.js
   # 948KB stack on v8
-  CFLAGS="$common -mbulk-memory -matomics -m64 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch -D TESTS "
+  CFLAGS="$common -msse4.2 -msimd128 -mbulk-memory -matomics -m64 --target=wasm64 -Wno-unused-but-set-parameter -Wno-constant-conversion -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch -D TESTS "
   # these flags do not work on iOS
-  # -msse2 -msimd128
+  # -msse4.2 -msse2 -msimd128
   # EMSCRIPTEN_KEEPALIVE instead of -s LINKABLE=1 -s EXPORT_ALL=1
   LDFLAGS=" $LDTHREAD -L../mpir/linux/wasm64 -lgmp \
- -s WASM=1 -s ASSERTIONS=1 -s INITIAL_MEMORY=220MB -s TOTAL_MEMORY=600MB -s ALLOW_MEMORY_GROWTH=1 -s STACK_SIZE=984KB \
+ -s WASM=1 -s ASSERTIONS=1 -s INITIAL_MEMORY=720MB -s GROWABLE_ARRAYBUFFERS=2 -s STACK_SIZE=984KB \
  -s BINARYEN_EXTRA_PASSES="--pass-arg=max-func-params@80" -s EMULATE_FUNCTION_POINTER_CASTS=1 -s EXIT_RUNTIME=1 \
- -s WASM_BIGINT -s MEMORY64=1 -s PROXY_TO_PTHREAD -s PTHREAD_POOL_SIZE=4 -s ENVIRONMENT=node,worker -s MAXIMUM_MEMORY=1GB \
- -s EXPORTED_FUNCTIONS='[\"_main\"]' \
+ -s WASM_BIGINT -s MEMORY64=1 -s PROXY_TO_PTHREAD -s PTHREAD_POOL_SIZE=4 -s ENVIRONMENT=node -s MAXIMUM_MEMORY=1GB \
+ --no-entry \
  -s EXPORTED_RUNTIME_METHODS='[\"cwrap\",\"ccall\", \"UTF8ToString\", \"lengthBytesUTF8\", \"stringToUTF8\"]' \
  --embed-file ../jlibrary/@/home/web_user/j --exclude-file *.dylib --exclude-file *.so --exclude-file *.dll \
- --exclude-file *.exe --exclude-file jconsole* --exclude-file jamalgam* --exclude-file bin --exclude-file bin \
+ --exclude-file *.exe --exclude-file jconsole* --exclude-file jamalgam* --exclude-file bin32 \
  --embed-file ../test/@/home/web_user/j/test "
   SRC_ASM=""
   GASM_FLAGS=""
@@ -1009,17 +1009,18 @@ case "$jplatform/$j64x" in
  wasm/j32*) # webassembly
   TARGET=jamalgam.js
   # 948KB stack on v8
-  CFLAGS="$common -m32 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch -D TESTS "
+  CFLAGS="$common -mbulk-memory -matomics -m32 --target=wasm32 -Wno-unused-but-set-parameter -Wno-constant-conversion -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch -D TESTS "
   # these flags do not work on iOS
   # -msse2 -msimd128
   # EMSCRIPTEN_KEEPALIVE instead of -s LINKABLE=1 -s EXPORT_ALL=1
-  LDFLAGS=" -L../mpir/linux/wasm32 -lgmp \
- -s WASM=1 -s ASSERTIONS=1 -s INITIAL_MEMORY=220MB -s TOTAL_MEMORY=600MB -s ALLOW_MEMORY_GROWTH=1 -s STACK_SIZE=984KB \
+  LDFLAGS=" $LDTHREAD -L../mpir/linux/wasm32 -lgmp \
+ -s WASM=1 -s ASSERTIONS=1 -s INITIAL_MEMORY=720MB -s GROWABLE_ARRAYBUFFERS=2 -s STACK_SIZE=984KB \
  -s BINARYEN_EXTRA_PASSES="--pass-arg=max-func-params@80" -s EMULATE_FUNCTION_POINTER_CASTS=1 -s EXIT_RUNTIME=1 \
- -s EXPORTED_FUNCTIONS='[\"_main\"]' \
+ -s PROXY_TO_PTHREAD -s PTHREAD_POOL_SIZE=4 -s ENVIRONMENT=node -s MAXIMUM_MEMORY=1GB \
  -s EXPORTED_RUNTIME_METHODS='[\"cwrap\",\"ccall\", \"UTF8ToString\", \"lengthBytesUTF8\", \"stringToUTF8\"]' \
+ --no-entry \
  --embed-file ../jlibrary/@/home/web_user/j --exclude-file *.dylib --exclude-file *.so --exclude-file *.dll \
- --exclude-file *.exe --exclude-file jconsole* --exclude-file jamalgam* --exclude-file bin32 --exclude-file bin \
+ --exclude-file *.exe --exclude-file jconsole* --exclude-file jamalgam* --exclude-file bin32 \
  --embed-file ../test/@/home/web_user/j/test "
   SRC_ASM=""
   GASM_FLAGS=""

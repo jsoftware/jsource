@@ -110,7 +110,7 @@
 #endif
 #endif
 
-#if !(defined(__x86_64__) || defined(__aarch64__) || defined(_M_ARM64))
+#if !(defined(__x86_64__) || defined(__wasm64__) || defined(__aarch64__) || defined(_M_ARM64))
 #undef EMU_AVX2
 #define EMU_AVX2 0
 #endif
@@ -124,7 +124,7 @@
 #define EMU_AVX2 0
 #endif
 
-#if defined(__clang__)
+#if defined(__clang__) && !defined(__wasm__)
 #define FILLREG(v)   __asm__ __volatile__("" : : "r"(v));   // clang inline assembler block that does nothing but put v into a register.
 #else
 #define FILLREG(v)
@@ -136,7 +136,7 @@
 #if C_AVX2
 #undef EMU_AVX2
 #define EMU_AVX2 0
-#elif defined(__SSE2__) && defined(__x86_64__)
+#elif defined(__SSE2__) && (defined(__x86_64__)||defined(__wasm64__))
 #if EMU_AVX2
 #include <stdint.h>
 #include <string.h>
@@ -2434,7 +2434,7 @@ if(unlikely(!_mm256_testz_pd(sgnbit,mantis0))){  /* if mantissa exactly 0, must 
 
 
 #if !defined(C_CRC32C)
-#if C_AVX2 ||  defined (__SSE4_2__) || defined(__aarch64__) || defined(_M_ARM64) || EMU_AVX2
+#if C_AVX2 || (defined (__SSE4_2__) && (defined(__x86_64__)||defined(__wasm64__))) || defined(__aarch64__) || defined(_M_ARM64) || EMU_AVX2
 #define C_CRC32C 1
 #else
 #define C_CRC32C 0
@@ -2813,7 +2813,7 @@ static INLINE void aligned_free(void *ptr) {
 
 // The following definitions are used only in builds for the AVX instruction set
 // 64-bit Atom cpu in android has hardware crc32c but not AVX
-#elif defined(__SSE4_2__)
+#elif defined(__SSE4_2__) && defined(__x86_64__)
   #if defined(MMSC_VER)  // SY_WIN32
     // Visual Studio definitions
     #define CRC32(x,y) _mm_crc32_u32(x,y)  // takes UI4, returns UI4

@@ -47,20 +47,28 @@
 #endif
 
 #if defined(__EMSCRIPTEN__)
+#if !defined(__clang__)
+#define __clang__
+#endif
 #include <emscripten/emscripten.h>
 #endif
 
 // for debugging
 #define NANTEST0        (fetestexcept(FE_INVALID))  // test but does not clear
-#define dump_m128i(a,x) {__m128i _b=x;fprintf(stderr,"%s %x %x %x %x \n", a, ((unsigned int*)(&_b))[0], ((unsigned int*)(&_b))[1], ((unsigned int*)(&_b))[2], ((unsigned int*)(&_b))[3]);}
-#define dump_m128i64(a,x) {__m128i _b=x;fprintf(stderr,"%s %lli %lli \n", a, ((long long*)(&_b))[0], ((long long*)(&_b))[1]);}
-#define dump_m256i(a,x) {__m256i _b=x;fprintf(stderr,"%s %lli %lli %lli %lli \n", a, ((long long*)(&_b))[0], ((long long*)(&_b))[1], ((long long*)(&_b))[2], ((long long*)(&_b))[3]);}
-#define dump_m256i16(a,x) {__m256i _b=x;fprintf(stderr,"%s %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x \n", a, ((unsigned short*)(&_b))[0], ((unsigned short*)(&_b))[1], ((unsigned short*)(&_b))[2], ((unsigned short*)(&_b))[3], ((unsigned short*)(&_b))[4], ((unsigned short*)(&_b))[5], ((unsigned short*)(&_b))[6], ((unsigned short*)(&_b))[7],((unsigned short*)(&_b))[8], ((unsigned short*)(&_b))[9], ((unsigned short*)(&_b))[10], ((unsigned short*)(&_b))[11], ((unsigned short*)(&_b))[12], ((unsigned short*)(&_b))[13], ((unsigned short*)(&_b))[14], ((unsigned short*)(&_b))[15]);}
-#define dump_m256i32(a,x) {__m256i _b=x;fprintf(stderr,"%s %x %x %x %x %x %x %x %x \n", a, ((unsigned int*)(&_b))[0], ((unsigned int*)(&_b))[1], ((unsigned int*)(&_b))[2], ((unsigned int*)(&_b))[3], ((unsigned int*)(&_b))[4], ((unsigned int*)(&_b))[5], ((unsigned int*)(&_b))[6], ((unsigned int*)(&_b))[7]);}
-#define dump_m256d(a,x) {__m256d _b=x;fprintf(stderr,"%s %f %f %f %f \n", a, ((double*)(&_b))[0], ((double*)(&_b))[1], ((double*)(&_b))[2], ((double*)(&_b))[3]);}
-#define dump_m128d(a,x) {__m128d _b=x;fprintf(stderr,"%s %f %f \n", a, ((double*)(&_b))[0], ((double*)(&_b))[1]);}
-#define dump_ADheader(x) fprintf(stderr,""FMTX" "FMTX" "FMTX" "FMTX" "FMTX" "FMTX" "FMTX" "FMTX" \n", ((UI*)(x))[0], ((UI*)(x))[1], ((UI*)(x))[2], ((UI*)(x))[3], ((UI*)(x))[4], ((UI*)(x))[5], ((UI*)(x))[6], ((UI*)(x))[7]);
 
+#define dump_m128i(a,x)   {__m128i _b=x;fprintf(stderr,"%s %li %li %li %li\n", a, ((int*)(&_b))[0], ((int*)(&_b))[1], ((int*)(&_b))[2], ((int*)(&_b))[3]);}
+#define dump_m128i8(a,x)  {__m128i _b=x;fprintf(stderr,"%s %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x\n", a, ((unsigned char*)(&_b))[0], ((unsigned char*)(&_b))[1], ((unsigned char*)(&_b))[2], ((unsigned char*)(&_b))[3], ((unsigned char*)(&_b))[4], ((unsigned char*)(&_b))[5], ((unsigned char*)(&_b))[6], ((unsigned char*)(&_b))[7],((unsigned char*)(&_b))[8], ((unsigned char*)(&_b))[9], ((unsigned char*)(&_b))[10], ((unsigned char*)(&_b))[11], ((unsigned char*)(&_b))[12], ((unsigned char*)(&_b))[13], ((unsigned char*)(&_b))[14], ((unsigned char*)(&_b))[15]);}
+#define dump_m128i16(a,x) {__m128i _b=x;fprintf(stderr,"%s %04x %04x %04x %04x %04x %04x %04x %04x\n", a, ((unsigned short*)(&_b))[0], ((unsigned short*)(&_b))[1], ((unsigned short*)(&_b))[2], ((unsigned short*)(&_b))[3], ((unsigned short*)(&_b))[4], ((unsigned short*)(&_b))[5], ((unsigned short*)(&_b))[6], ((unsigned short*)(&_b))[7]);}
+#define dump_m128i32(a,x) {__m128i _b=x;fprintf(stderr,"%s %08x %08x %08x %08x\n", a, ((unsigned int*)(&_b))[0], ((unsigned int*)(&_b))[1], ((unsigned int*)(&_b))[2], ((unsigned int*)(&_b))[3]);}
+#define dump_m128i64(a,x) {__m128i _b=x;fprintf(stderr,"%s %016x %016x\n", a, ((unsigned long long*)(&_b))[0], ((unsigned long long*)(&_b))[1]);}
+#define dump_m256i(a,x)   {__m256i _b=x;fprintf(stderr,"%s %lli %lli %lli %lli\n", a, ((long long*)(&_b))[0], ((long long*)(&_b))[1], ((long long*)(&_b))[2], ((long long*)(&_b))[3]);}
+#define dump_m256i8(a,x)  {__m256i _b=x;fprintf(stderr,"%s %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x %02x\n", a, ((unsigned char*)(&_b))[0], ((unsigned char*)(&_b))[1], ((unsigned char*)(&_b))[2], ((unsigned char*)(&_b))[3], ((unsigned char*)(&_b))[4], ((unsigned char*)(&_b))[5], ((unsigned char*)(&_b))[6], ((unsigned char*)(&_b))[7],((unsigned char*)(&_b))[8], ((unsigned char*)(&_b))[9], ((unsigned char*)(&_b))[10], ((unsigned char*)(&_b))[11], ((unsigned char*)(&_b))[12], ((unsigned char*)(&_b))[13], ((unsigned char*)(&_b))[14], ((unsigned char*)(&_b))[15], ((unsigned char*)(&_b))[16], ((unsigned char*)(&_b))[17], ((unsigned char*)(&_b))[18], ((unsigned char*)(&_b))[19], ((unsigned char*)(&_b))[20], ((unsigned char*)(&_b))[21], ((unsigned char*)(&_b))[22], ((unsigned char*)(&_b))[23],((unsigned char*)(&_b))[24], ((unsigned char*)(&_b))[25], ((unsigned char*)(&_b))[26], ((unsigned char*)(&_b))[27], ((unsigned char*)(&_b))[28], ((unsigned char*)(&_b))[29], ((unsigned char*)(&_b))[30], ((unsigned char*)(&_b))[31]) ;}
+#define dump_m256i16(a,x) {__m256i _b=x;fprintf(stderr,"%s %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x %04x\n", a, ((unsigned short*)(&_b))[0], ((unsigned short*)(&_b))[1], ((unsigned short*)(&_b))[2], ((unsigned short*)(&_b))[3], ((unsigned short*)(&_b))[4], ((unsigned short*)(&_b))[5], ((unsigned short*)(&_b))[6], ((unsigned short*)(&_b))[7],((unsigned short*)(&_b))[8], ((unsigned short*)(&_b))[9], ((unsigned short*)(&_b))[10], ((unsigned short*)(&_b))[11], ((unsigned short*)(&_b))[12], ((unsigned short*)(&_b))[13], ((unsigned short*)(&_b))[14], ((unsigned short*)(&_b))[15]);}
+#define dump_m256i32(a,x) {__m256i _b=x;fprintf(stderr,"%s %08x %08x %08x %08x %08x %08x %08x %08x\n", a, ((unsigned int*)(&_b))[0], ((unsigned int*)(&_b))[1], ((unsigned int*)(&_b))[2], ((unsigned int*)(&_b))[3], ((unsigned int*)(&_b))[4], ((unsigned int*)(&_b))[5], ((unsigned int*)(&_b))[6], ((unsigned int*)(&_b))[7]);}
+#define dump_m256i64(a,x) {__m256i _b=x;fprintf(stderr,"%s %016x %016x %016x %016x\n", a, ((unsigned long long*)(&_b))[0], ((unsigned long long*)(&_b))[1], ((unsigned long long*)(&_b))[2], ((unsigned long long*)(&_b))[3], ((unsigned long long*)(&_b))[4]);}
+#define dump_m256d(a,x)   {__m256d _b=x;fprintf(stderr,"%s %f %f %f %f\n", a, ((double*)(&_b))[0], ((double*)(&_b))[1], ((double*)(&_b))[2], ((double*)(&_b))[3]);}
+#define dump_m128d(a,x)   {__m128d _b=x;fprintf(stderr,"%s %f %f\n", a, ((double*)(&_b))[0], ((double*)(&_b))[1]);}
+#define dump_ADheader(x)  {DO(NORMAH+1,fprintf(stderr,""FMTX" ", ((UI*)(x))[i]);) fprintf(stderr,"\n");}
 
 #ifdef MMSC_VER
 #define NOINLINE __declspec(noinline)

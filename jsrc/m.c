@@ -407,12 +407,20 @@ B jvmcommit(void *p,I n){ // commits n bytes starting at p, a pointer within a p
  I pi=(I)p;
  n+=pi-(pagermask&pi);
  p=(void*)(pagermask&pi);
- R !mprotect(p,n,PROT_READ|PROT_WRITE);}
+#if !defined(__wasm__)
+ R !mprotect(p,n,PROT_READ|PROT_WRITE);
+#else
+ R 1;
+#endif
+}
 void *jvmalloc(I n){ //reserve+commit in one step
  void *r=mmap(0, n, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANON, -1, 0);
  R r==MAP_FAILED?0:r;}
 void jvmdecommit(void *p,I n){ // decommits n bytes starting at p (while keeping the address space reserved).  Beware of page boundaries!
- mprotect(p,n,PROT_NONE);}
+#if !defined(__wasm__)
+ mprotect(p,n,PROT_NONE);
+#endif
+}
 void jvmrelease(void *p,I n){ // unreserves (and decommits) n bytes starting at p.  Note: must apply to the entirety of the original reservation at once for compat with windows
  munmap(p,n);}
 void *jvmreservea(I n,I a){ //jvmreserve, but result is a multiple of 1<<a
@@ -433,7 +441,12 @@ B jvmwire(void *p,I n){ // wires n bytes starting at p, ensuring they will not b
  I pi=(I)p;
  n+=pi-(pagermask&pi);
  p=(void*)(pagermask&pi);
- R !mlock(p,n);}
+#if !defined(__wasm__)
+ R !mlock(p,n);
+#else
+ R 1;
+#endif
+}
 void jvmunwire(void *p,I n){ // unwires n bytes starting at p (while keeping them committed).  Beware of page boundaries!
  I pi=(I)p;
  n+=pi-(pagermask&pi);
@@ -1656,6 +1669,9 @@ __attribute__((noinline)) A jtgafallopool(J jt){
 
 // allocate from OS and fill in h field.  n is full size to allocate, padded for all reasons
 __attribute__((noinline)) A jtgafalloos(J jt,I blockx,I n){A z;
+#if SY_64
+ ASSERT(n<0x1000000000000LL,EVLIMIT)   // 48-bit virtual address space
+#endif
 #if ALIGNTOCACHE
  // Allocate the block, and start it on a cache-line boundary
  I *v;

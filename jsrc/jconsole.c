@@ -276,7 +276,7 @@ void _stdcall Joutput(JST* jt,int type, C* s)
 
 JST* jt;
 
-int main(int argc, char* argv[])
+int __attribute__((used)) main(int argc, char* argv[])    /* EMSCRIPTEN_KEEPALIVE */
 {
 #if LIBBACKTRACE
  signal(SIGSEGV,sigsegv);

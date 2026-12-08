@@ -109,11 +109,11 @@ case "$jplatform/$j64x" in
   make=gmake
   ;;
  freebsd/*) make=gmake ;;
- wasm*)
+ wasm/*)
   USE_OPENMP=0
   LDTHREAD=" -pthread "
   NO_SHA_ASM=1
-  USE_PYXES=0
+  USE_PYXES="${USE_PYXES:=0}"
   ;;
 esac
 case "$j64x" in
@@ -416,7 +416,7 @@ fi
 
 case "$jplatform/$j64x" in
  *32*) USE_EMU_AVX=0 ;;
- wasm*) USE_EMU_AVX=0 ;;
+ wasm/*) USE_EMU_AVX="${USE_EMU_AVX:=0}" ;;
  *) USE_EMU_AVX="${USE_EMU_AVX:=1}" ;;
 esac
 if [ $USE_EMU_AVX -eq 1 ]; then
@@ -910,7 +910,7 @@ case "$jplatform/$j64x" in
  wasm/j64*) # webassembly
   TARGET_a=libj.a
   # 948KB stack on v8
-  CFLAGS="$common -mbulk-memory -matomics -m64 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
+  CFLAGS="$common -msse4.2 -msimd128 -mbulk-memory -matomics -m64 --target=wasm64 -Wno-unused-but-set-parameter -Wno-constant-conversion -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
   # these flags do not work on iOS
   # -msse2 -msimd128
   # EMSCRIPTEN_KEEPALIVE instead of -s LINKABLE=1 -s EXPORT_ALL=1
@@ -923,7 +923,7 @@ case "$jplatform/$j64x" in
  wasm/j32*) # webassembly
   TARGET_a=libj.a
   # 948KB stack on v8
-  CFLAGS="$common -m32 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
+  CFLAGS="$common -mbulk-memory -matomics -m32 --target=wasm32 -Wno-unused-but-set-parameter -Wno-constant-conversion -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
   # these flags do not work on iOS
   # -msse2 -msimd128
   # EMSCRIPTEN_KEEPALIVE instead of -s LINKABLE=1 -s EXPORT_ALL=1

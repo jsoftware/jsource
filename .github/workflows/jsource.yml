@@ -13,9 +13,9 @@ on:
 # if: ${{ false }}
 
 env:
- DEBUGLEVEL: 0
+ DEBUGLEVEL: 3
  OPTL: -O2
- OPTLD: -O2
+ OPTLD: -O0
  NO_UNDEFINED: 1
  _MEMAUDIT: 0
  AUDITEXECRESULTS: 0
@@ -953,12 +953,12 @@ jobs:
    - name: Setup Node.js (wasm64)
      uses: actions/setup-node@v7
      with:
-       node-version: '24'
+       node-version: '26'
 
    - name: Setup Environment (wasm64)
      uses: emscripten-core/setup-emsdk@v16
      with:
-       version: 5.0.1
+       version: 7.0.1
        actions-cache-folder: emsdk-cache
 
    - name: Build, Test JE (wasm64)
@@ -1006,12 +1006,12 @@ jobs:
    - name: Setup Node.js (wasm32)
      uses: actions/setup-node@v7
      with:
-       node-version: '24'
+       node-version: '26'
 
    - name: Setup Environment (wasm32)
      uses: emscripten-core/setup-emsdk@v16
      with:
-       version: 5.0.1
+       version: 7.0.1
        actions-cache-folder: emsdk-cache
 
    - name: Build, Test JE (wasm32)

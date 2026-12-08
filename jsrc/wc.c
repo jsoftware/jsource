@@ -178,7 +178,7 @@ static I jtconall(J jt,I n,CW*con){A y;CW*b=0,*c=0,*d=0;I e,i,j,k,p=0,q,r,*stack
  for(i=0;i<n;++i){
   // top is the top of the stack (i. e. the place to add the next entry)
   // b, c, d -> con entries, p, q, r are cw-types   for current cw, previous cw on stack, 2d-previous cw on stack
-  // the order is d,c,b and r,q,p going is ascending CW numbers.  i,j,k are indexes corresponding to b,c,d
+  // the order is d,c,b and r,q,p going in ascending CW numbers.  i,j,k are indexes corresponding to b,c,d
   // e is the next sequential instruction (following instruction i, the current line)
   // tb counts the number of unclosed if. statements.  If this is nonzero, every sentence becomes a T-block sentence
   q=r=0; e=1+i;             b=i+con; p=(b->tcesx>>TCESXTYPEX);
@@ -246,6 +246,8 @@ static I jtconall(J jt,I n,CW*con){A y;CW*b=0,*c=0,*d=0;I e,i,j,k,p=0,q,r,*stack
    case CCATCH: case CCATCHD: case CCATCHT:  // if a catch?.
     CWASSERT(1<=top);
     top=conendtry(i,top,stack,con); CWASSERT(0<=top);                  break;  // end the catch, verify validity
+   case CIF: case CELSEIF: case CFOR: case CTRY: case CSELECT: case CSELECTN: case CWHILE: case CWHILST: 
+    CWASSERT(0);  // these blocks cannot be followed by end.
    default:                                // if if./elseif./else. or while./whilst./for. ...
     top-=2;                                // pop the starting cw and the do.
     if(r==CWHILE||r==CWHILST||r==CFOR)--wb;  // if this ends a loop, decrement the nested-loop count

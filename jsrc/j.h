@@ -145,31 +145,24 @@
 #undef EMU_AVX2
 #define EMU_AVX2 0
 #elif defined(__SSE2__) && (defined(__x86_64__)||defined(__wasm64__))
-#define _CMP_EQ          0
-#define _CMP_LT          1
-#define _CMP_LE          2
-#define _CMP_UNORD       3
-#define _CMP_NEQ         4
-#define _CMP_NLT         5
-#define _CMP_NLE         6
-#define _CMP_ORD         7
+#if EMU_AVX2
+#include <stdint.h>
+#include <string.h>
+#include "avxintrin-emu.h"
+//#include "avx2intrin-emu.h"
+// predicates above 7 are introduced in avx
 #undef _CMP_EQ_OQ
 #undef _CMP_GE_OQ
 #undef _CMP_GT_OQ
 #undef _CMP_LE_OQ
 #undef _CMP_LT_OQ
 #undef _CMP_NEQ_OQ
-#define _CMP_EQ_OQ _CMP_EQ
-#define _CMP_GE_OQ _CMP_NLT
-#define _CMP_GT_OQ _CMP_NLE
-#define _CMP_LE_OQ _CMP_LE
-#define _CMP_LT_OQ _CMP_LT
-#define _CMP_NEQ_OQ _CMP_NEQ
-#if EMU_AVX2
-#include <stdint.h>
-#include <string.h>
-#include "avxintrin-emu.h"
-//#include "avx2intrin-emu.h"
+#define _CMP_EQ_OQ 0  // _CMP_EQ
+#define _CMP_GE_OQ 5  // _CMP_NLT
+#define _CMP_GT_OQ 6  // _CMP_NLE
+#define _CMP_LE_OQ 2  // _CMP_LE
+#define _CMP_LT_OQ 1  // _CMP_LT
+#define _CMP_NEQ_OQ 4 // _CMP_NEQ
 #else
 #include <emmintrin.h>
 #endif
@@ -189,32 +182,25 @@
 #endif
 #endif
 
-#if SLEEF
-#undef SLEEFQUAD
-#define SLEEFQUAD 1
-#endif
-
-#if SLEEF && !defined(_CMP_EQ)
-#define _CMP_EQ          0
-#define _CMP_LT          1
-#define _CMP_LE          2
-#define _CMP_UNORD       3
-#define _CMP_NEQ         4
-#define _CMP_NLT         5
-#define _CMP_NLE         6
-#define _CMP_ORD         7
+#if !defined(_CMP_GT_OQ)
+// predicates above 7 are introduced in avx
 #undef _CMP_EQ_OQ
 #undef _CMP_GE_OQ
 #undef _CMP_GT_OQ
 #undef _CMP_LE_OQ
 #undef _CMP_LT_OQ
 #undef _CMP_NEQ_OQ
-#define _CMP_EQ_OQ _CMP_EQ
-#define _CMP_GE_OQ _CMP_NLT
-#define _CMP_GT_OQ _CMP_NLE
-#define _CMP_LE_OQ _CMP_LE
-#define _CMP_LT_OQ _CMP_LT
-#define _CMP_NEQ_OQ _CMP_NEQ
+#define _CMP_EQ_OQ 0  // _CMP_EQ
+#define _CMP_GE_OQ 5  // _CMP_NLT
+#define _CMP_GT_OQ 6  // _CMP_NLE
+#define _CMP_LE_OQ 2  // _CMP_LE
+#define _CMP_LT_OQ 1  // _CMP_LT
+#define _CMP_NEQ_OQ 4 // _CMP_NEQ
+#endif
+
+#if SLEEF
+#undef SLEEFQUAD
+#define SLEEFQUAD 1
 #endif
 
 #if defined(__arm__)

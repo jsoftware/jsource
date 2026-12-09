@@ -969,7 +969,7 @@ jobs:
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
       USE_PYXES: 0
-      USE_EMU_AVX: 0
+      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: 0   # lldb unavailable
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}

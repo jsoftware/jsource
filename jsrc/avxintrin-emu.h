@@ -410,8 +410,8 @@ static __emu_inline __m128d _mm_blend_pd_REF        ( __m128d a, __m128d b, cons
     __m128d A, B;
     A = a;
     B = b;
-    A[0] = (mask & 0x1) ? B[0] : A[0];
-    A[1] = (mask & 0x2) ? B[1] : A[1];
+    ((double*)&A)[0] = (mask & 0x1) ? ((double*)&B)[0] : ((double*)&A)[0];
+    ((double*)&A)[1] = (mask & 0x2) ? ((double*)&B)[1] : ((double*)&A)[1];
     return A;
 }
 
@@ -465,7 +465,7 @@ static __emu_inline int _mm_testc_si128_REF( __m128i a, __m128i b)
     A = a;
     B = b;
 
-    return (((~A[0]) & B[0]) | ((~A[1]) & B[1])) == 0;
+    return (((~((long long*)&A)[0]) & ((long long*)&B)[0]) | ((~((long long*)&A)[1]) & ((long long*)&B)[1])) == 0;
 }
 
 /** \SSE45{Reference,_mm_testz_si128,ptest} */
@@ -475,7 +475,7 @@ static __emu_inline int _mm_testz_si128_REF( __m128i a, __m128i b)
     A = a;
     B = b;
 
-    return ( (A[0] & B[0]) | (A[1] & B[1])) == 0;
+    return ( (((long long*)&A)[0] & ((long long*)&B)[0]) | (((long long*)&A)[1] & ((long long*)&B)[1])) == 0;
 }
 
 /** \SSE45{Reference,_mm_testnzc_si128,ptest} */
@@ -517,8 +517,8 @@ static __emu_inline __m128i _mm_cmpgt_epi64_REF(__m128i a, __m128i b)
     __m128i A,B;
     A = a;
     B = b;
-    A[0] = (A[0]>B[0]) ? 0xFFFFFFFFFFFFFFFF : 0;
-    A[1] = (A[1]>B[1]) ? 0xFFFFFFFFFFFFFFFF : 0;
+    ((long long*)&A)[0] = (((long long*)&A)[0]>((long long*)&B)[0]) ? 0xFFFFFFFFFFFFFFFF : 0;
+    ((long long*)&A)[1] = (((long long*)&A)[1]>((long long*)&B)[1]) ? 0xFFFFFFFFFFFFFFFF : 0;
     return A;
 }
 
@@ -530,15 +530,15 @@ static __emu_inline __m128i _mm_cmpeq_epi64_REF( __m128i a, __m128i b )
     A = a;
     B = b;
 
-    if( A[0] == B[0] )
-        A[0] = 0xFFFFFFFFFFFFFFFFll;
+    if( ((long long*)&A)[0] == ((long long*)&B)[0] )
+        ((long long*)&A)[0] = 0xFFFFFFFFFFFFFFFFll;
     else
-        A[0] = 0x0ll;
+        ((long long*)&A)[0] = 0x0ll;
 
-    if( A[1] == B[1] )
-        A[1] = 0xFFFFFFFFFFFFFFFFll;
+    if( ((long long*)&A)[1] == ((long long*)&B)[1] )
+        ((long long*)&A)[1] = 0xFFFFFFFFFFFFFFFFll;
     else
-        A[1] = 0x0ll;
+        ((long long*)&A)[1] = 0x0ll;
     return A;
 }
 
@@ -596,7 +596,7 @@ static __emu_inline __m128d _mm_movedup_pd_SSE2(__m128d a)
 {
     __m128d A;
     A = a;
-    return _mm_set_pd( A[0], A[0] );
+    return _mm_set_pd( ((double*)&A)[0], ((double*)&A)[0] );
 }
 
 /** \SSE3{SSE2,_mm_hadd_ps} */
@@ -1192,7 +1192,7 @@ __emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
 #define __emu_mm_cmp_ps(m1, m2, predicate) \
 ({ \
     __m128d res_ = (m1), m2_ = (m2); \
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
     case _CMP_EQ_OQ : res_ = _mm_cmpeq_ps(m1,m2); break; \
     case _CMP_LT_OS : res_ = _mm_cmplt_ps(m1,m2); break; \
@@ -1233,7 +1233,7 @@ __emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
 #define __emu_mm_cmp_pd(m1, m2, predicate) \
 ({ \
     __m128d res_ = (m1), m2_ = (m2); \
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
     case _CMP_EQ_OQ : res_ = _mm_cmpeq_pd(m1,m2); break; \
     case _CMP_LT_OS : res_ = _mm_cmplt_pd(m1,m2); break; \
@@ -1273,7 +1273,7 @@ __emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
 #define __emu_mm_cmp_ss(m1, m2, predicate) \
 ({ \
     __m128 res_ = (m1), m2_ = (m2); \
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
     case _CMP_EQ_OQ : res_ = _mm_cmpeq_ss(m1,m2); break; \
     case _CMP_LT_OS : res_ = _mm_cmplt_ss(m1,m2); break; \
@@ -1289,7 +1289,7 @@ __emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
 #define __emu_mm_cmp_sd(m1, m2, predicate) \
 ({ \
     __m128 res_ = (m1), m2_ = (m2); \
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
     case _CMP_EQ_OQ : res_ = _mm_cmpeq_sd(m1,m2); break; \
     case _CMP_LT_OS : res_ = _mm_cmplt_sd(m1,m2); break; \
@@ -1312,7 +1312,7 @@ static __emu_inline __m128 __emu_mm_cmp_ps(__m128 m1, __m128 m2, const int predi
 {
     __m128 res;
 
-#if !defined(__wasm__)
+#if !defined(__APPLE__) && !defined(__wasm__)
     if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
         res = m1;
 #if defined(__clang__)
@@ -1325,7 +1325,7 @@ static __emu_inline __m128 __emu_mm_cmp_ps(__m128 m1, __m128 m2, const int predi
         __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
     }
 #else
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
     case _CMP_EQ_OQ : res = _mm_cmpeq_ps(m1,m2); break;
     case _CMP_LT_OS : res = _mm_cmplt_ps(m1,m2); break;
@@ -1346,7 +1346,7 @@ static __emu_inline __m128d __emu_mm_cmp_pd(__m128d m1, __m128d m2, const int pr
 {
     __m128d res=res;
 
-#if !defined(__wasm__)
+#if !defined(__APPLE__) && !defined(__wasm__)
     if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
         res = m1;
 #if defined(__clang__)
@@ -1358,7 +1358,7 @@ static __emu_inline __m128d __emu_mm_cmp_pd(__m128d m1, __m128d m2, const int pr
         __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
     }
 #else
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
     case _CMP_EQ_OQ : res = _mm_cmpeq_pd(m1,m2); break;
     case _CMP_LT_OS : res = _mm_cmplt_pd(m1,m2); break;
@@ -1380,7 +1380,7 @@ static __emu_inline __m128d __emu_mm_cmp_sd(__m128d m1, __m128d m2, const int pr
 {
     __m128d res=res;
 
-#if !defined(__wasm__)
+#if !defined(__APPLE__) && !defined(__wasm__)
     if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
         res = m1;
 #if defined(__clang__)
@@ -1392,7 +1392,7 @@ static __emu_inline __m128d __emu_mm_cmp_sd(__m128d m1, __m128d m2, const int pr
         __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
     }
 #else
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
     case _CMP_EQ_OQ : res = _mm_cmpeq_sd(m1,m2); break;
     case _CMP_LT_OS : res = _mm_cmplt_sd(m1,m2); break;
@@ -1412,7 +1412,7 @@ static __emu_inline __m128 __emu_mm_cmp_ss(__m128 m1, __m128 m2, const int predi
 {
     __m128 res=res;
 
-#if !defined(__wasm__)
+#if !defined(__APPLE__) && !defined(__wasm__)
     if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
         res = m1;
 #if defined(__clang__)
@@ -1424,7 +1424,7 @@ static __emu_inline __m128 __emu_mm_cmp_ss(__m128 m1, __m128 m2, const int predi
         __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
     }
 #else
-    if (!__builtin_constant_p(predicate) || 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
     case _CMP_EQ_OQ : res = _mm_cmpeq_ss(m1,m2); break;
     case _CMP_LT_OS : res = _mm_cmplt_ss(m1,m2); break;

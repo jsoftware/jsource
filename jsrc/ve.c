@@ -34,8 +34,13 @@ AHDR2(minBI,PVI,PVB,PVI){R minIB(m^1^SGNTO0(m),z,y,x,n,jt);}
 AHDR2(maxID,PVD,PVI,PVD){R maxDI(m^1^SGNTO0(m),z,y,x,n,jt);}
 AHDR2(maxBD,PVD,PVB,PVD){R maxDB(m^1^SGNTO0(m),z,y,x,n,jt);}
 AHDR2(maxBI,PVI,PVB,PVI){R maxIB(m^1^SGNTO0(m),z,y,x,n,jt);}
+#if !NoNaN
 AHDR2(tymesDI,PVD,PVD,PVI){R tymesID(m^1^SGNTO0(m),z,y,x,n,jt);}
 AHDR2(tymesDB,PVD,PVD,PVB){R tymesBD(m^1^SGNTO0(m),z,y,x,n,jt);}  // does tymesBI too
+#else
+AHDR2(tymesDI,D,D,I){R tymesID(m^1^SGNTO0(m),z,y,x,n,jt);}
+AHDR2(tymesDB,D,D,B){R tymesBD(m^1^SGNTO0(m),z,y,x,n,jt);}  // does tymesBI too
+#endif
 
 #if C_AVX2 || EMU_AVX2
 #define ORIGMN I nsav=n; if(msav>=0){n=m; m=nsav; nsav^=-(msav&1);}  // restore old-style mn from modified mn and msav.  If msav<0, OK already, otherwise swap & transfer flag to nsav
@@ -43,10 +48,15 @@ primop256(plusDD,0x7,NAN0;,zz=_mm256_add_pd(xx,yy),R NANTEST?EVNAN:EVOK;)
 primop256(minusDD,0x6,NAN0;,zz=_mm256_sub_pd(xx,yy),R NANTEST?EVNAN:EVOK;)
 primop256(minDD,0x7,,zz=_mm256_min_pd(xx,yy),R EVOK;)
 primop256(maxDD,0x7,,zz=_mm256_max_pd(xx,yy),R EVOK;)
+#if !NoNaN
 primop256(tymesDD,0x7,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST)){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
 // div can fail from 0%0 (which we turn to 0) or inf%inf (which we fail)
 primop256(divDD,4,D *zsav=z; D *xsav=x; D *ysav=y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
   if(unlikely(NANTEST)){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+#else
+APFX(tymesDD, D,D,D, TYMESDD,,R EVOK;)
+APFX(  divDD, D,D,D, DIV,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
+#endif
 
 #else
 APFX( plusDD, D,D,D, PLUS,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
@@ -153,6 +163,7 @@ APF256CC(2,max,I4,I4,MAX)
 APF256CC(2,max,I2,I2,MAX)
 // commutative primop256(tymesDI,0x10,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST)){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
 // commutative primop256(tymesDB,0x480,,zz=_mm256_and_pd(yy,xx),R EVOK;)
+#if !NoNaN
 primop256(tymesID,0xa,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST)){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
 primop256(tymesBD,0x442,,zz=_mm256_and_pd(xx,yy),R EVOK;)
 primop256(divDI,0x14,D *zsav=z; D *xsav=x; D *ysav=y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
@@ -171,6 +182,24 @@ primop256(divBD,0x104,D *zsav=z; C *bsav=(C*)x; I msav=m;NAN0;,zz=_mm256_div_pd(
   if(unlikely(NANTEST)){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divBI,0x134,D *zsav=z; C *bsav=(C*)x; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),  // x B->D, y I->D, no unroll, 0s at end
   if(unlikely(NANTEST)){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+#else
+APFX(tymesID, D,I,D, TYMESID,,R EVOK;)
+// BD multiply, using clear/copy
+AHDR2(tymesBD,D,B,D){
+if(m<0)  DQUC(m, D *yv=(D*)&dzero; yv=*x?y:yv; *z++=*yv; x++; y++; )
+ else if(m&1){m>>=1; DQU(n, B u=*x++; if(u){if(z!=y)MC(z,y,(m)*sizeof(D));}else{mvc((m)*sizeof(D),z,MEMSET00LEN,MEMSET00);} z+=m; y+=m;)}
+ else{m>>=1; DQU(n, DQU(m, D *yv=(D*)&dzero; yv=*x?y:yv; *z++=*yv; x++;) ++y;)}
+  R EVOK;
+}
+APFX(  divID, D,I,D, DIV,,R EVOK;)
+APFX(  divDI, D,D,I, DIVI,,R EVOK;)
+APFX(  divBD, D,B,D, DIV,,R EVOK;)
+APFX(  divDB, D,D,B, DIVI ,,R EVOK;)
+APFX(  divBB, D,B,B, DIVBB,,R EVOK;)
+APFX(  divBI, D,B,I, DIVI,,R EVOK;)
+APFX(  divIB, D,I,B, DIVI ,,R EVOK;)
+APFX(  divII, D,I,I, DIVI,,R EVOK;)
+#endif
 primop256(gtCII,1,__m256i sgnbit=_mm256_set1_epi64x(0x8080808080808080LL); __m256i boolbit=_mm256_set1_epi64x(VALIDBOOLEAN);, \
    zz=_mm256_castsi256_pd(_mm256_and_si256(boolbit, \
    _mm256_cmpgt_epi8(_mm256_xor_si256(sgnbit,_mm256_castpd_si256(xx)),_mm256_xor_si256(sgnbit,_mm256_castpd_si256(yy))))), \

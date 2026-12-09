@@ -264,7 +264,7 @@ AHDRR(plusinsD,D,D){I i;D* RESTRICT y;
   NAN0;
   // latency of add is 2, so use 4 accumulators for 2 reads per cycle
   if(d==1){
-#if C_AVX2 || EMU_AVX2
+#if (C_AVX2 || EMU_AVX2) && !NoNaN
    redprim256rk1(_mm256_add_pd,dzero)
 #else
   DQ(m, I n0=n; D acc0=0.0; D acc1=0.0; D acc2=0.0; D acc3=0.0;
@@ -274,11 +274,14 @@ AHDRR(plusinsD,D,D){I i;D* RESTRICT y;
    if((n0-=4)>0)goto loopback2;
    }
    acc0+=acc1; acc2+=acc3; *z++=acc0+acc2;
+#if NoNaN
+   if(_isnan(z[-1])) R EVNAN;
+#endif
   )
 #endif
   }
   else{
-#if C_AVX2 || EMU_AVX2
+#if (C_AVX2 || EMU_AVX2) && !NoNaN
    redprim256rk2(_mm256_add_pd,dzero)
 #elif 1
    // add down the columns to reduce memory b/w.  4 accumulators
@@ -294,6 +297,9 @@ AHDRR(plusinsD,D,D){I i;D* RESTRICT y;
      if((n0-=4)>0)goto loopback;
      }
      acc0+=acc1; acc2+=acc3; acc0+=acc2; *z++=acc0;
+#if NoNaN
+     if(_isnan(z[-1])) R EVNAN;
+#endif
      ++x;
     )
     x=x0-(d-1); 
@@ -388,7 +394,7 @@ DFI1(jtcompsum){
  // Do the operation
  NAN0;
  D *wv=DAV(w), *zv=DAV(z);
-#if C_AVX2 || EMU_AVX2
+#if (C_AVX2 || EMU_AVX2) && !NoNaN
  __m256d __attribute__((aligned(64))) accc[2][8];   // accumulators and error terms
  __m256i endmask; /* length mask for the last word */
  if(d==1){
@@ -489,12 +495,16 @@ DFI1(jtcompsum){
  }
 #else
  D t, y;
+#if !NoNaN
  if(d==1){
   DQ(m, D acc=0.0; D c=0.0; DQ(n, y=*wv-c; t=acc+y; acc=t-acc; c=acc-y; acc=t; ++wv;) *zv++=acc;)
  }else{
   // add down the columns to reduce memory b/w.  4 accumulators
   DQ(m, D *wv0; DQ(d, wv0=wv; D acc=0.0; D c=0.0; DQ(n, y=*wv0-c; t=acc+y; acc=t-acc; c=acc-y; acc=t; wv0+=d;) *zv++=acc; ++wv;) wv=wv0-(d-1); )
  }
+#else
+  R reduce(wfg,FAV(self)->fgh[0]);
+#endif
 #endif
  if(unlikely(NANTEST))R reduce(wfg,FAV(self)->fgh[0]);  // if NaN error, fail over to normal summation.  Infinities can cause it.
 

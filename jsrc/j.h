@@ -260,6 +260,13 @@ static inline omp_int_t omp_get_num_threads() { return 1;}
 #define NO_UNDEFINED 0
 #endif
 
+/* missing hardware flag to detect Nan */
+#if defined(__wasm__)
+#define NoNaN 1
+#else
+#define NoNaN 0
+#endif
+
 #ifndef SYS // include js.h only once - dtoa.c
 #include "js.h"
 #endif

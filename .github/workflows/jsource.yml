@@ -13,9 +13,9 @@ on:
 # if: ${{ false }}
 
 env:
- DEBUGLEVEL: 3
+ DEBUGLEVEL: 0
  OPTL: -O2
- OPTLD: -O0
+ OPTLD: -O2
  NO_UNDEFINED: 1
  _MEMAUDIT: 0
  AUDITEXECRESULTS: 0
@@ -969,7 +969,7 @@ jobs:
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
       USE_PYXES: 0
-      USE_EMU_AVX: 0
+      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: 0   # lldb unavailable
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}

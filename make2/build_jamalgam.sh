@@ -290,12 +290,9 @@ case "$jplatform/$j64x" in
 esac
 
 case "$jplatform/$j64x" in
- darwin/j64) # darwin intel 64bit nonavx
-  common="$common -msse4.1 -msse4.2 "
-  ;;
- wasm/*) ;;
  */j64)
-  if [ -n "$_SSE4_2" ]; then
+  _SSE4_2="${_SSE4_2:=0}"
+  if [ $_SSE4_2 -eq 1 ]; then
    common="$common -msse4.1 -msse4.2 "
   fi
   ;;

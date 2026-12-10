@@ -153,6 +153,17 @@
 #define _mm_testnzc_si128 _mm_testnzc_si128_REF
 #define _mm_testz_si128 _mm_testz_si128_REF
 #endif
+#if defined (__GNUC__) && !defined (__clang__)
+/* immediate predicate */
+#undef _mm_blend_pd
+#undef _mm_blend_ps
+#undef _mm_blendv_pd
+#undef _mm_blendv_ps
+#define _mm_blend_pd _mm_blend_pd_REF
+#define _mm_blend_ps _mm_blend_ps_SSE2
+#define _mm_blendv_pd _mm_blendv_pd_SSE2
+#define _mm_blendv_ps _mm_blendv_ps_SSE2
+#endif
 
 // #pragma message ("Warning: AVX intrinsics are emulated with SSE")
 
@@ -399,8 +410,8 @@ static __emu_inline __m128d _mm_blend_pd_REF        ( __m128d a, __m128d b, cons
     __m128d A, B;
     A = a;
     B = b;
-    A[0] = (mask & 0x1) ? B[0] : A[0];
-    A[1] = (mask & 0x2) ? B[1] : A[1];
+    ((double*)&A)[0] = (mask & 0x1) ? ((double*)&B)[0] : ((double*)&A)[0];
+    ((double*)&A)[1] = (mask & 0x2) ? ((double*)&B)[1] : ((double*)&A)[1];
     return A;
 }
 
@@ -454,7 +465,7 @@ static __emu_inline int _mm_testc_si128_REF( __m128i a, __m128i b)
     A = a;
     B = b;
 
-    return (((~A[0]) & B[0]) | ((~A[1]) & B[1])) == 0;
+    return (((~((long long*)&A)[0]) & ((long long*)&B)[0]) | ((~((long long*)&A)[1]) & ((long long*)&B)[1])) == 0;
 }
 
 /** \SSE45{Reference,_mm_testz_si128,ptest} */
@@ -464,7 +475,7 @@ static __emu_inline int _mm_testz_si128_REF( __m128i a, __m128i b)
     A = a;
     B = b;
 
-    return ( (A[0] & B[0]) | (A[1] & B[1])) == 0;
+    return ( (((long long*)&A)[0] & ((long long*)&B)[0]) | (((long long*)&A)[1] & ((long long*)&B)[1])) == 0;
 }
 
 /** \SSE45{Reference,_mm_testnzc_si128,ptest} */
@@ -506,8 +517,8 @@ static __emu_inline __m128i _mm_cmpgt_epi64_REF(__m128i a, __m128i b)
     __m128i A,B;
     A = a;
     B = b;
-    A[0] = (A[0]>B[0]) ? 0xFFFFFFFFFFFFFFFF : 0;
-    A[1] = (A[1]>B[1]) ? 0xFFFFFFFFFFFFFFFF : 0;
+    ((long long*)&A)[0] = (((long long*)&A)[0]>((long long*)&B)[0]) ? 0xFFFFFFFFFFFFFFFF : 0;
+    ((long long*)&A)[1] = (((long long*)&A)[1]>((long long*)&B)[1]) ? 0xFFFFFFFFFFFFFFFF : 0;
     return A;
 }
 
@@ -519,15 +530,15 @@ static __emu_inline __m128i _mm_cmpeq_epi64_REF( __m128i a, __m128i b )
     A = a;
     B = b;
 
-    if( A[0] == B[0] )
-        A[0] = 0xFFFFFFFFFFFFFFFFll;
+    if( ((long long*)&A)[0] == ((long long*)&B)[0] )
+        ((long long*)&A)[0] = 0xFFFFFFFFFFFFFFFFll;
     else
-        A[0] = 0x0ll;
+        ((long long*)&A)[0] = 0x0ll;
 
-    if( A[1] == B[1] )
-        A[1] = 0xFFFFFFFFFFFFFFFFll;
+    if( ((long long*)&A)[1] == ((long long*)&B)[1] )
+        ((long long*)&A)[1] = 0xFFFFFFFFFFFFFFFFll;
     else
-        A[1] = 0x0ll;
+        ((long long*)&A)[1] = 0x0ll;
     return A;
 }
 
@@ -585,7 +596,7 @@ static __emu_inline __m128d _mm_movedup_pd_SSE2(__m128d a)
 {
     __m128d A;
     A = a;
-    return _mm_set_pd( A[0], A[0] );
+    return _mm_set_pd( ((double*)&A)[0], ((double*)&A)[0] );
 }
 
 /** \SSE3{SSE2,_mm_hadd_ps} */
@@ -1145,8 +1156,6 @@ static __emu_inline int     __emu_mm256_test##op##_##sfx(vec_type s1, vec_type s
     return ( ret1 && ret2 );                                                         \
 };
 
-#if defined (__SSE4_2__) || defined (__SSE4_1__)
-
 __emu_mm256_test_impl( _mm, z,   si256, si128, __emu__m256i );
 __emu_mm256_test_impl( _mm, c,   si256, si128, __emu__m256i );
 __emu_mm256_test_impl( _mm, nzc, si256, si128, __emu__m256i );
@@ -1158,56 +1167,25 @@ __emu_mm256_test_impl( __emu_mm, nzc, pd, pd, __emu__m256d );
 __emu_mm256_test_impl( __emu_mm, z,   ps, ps, __emu__m256 );
 __emu_mm256_test_impl( __emu_mm, c,   ps, ps, __emu__m256 );
 __emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
-
-#else
-
-__emu_mm256_test_impl( _mm, z,   si256, si128, __emu__m256i );
-__emu_mm256_test_impl( _mm, c,   si256, si128, __emu__m256i );
-__emu_mm256_test_impl( _mm, nzc, si256, si128, __emu__m256i );
-
-__emu_mm256_test_impl( __emu_mm, z,   pd, pd, __emu__m256d );
-__emu_mm256_test_impl( __emu_mm, c,   pd, pd, __emu__m256d );
-__emu_mm256_test_impl( __emu_mm, nzc, pd, pd, __emu__m256d );
-
-__emu_mm256_test_impl( __emu_mm, z,   ps, ps, __emu__m256 );
-__emu_mm256_test_impl( __emu_mm, c,   ps, ps, __emu__m256 );
-__emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
-
-#endif
 
 #if defined(_WIN32) || ( !defined(__clang__) && defined( __GNUC__ ) && ( __GNUC__ == 4 ) && (__GNUC_MINOR__ < 4 ) && defined(OPTMO0) )
 /* use macro implementation instead of inline functions to allow -O0 for GCC pre 4.4 */
 
 // #pragma message ("Using macro for GCC <4.4" )
 
-#if defined(__i386__) || defined(__x86_64__)
-#define __emu_mm_cmp_ps(m1, m2, predicate) \
-({ \
-    __m128 res_ = (m1), m2_ = (m2); \
-    if ( 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); \
-    __asm__ ( "cmpps %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_) : [m2_] "x" (m2_), [pred_] "i" (predicate) ); \
-    res_; })
-
-#define __emu_mm256_cmp_ps(m1, m2, predicate) \
-({ \
-    __emu__m256 res_ = (m1), m2_ = (m2); \
-    if ( 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
-    __asm__ ( "cmpps %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_.__emu_m128[0]) : [m2_] "x" (m2_.__emu_m128[0]), [pred_] "i" (predicate) ); \
-    __asm__ ( "cmpps %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_.__emu_m128[1]) : [m2_] "x" (m2_.__emu_m128[1]), [pred_] "i" (predicate) ); \
-    res_; })
-#else
 #define __emu_mm_cmp_ps(m1, m2, predicate) \
 ({ \
     __m128d res_ = (m1), m2_ = (m2); \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
-    case _CMP_EQ : res_ = _mm_cmpeq_ps(m1,m2); break; \
-    case _CMP_LT : res_ = _mm_cmplt_ps(m1,m2); break; \
-    case _CMP_LE : res_ = _mm_cmple_ps(m1,m2); break; \
-    case _CMP_UNORD : res_ = _mm_cmpunord_ps(m1,m2); break; \
-    case _CMP_NEQ : res_ = _mm_cmpneq_ps(m1,m2); break; \
-    case _CMP_NLT : res_ = _mm_cmpnlt_ps(m1,m2); break; \
-    case _CMP_NLE : res_ = _mm_cmpnle_ps(m1,m2); break; \
-    case _CMP_ORD : res_ = _mm_cmpord_ps(m1,m2); break; \
+    case _CMP_EQ_OQ : res_ = _mm_cmpeq_ps(m1,m2); break; \
+    case _CMP_LT_OS : res_ = _mm_cmplt_ps(m1,m2); break; \
+    case _CMP_LE_OS : res_ = _mm_cmple_ps(m1,m2); break; \
+    case _CMP_UNORD_Q : res_ = _mm_cmpunord_ps(m1,m2); break; \
+    case _CMP_NEQ_UQ : res_ = _mm_cmpneq_ps(m1,m2); break; \
+    case _CMP_NLT_US : res_ = _mm_cmpnlt_ps(m1,m2); break; \
+    case _CMP_NLE_US : res_ = _mm_cmpnle_ps(m1,m2); break; \
+    case _CMP_ORD_Q : res_ = _mm_cmpord_ps(m1,m2); break; \
     } \
     res_; })
 
@@ -1217,37 +1195,20 @@ __emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
     res_.__emu_m128[0] = _mm_cmp_ps(m1.__emu_m128[0],m2.__emu_m128[0],predicate); \
     res_.__emu_m128[1] = _mm_cmp_ps(m1.__emu_m128[1],m2.__emu_m128[1],predicate); \
     res_; })
-#endif
 
-
-#if defined(__i386__) || defined(__x86_64__)
 #define __emu_mm_cmp_pd(m1, m2, predicate) \
 ({ \
     __m128d res_ = (m1), m2_ = (m2); \
-    if ( 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
-    __asm__ ( "cmppd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_) : [m2_] "x" (m2_), [pred_] "i" (predicate) ); \
-    res_; })
-
-#define __emu_mm256_cmp_pd(m1, m2, predicate) \
-({ \
-    __emu__m256d res_ = (m1), m2_ = (m2); \
-    if ( 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
-    __asm__ ( "cmppd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_.__emu_m128[0]) : [m2_] "x" (m2_.__emu_m128[0]), [pred_] "i" (predicate) ); \
-    __asm__ ( "cmppd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_.__emu_m128[1]) : [m2_] "x" (m2_.__emu_m128[1]), [pred_] "i" (predicate) ); \
-    res_; })
-#else
-#define __emu_mm_cmp_pd(m1, m2, predicate) \
-({ \
-    __m128d res_ = (m1), m2_ = (m2); \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
-    case _CMP_EQ : res_ = _mm_cmpeq_pd(m1,m2); break; \
-    case _CMP_LT : res_ = _mm_cmplt_pd(m1,m2); break; \
-    case _CMP_LE : res_ = _mm_cmple_pd(m1,m2); break; \
-    case _CMP_UNORD : res_ = _mm_cmpunord_pd(m1,m2); break; \
-    case _CMP_NEQ : res_ = _mm_cmpneq_pd(m1,m2); break; \
-    case _CMP_NLT : res_ = _mm_cmpnlt_pd(m1,m2); break; \
-    case _CMP_NLE : res_ = _mm_cmpnle_pd(m1,m2); break; \
-    case _CMP_ORD : res_ = _mm_cmpord_pd(m1,m2); break; \
+    case _CMP_EQ_OQ : res_ = _mm_cmpeq_pd(m1,m2); break; \
+    case _CMP_LT_OS : res_ = _mm_cmplt_pd(m1,m2); break; \
+    case _CMP_LE_OS : res_ = _mm_cmple_pd(m1,m2); break; \
+    case _CMP_UNORD_Q : res_ = _mm_cmpunord_pd(m1,m2); break; \
+    case _CMP_NEQ_UQ : res_ = _mm_cmpneq_pd(m1,m2); break; \
+    case _CMP_NLT_US : res_ = _mm_cmpnlt_pd(m1,m2); break; \
+    case _CMP_NLE_US : res_ = _mm_cmpnle_pd(m1,m2); break; \
+    case _CMP_ORD_Q : res_ = _mm_cmpord_pd(m1,m2); break; \
     } \
     res_; })
 
@@ -1257,56 +1218,38 @@ __emu_mm256_test_impl( __emu_mm, nzc, ps, ps, __emu__m256 );
     res_.__emu_m128[0] = _mm_cmp_pd(m1.__emu_m128[0],m2.__emu_m128[0],predicate); \
     res_.__emu_m128[1] = _mm_cmp_pd(m1.__emu_m128[1],m2.__emu_m128[1],predicate); \
     res_; })
-#endif
 
-
-#if defined(__i386__) || defined(__x86_64__)
 #define __emu_mm_cmp_ss(m1, m2, predicate) \
 ({ \
     __m128 res_ = (m1), m2_ = (m2); \
-    if ( 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
-    __asm__ ( "cmpss %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_) : [m2_] "x" (m2_), [pred_] "i" (predicate) ); \
-    res_; })
-
-#define __emu_mm_cmp_sd(m1, m2, predicate) \
-({ \
-    __m128 res_ = (m1), m2_ = (m2); \
-    if ( 7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
-    __asm__ ( "cmpsd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res_) : [m2_] "x" (m2_), [pred_] "i" (predicate) ); \
-    res_; })
-#else
-#define __emu_mm_cmp_ss(m1, m2, predicate) \
-({ \
-    __m128 res_ = (m1), m2_ = (m2); \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
-    case _CMP_EQ : res_ = _mm_cmpeq_ss(m1,m2); break; \
-    case _CMP_LT : res_ = _mm_cmplt_ss(m1,m2); break; \
-    case _CMP_LE : res_ = _mm_cmple_ss(m1,m2); break; \
-    case _CMP_UNORD : res_ = _mm_cmpunord_ss(m1,m2); break; \
-    case _CMP_NEQ : res_ = _mm_cmpneq_ss(m1,m2); break; \
-    case _CMP_NLT : res_ = _mm_cmpnlt_ss(m1,m2); break; \
-    case _CMP_NLE : res_ = _mm_cmpnle_ss(m1,m2); break; \
-    case _CMP_ORD : res_ = _mm_cmpord_ss(m1,m2); break; \
+    case _CMP_EQ_OQ : res_ = _mm_cmpeq_ss(m1,m2); break; \
+    case _CMP_LT_OS : res_ = _mm_cmplt_ss(m1,m2); break; \
+    case _CMP_LE_OS : res_ = _mm_cmple_ss(m1,m2); break; \
+    case _CMP_UNORD_Q : res_ = _mm_cmpunord_ss(m1,m2); break; \
+    case _CMP_NEQ_UQ : res_ = _mm_cmpneq_ss(m1,m2); break; \
+    case _CMP_NLT_US : res_ = _mm_cmpnlt_ss(m1,m2); break; \
+    case _CMP_NLE_US : res_ = _mm_cmpnle_ss(m1,m2); break; \
+    case _CMP_ORD_Q : res_ = _mm_cmpord_ss(m1,m2); break; \
     } \
     res_; })
 
 #define __emu_mm_cmp_sd(m1, m2, predicate) \
 ({ \
     __m128 res_ = (m1), m2_ = (m2); \
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) { \
-    case _CMP_EQ : res_ = _mm_cmpeq_sd(m1,m2); break; \
-    case _CMP_LT : res_ = _mm_cmplt_sd(m1,m2); break; \
-    case _CMP_LE : res_ = _mm_cmple_sd(m1,m2); break; \
-    case _CMP_UNORD : res_ = _mm_cmpunord_sd(m1,m2); break; \
-    case _CMP_NEQ : res_ = _mm_cmpneq_sd(m1,m2); break; \
-    case _CMP_NLT : res_ = _mm_cmpnlt_sd(m1,m2); break; \
-    case _CMP_NLE : res_ = _mm_cmpnle_sd(m1,m2); break; \
-    case _CMP_ORD : res_ = _mm_cmpord_sd(m1,m2); break; \
+    case _CMP_EQ_OQ : res_ = _mm_cmpeq_sd(m1,m2); break; \
+    case _CMP_LT_OS : res_ = _mm_cmplt_sd(m1,m2); break; \
+    case _CMP_LE_OS : res_ = _mm_cmple_sd(m1,m2); break; \
+    case _CMP_UNORD_Q : res_ = _mm_cmpunord_sd(m1,m2); break; \
+    case _CMP_NEQ_UQ : res_ = _mm_cmpneq_sd(m1,m2); break; \
+    case _CMP_NLT_US : res_ = _mm_cmpnlt_sd(m1,m2); break; \
+    case _CMP_NLE_US : res_ = _mm_cmpnle_sd(m1,m2); break; \
+    case _CMP_ORD_Q : res_ = _mm_cmpord_sd(m1,m2); break; \
     } \
     res_; })
-#endif
-
-
 
 #else /* __GNUC__==4 && __GNUC_MINOR__ <4 */
 
@@ -1315,30 +1258,17 @@ static __emu_inline __m128 __emu_mm_cmp_ps(__m128 m1, __m128 m2, const int predi
 {
     __m128 res;
 
-#if !defined(__wasm__)
-    if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
-        res = m1;
-#if defined(__clang__)
-        __asm__ ( "cmpps %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "xm" (m2), [pred_] "i" (predicate) );
-#else
-        __asm__ ( "cmpps %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "x" (m2), [pred_] "i" (predicate) );
-#endif
-    } else {
-        res = _mm_setzero_ps();
-        __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
-    }
-#else
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
-    case _CMP_EQ : res = _mm_cmpeq_ps(m1,m2); break;
-    case _CMP_LT : res = _mm_cmplt_ps(m1,m2); break;
-    case _CMP_LE : res = _mm_cmple_ps(m1,m2); break;
-    case _CMP_UNORD : res = _mm_cmpunord_ps(m1,m2); break;
-    case _CMP_NEQ : res = _mm_cmpneq_ps(m1,m2); break;
-    case _CMP_NLT : res = _mm_cmpnlt_ps(m1,m2); break;
-    case _CMP_NLE : res = _mm_cmpnle_ps(m1,m2); break;
-    case _CMP_ORD : res = _mm_cmpord_ps(m1,m2); break;
+    case _CMP_EQ_OQ : res = _mm_cmpeq_ps(m1,m2); break;
+    case _CMP_LT_OS : res = _mm_cmplt_ps(m1,m2); break;
+    case _CMP_LE_OS : res = _mm_cmple_ps(m1,m2); break;
+    case _CMP_UNORD_Q : res = _mm_cmpunord_ps(m1,m2); break;
+    case _CMP_NEQ_UQ : res = _mm_cmpneq_ps(m1,m2); break;
+    case _CMP_NLT_US : res = _mm_cmpnlt_ps(m1,m2); break;
+    case _CMP_NLE_US : res = _mm_cmpnle_ps(m1,m2); break;
+    case _CMP_ORD_Q : res = _mm_cmpord_ps(m1,m2); break;
     }
-#endif
 
     return ( res );
 }
@@ -1348,29 +1278,17 @@ static __emu_inline __m128d __emu_mm_cmp_pd(__m128d m1, __m128d m2, const int pr
 {
     __m128d res=res;
 
-#if !defined(__wasm__)
-    if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
-        res = m1;
-#if defined(__clang__)
-        __asm__ ( "cmppd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "xm" (m2), [pred_] "i" (predicate) );
-#else
-        __asm__ ( "cmppd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "x" (m2), [pred_] "i" (predicate) );
-#endif
-    } else {
-        __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
-    }
-#else
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
-    case _CMP_EQ : res = _mm_cmpeq_pd(m1,m2); break;
-    case _CMP_LT : res = _mm_cmplt_pd(m1,m2); break;
-    case _CMP_LE : res = _mm_cmple_pd(m1,m2); break;
-    case _CMP_UNORD : res = _mm_cmpunord_pd(m1,m2); break;
-    case _CMP_NEQ : res = _mm_cmpneq_pd(m1,m2); break;
-    case _CMP_NLT : res = _mm_cmpnlt_pd(m1,m2); break;
-    case _CMP_NLE : res = _mm_cmpnle_pd(m1,m2); break;
-    case _CMP_ORD : res = _mm_cmpord_pd(m1,m2); break;
+    case _CMP_EQ_OQ : res = _mm_cmpeq_pd(m1,m2); break;
+    case _CMP_LT_OS : res = _mm_cmplt_pd(m1,m2); break;
+    case _CMP_LE_OS : res = _mm_cmple_pd(m1,m2); break;
+    case _CMP_UNORD_Q : res = _mm_cmpunord_pd(m1,m2); break;
+    case _CMP_NEQ_UQ : res = _mm_cmpneq_pd(m1,m2); break;
+    case _CMP_NLT_US : res = _mm_cmpnlt_pd(m1,m2); break;
+    case _CMP_NLE_US : res = _mm_cmpnle_pd(m1,m2); break;
+    case _CMP_ORD_Q : res = _mm_cmpord_pd(m1,m2); break;
     }
-#endif
 
     return ( res );
 }
@@ -1381,29 +1299,17 @@ static __emu_inline __m128d __emu_mm_cmp_sd(__m128d m1, __m128d m2, const int pr
 {
     __m128d res=res;
 
-#if !defined(__wasm__)
-    if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
-        res = m1;
-#if defined(__clang__)
-        __asm__ ( "cmpsd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "xm" (m2), [pred_] "i" (predicate) );
-#else
-        __asm__ ( "cmpsd %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "x" (m2), [pred_] "i" (predicate) );
-#endif
-    } else {
-        __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
-    }
-#else
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
-    case _CMP_EQ : res = _mm_cmpeq_sd(m1,m2); break;
-    case _CMP_LT : res = _mm_cmplt_sd(m1,m2); break;
-    case _CMP_LE : res = _mm_cmple_sd(m1,m2); break;
-    case _CMP_UNORD : res = _mm_cmpunord_sd(m1,m2); break;
-    case _CMP_NEQ : res = _mm_cmpneq_sd(m1,m2); break;
-    case _CMP_NLT : res = _mm_cmpnlt_sd(m1,m2); break;
-    case _CMP_NLE : res = _mm_cmpnle_sd(m1,m2); break;
-    case _CMP_ORD : res = _mm_cmpord_sd(m1,m2); break;
+    case _CMP_EQ_OQ : res = _mm_cmpeq_sd(m1,m2); break;
+    case _CMP_LT_OS : res = _mm_cmplt_sd(m1,m2); break;
+    case _CMP_LE_OS : res = _mm_cmple_sd(m1,m2); break;
+    case _CMP_UNORD_Q : res = _mm_cmpunord_sd(m1,m2); break;
+    case _CMP_NEQ_UQ : res = _mm_cmpneq_sd(m1,m2); break;
+    case _CMP_NLT_US : res = _mm_cmpnlt_sd(m1,m2); break;
+    case _CMP_NLE_US : res = _mm_cmpnle_sd(m1,m2); break;
+    case _CMP_ORD_Q : res = _mm_cmpord_sd(m1,m2); break;
     }
-#endif
 
     return ( res );
 }
@@ -1412,29 +1318,17 @@ static __emu_inline __m128 __emu_mm_cmp_ss(__m128 m1, __m128 m2, const int predi
 {
     __m128 res=res;
 
-#if !defined(__wasm__)
-    if (__builtin_constant_p(predicate) && predicate >= 0 && predicate <= 7 ) {
-        res = m1;
-#if defined(__clang__)
-        __asm__ ( "cmpss %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "xm" (m2), [pred_] "i" (predicate) );
-#else
-        __asm__ ( "cmpss %[pred_], %[m2_], %[res_]" : [res_] "+x" (res) : [m2_] "x" (m2), [pred_] "i" (predicate) );
-#endif
-    } else {
-        __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */
-    }
-#else
+    if (7 < (unsigned)predicate ) __asm__ __volatile__ ( "ud2" : : : "memory" ); /* not supported yet */ \
     switch(predicate) {
-    case _CMP_EQ : res = _mm_cmpeq_ss(m1,m2); break;
-    case _CMP_LT : res = _mm_cmplt_ss(m1,m2); break;
-    case _CMP_LE : res = _mm_cmple_ss(m1,m2); break;
-    case _CMP_UNORD : res = _mm_cmpunord_ss(m1,m2); break;
-    case _CMP_NEQ : res = _mm_cmpneq_ss(m1,m2); break;
-    case _CMP_NLT : res = _mm_cmpnlt_ss(m1,m2); break;
-    case _CMP_NLE : res = _mm_cmpnle_ss(m1,m2); break;
-    case _CMP_ORD : res = _mm_cmpord_ss(m1,m2); break;
+    case _CMP_EQ_OQ : res = _mm_cmpeq_ss(m1,m2); break;
+    case _CMP_LT_OS : res = _mm_cmplt_ss(m1,m2); break;
+    case _CMP_LE_OS : res = _mm_cmple_ss(m1,m2); break;
+    case _CMP_UNORD_Q : res = _mm_cmpunord_ss(m1,m2); break;
+    case _CMP_NEQ_UQ : res = _mm_cmpneq_ss(m1,m2); break;
+    case _CMP_NLT_US : res = _mm_cmpnlt_ss(m1,m2); break;
+    case _CMP_NLE_US : res = _mm_cmpnle_ss(m1,m2); break;
+    case _CMP_ORD_Q : res = _mm_cmpord_ss(m1,m2); break;
     }
-#endif
 
     return ( res );
 }

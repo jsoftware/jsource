@@ -472,7 +472,7 @@ dobblock:
    // Check for assert.  Since this is only for T-blocks we tolerate the test (rather than duplicating code)
    if(unlikely(TEQ5(tcesx,CASSERT))){
     if(JT(jt,assert)){
-     parseline(t,{if(unlikely((tcesx&((UI8)TCESXCECANT<<32))==0))z=gc(z,old);else if((UI)jt->tnextpushp-(UI)old>(TPOPSLACKT)*SZI)tpop(old);},);  // 0 to force flushes during testcases
+     parseline(t,{if(unlikely((tcesx&((UI8)TCESXCECANT<<32))==0))z=gc(z,old);else if((UI)jt->tnextpushp-(UI)old>(0)*SZI)tpop(old);},);  // 0 to force flushes during testcases
      if(t&&!(NOUN&AT(t)&&all1(eq(num(1),t))))t=pee(cwsent,CWTCESX2(cwsent,ic),EVASSERT,NPGpysfmtdl<<(BW-2)); // if assert., signal post-execution error if result not all 1s.
      if(likely(t!=0)){  // assert without error
       t=mtv;  // An assert is an entire T-block and must clear t afterward lest t be freed before it is checked by an empty while.  So we use a safe permanent value, mtv.  

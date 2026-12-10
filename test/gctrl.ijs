@@ -772,6 +772,9 @@ NB. 9.7 _1 = 4!:0 <'tvbl'
 
 'control error' -: ". etx '{{ while. for_i. end. select. }}'
 
+43 44 45 -: {{ a =. 1 2 3 + y if. a =. 0 do. end. }} 42   NB. Checks that a is gc()'d before the second assignment
+
+
 
 4!:55 ;:'f0 f1 f2 f3 g0 g1 g2 g3 g4 g5 l test'
 epilog''

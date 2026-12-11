@@ -58,7 +58,7 @@ static DF2(jtcut02){DF12IP;A fs,q,qq,*qv,z,zz=0;I*as,c,e,i,ii,j,k,m,n,*u,*ws;PRO
 #define ZZDECL
 #define ZZPOPNEVER 1  // since an incorpable arg is used to create a result, we must ensure the result is not freed in the result loop
 #include "result.h"
- // If there is only one column, we will be using  a virtual block to access the subarray, so allocate it here
+ // If there is only one column, we will be using a virtual block to access the subarray, so allocate it here
  //  (if the subarray is reversed, we won't need the block, but that's rare)
  I wcellsize;  // size of a cell in atoms of w.
  I origoffset;  // offset from virtual block to start of w
@@ -99,7 +99,7 @@ static DF2(jtcut02){DF12IP;A fs,q,qq,*qv,z,zz=0;I*as,c,e,i,ii,j,k,m,n,*u,*ws;PRO
    AN(virtw)=e*wcellsize;  // install # atoms
    z = virtw;  // use the virtual block for the computation
   }else{I axislen;
-   // general selection: multiple axes, or reversal.  We do not look for the case of one reversed axis (could avoid boxing input to {) on grounds of rarity   scaf! this is awful for high rank
+   // general selection: multiple axes, or reversal.  We do not look for the case of one reversed axis (could avoid boxing input to {) on grounds of rarity
    do{
     if(q){  // if we have already allocated the input area to {, fill it in
      // For each axis, create a boxed vector of indexes to fetch, in the correct order
@@ -110,7 +110,7 @@ static DF2(jtcut02){DF12IP;A fs,q,qq,*qv,z,zz=0;I*as,c,e,i,ii,j,k,m,n,*u,*ws;PRO
      }
      break;  // this is the loop exit
     }else{  // we have not allocated the input to {; do so now
-     GATV0(q,BOX,c,1); INCORP(q); qv=AAV1(q);   // allocate a vector of boxes, which will contain the selectors
+     GATV0(q,BOX,c,1); INCORP(q); qv=AAV1(q);   // allocate a vector of boxes, which will contain the selectors   modify afrom/ifrom to accept complex arg for start/len, & use that
      GAT0(qq,BOX,1,0); AAV0(qq)[0]=q;  // enclose that vector of boxes in a box to pass into {
     }
    }while(1);

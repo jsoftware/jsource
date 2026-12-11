@@ -138,7 +138,7 @@ DF2(jtrightcut0){DF12IP;
  if(unlikely(a1<0))R jtcut02(jt,a,w,self);  // if reversal called for, revert, can't give virtual result
  a1=a1>wi?wi:a1;  // replace infinite length by max feasible
  a0+=REPSGN(a0)&(wi-(a1-1)); if(unlikely(a0<0)){ASSERT((a1+=a0)>=0,EVINDEX) a0=0;}  // resolve negative length, clamp begin to 0
- a1+=a0; a1=a1>wi?wi:a1; a1-=a0;  // clamp end to max
+ a1+=a0; a1=(UI)a1>(UI)wi?wi:a1; a1-=a0;  // clamp end to max
  ASSERT((a0|a1)>=0,EVINDEX)  // start and end+1 must be OK
  I in; PROD(in,wr-1,&AS(w)[1])   // #atoms in an item of w
  RZ(a=jtvirtual(jtfg,w,a0*in,wr))  // allocate a (possibly) self-virtual.  inplace for a immaterial

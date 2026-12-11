@@ -167,7 +167,12 @@ a  -: (i.2 0  )[;.0 a
 (i. 0 0) -: 2 ];.0 i. 0 0
 (i. 0 0) -: 2 2 ];.0 i. 0 0
 
-
+ 'index error' -: (_,:1) ];.0 etx i. 6
+ 'index error' -: (_,:1) ];.0 etx 'abcdef'
+ 'index error' -: (_,:1) <;.0 etx i. 6
+ 'index error' -: (_,:1) <;.0 etx 'abcdef'
+ 'index error' -: (_,:1) ]"];.0 etx i. 6
+ 'index error' -: (_,:1) ]"];.0 etx 'abcdef'
 
 NB. f;.n y ------------------------------------------------------------
 

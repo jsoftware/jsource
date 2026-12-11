@@ -424,7 +424,13 @@ static A jtadrealarg(J,A);
 static A jtadrecord(J,I,A,A,A,A);
 static DFI1(jtdcap1);
 static DF1(jtadscatv);
+static DF1(jtadpsiv);
+static DF1(jtadlgamv);
+#define ISPSI(f) (FAV(f)->id==CDCAPDOT&&FAV(f)->valencefns[0]==jtadpsiv) // verb psi
+#define PSIN(f) IAV(FAV(f)->fgh[1])[0] // n of verb psi
+#define ISLGAM(f) (FAV(f)->id==CDCAPDOT&&FAV(f)->valencefns[0]==jtadlgamv) // verb computing ^. | ! <: y
 #define ISDCAP(f) (FAV(f)->id==CDCAPDOT&&FAV(f)->valencefns[0]==jtdcap1) // verb u D.n (id is shared with internal verbs)
+#define ISHGNOUNS(f) (AT(FAV(f)->fgh[0])&NOUN&&AT(FAV(f)->fgh[1])&NOUN) // m H. n
 #define DCAPU(f) (FAV(f)->fgh[2]?FAV(f)->fgh[2]:FAV(f)->fgh[0]) // verb it differentiates: u or u D.(n-1)
 #define NESTED (ADT&&ADT->prev)
 // does any level of D. outside the current one have a derivative for x?
@@ -548,7 +554,7 @@ static A jtadsum(J jt,A T1,A T2,A P){A z; RZ(T1); RZ(T2); RZ(P);
 static B adscalarid1(C id){
  switch(id){
  case CPLUS: case CMINUS: case CSTAR: case CDIV: case CEXP: case CLOG: case CSQRT: case CSTARCO: case CPLUSCO:
- case CHALVE: case CSTILE: case CFLOOR: case CCEIL: case CNOT: case CLE: case CGE: case CCIRCLE: R 1; // + - * % ^ ^. %: *: +: -: | <. >. -. <: >: o.
+ case CHALVE: case CSTILE: case CFLOOR: case CCEIL: case CNOT: case CLE: case CGE: case CCIRCLE: case CBANG: R 1; // + - * % ^ ^. %: *: +: -: | <. >. -. <: >: o. !
  default: R 0;
  }
 }
@@ -648,11 +654,14 @@ static B jtadatomic1b(J jt,A f){V*v; A fs,gs,hs;
  case CHOOK: R adatomic2(fs)&&(adatomic1(gs)||adconstatom(gs)); // y g h y: y gives the shape
  case CQQ: R AT(fs)&VERB&&adatomic1(fs);
  case CTILDE: R AT(fs)&VERB&&adatomic2(fs);
- case CDCAPDOT: R ISDCAP(f)&&v->mr==0&&adatomic1(DCAPU(f)); // the derivative of an elementwise verb is elementwise
+ case CDCAPDOT:
+  if(ISPSI(f)||ISLGAM(f))R 1; // internal verbs
+  R ISDCAP(f)&&v->mr==0&&adatomic1(DCAPU(f)); // the derivative of an elementwise verb is elementwise
  case CATDOT: // m@.v with elementwise verbs, v elementwise or constant atom
   if(!ADISAGENDA(v)||!(adatomic1(gs)||adconstatom(gs)))R 0;
   DO(AN(fs), if(!adatomic1(AAV(fs)[i]))R 0;)
   R 1;
+ case CHGEOM: R ISHGNOUNS(f); // m H. n
  default: R 0;
  }
 }
@@ -661,7 +670,7 @@ static B jtadatomic2b(J jt,A f){V*v; A fs,gs,hs;
  if(v->flag&VISATOMIC2)R 1;
  if(ISPRIM(f))switch(v->id){
   case CPLUS: case CMINUS: case CSTAR: case CDIV: case CEXP: case CLOG: case CROOT: case CMIN: case CMAX: case CSTILE: case CCIRCLE:
-  case CEQ: case CNE: case CLT: case CLE: case CGE: case CGT: case CPLUSDOT: case CSTARDOT: R 1; // + - * % ^ ^. %: <. >. | o. = ~: < <: >: > +. *.
+  case CEQ: case CNE: case CLT: case CLE: case CGE: case CGT: case CPLUSDOT: case CSTARDOT: case CBANG: R 1; // + - * % ^ ^. %: <. >. | o. = ~: < <: >: > +. *. !
   default: R 0;
  }
  switch(v->id){
@@ -675,6 +684,7 @@ static B jtadatomic2b(J jt,A f){V*v; A fs,gs,hs;
  case CQQ: R AT(fs)&VERB&&adatomic2(fs)&&v->localuse.lu1.srank[1]==0&&v->localuse.lu1.srank[2]==0; // u"r changes agreement unless r is 0
  case CTILDE: R AT(fs)&VERB&&adatomic2(fs);
  case CDCAPDOT: R ISDCAP(f)&&lr(f)==0&&rr(f)==0&&adatomic2(DCAPU(f));
+ case CHGEOM: R ISHGNOUNS(f);
  default: R 0;
  }
 }
@@ -1492,6 +1502,117 @@ static I jtadboxmapbk(J jt,A lv,A M,A z,A Ct){I n=AN(lv),nz=AN(M),m=ADT->k,*mv=I
  R 1;
 }
 
+// ************************************ ! ************************************
+// psi(n,x), polygamma: the n-th derivative of the digamma function (the derivative of ^.@!@<:) at real x.
+#define ADMAXPSI 100
+static D adpsi(I n,D x){
+ static const D b2k[]={1.0/6,-1.0/30,1.0/42,-1.0/30,5.0/66,-691.0/2730,7.0/6}; // Bernoulli numbers B2..B14
+ if(x!=x)R x; // NaN
+ if(x<=0&&x==floor(x))R n&1?inf:infm; // poles
+ if(x<0){D p[ADMAXPSI+2],c,v=0; I d=1; // reflection: psi(n,x) = (-1)^n * psi(n,1-x) - pi^(n+1) * P_n(cot(pi*x))
+  D r=x-floor(x+0.5),h=0.5-(r<0?-r:r); c=sin(PI*h)/sin(PI*r);
+  p[0]=0; p[1]=1;
+  DO(n, D q[ADMAXPSI+2]; DO(d, q[i]=(i+1)*p[i+1];) // q: P_n'
+   DO(d+2, p[i]=-((i<d?q[i]:0)+(i>=2&&i-2<d?q[i-2]:0));) ++d;)
+  DQ(d+1, v=v*c+p[i];) // Horner
+  R (n&1?-1:1)*adpsi(n,1-x)-pow(PI,(D)(n+1))*v;
+ }
+ // shift
+ D fac=1,s=0,sg=n&1?-1:1; DO(n, fac*=i+1;) // fac=n!  sg=(-1)^n
+ for(D lim=15+n;x<lim;x+=1)s-=sg*fac/pow(x,(D)(n+1)); // psi(n,x) = psi(n,x+1) - (-1)^n * n! / x^(n+1) until x >= 15+n
+ // asymptotic series, n=0
+ if(!n){D x2=x*x,p=x2,t=log(x)-0.5/x; // psi(0,x) ~ ln x - 1/(2*x) - sum of B_2k/(2k*x^(2k))
+  DO(7, t-=b2k[i]/((2*i+2)*p); p*=x2;)
+  R s+t;
+ }
+ // asymptotic series, n>=1
+ D t=1/x,g=1,u=1+n/(2*x); DO(n-1, t*=(i+1)/x;) // t = (n-1)!/x^n from factors below 1, so it can't overflow
+ DO(7, I k=i+1; g*=(D)(2*k+n-2)*(2*k+n-1)/((2*k-1)*(2*k)*x*x); // g = (2k+n-1)!/((n-1)!*(2k)!*x^(2k))
+  u+=b2k[i]*g;)
+ R s-sg*t*u; // s + (-1)^(n+1) * t * (1 + n/(2*x) + sum of B_2k*g)
+}
+// Verb psi atom by atom.
+static DF1(jtadpsiv){DF12IP; A z; I n=PSIN(self);
+ ASSERT(n<=ADMAXPSI,EVLIMIT);
+ if(!(AT(w)&FL)){ASSERT(AT(w)&(B01|INT),EVDOMAIN); RZ(w=jtcvt(jt,FL,w));}
+ GATV(z,FL,AN(w),AR(w),AS(w)); D*wv=DAV(w),*zv=DAV(z);
+ DO(AN(w), zv[i]=adpsi(n,wv[i]);)
+ R z;
+}
+static A jtadpsi(J jt,I n){R fdef(0,CDCAPDOT,VERB,jtadpsiv,jtvalenceerr,0,sc(n),0,VFLAGNONE,RMAX,RMAX,RMAX);}
+#define PSI(n,y) AO1(jtadpsi(jt,(n)),(y)) // psi(n,y), recorded when an outer D. is watching
+
+// Verb ^.@:!@:<: atom by atom
+static DF1(jtadlgamv){DF12IP; A z;
+ if(!(AT(w)&FL)){ASSERT(AT(w)&(B01|INT),EVDOMAIN); RZ(w=jtcvt(jt,FL,w));}
+ GATV(z,FL,AN(w),AR(w),AS(w)); D*wv=DAV(w),*zv=DAV(z);
+ DO(AN(w), zv[i]=lgamma(wv[i]);)
+ R z;
+}
+static A jtadlgam(J jt){R fdef(0,CDCAPDOT,VERB,jtadlgamv,jtvalenceerr,0,0,0,VFLAGNONE,RMAX,RMAX,RMAX);}
+#define LGAM(y) AO1(jtadlgam(jt),(y))
+
+// sign of Gamma(v)
+static D adgsign(D v){R v>0?1:fmod(-floor(v),2)?-1:1;}
+
+// Factors of z = x!y away from the poles of Gamma(w), w = y-x+1 > 0.5: x!y is Gamma(y+1) / (Gamma(x+1) * Gamma(w))
+// dz/dy = z * (psi(0,y+1) - psi(0,w)) and dz/dx = z * (psi(0,w) - psi(0,x+1)).
+static I jtadbangg(J jt,A x,A y,A z,A*fx,A*fy){A a,b,c;
+ RZ(c=PSI(0,plus(minus(y,x),num(1))));
+ if(fy){RZ(a=PSI(0,plus(y,num(1)))); RZ(*fy=tymes(z,minus(a,c)));}
+ if(fx){RZ(b=PSI(0,plus(x,num(1)))); RZ(*fx=tymes(z,minus(c,b)));}
+ R 1;
+}
+// The same where w <= 0.5. There the form above is 0 * inf at the poles of Gamma(w).
+static I jtadbangr(J jt,A x,A y,A*fx,A*fy){A K,Q,r,E,sn,cs,a,b,c,d; I n=AN(x); D*xv=DAV(x),*yv=DAV(y),*kv,*qv;
+ GATV(K,FL,n,AR(x),AS(x)); GATV(Q,FL,n,AR(x),AS(x)); kv=DAV(K); qv=DAV(Q); // K the nearest integers to atoms of w=y-x+1, Q the signs s*(-1)^k
+ DO(n, D xi=xv[i],yi=yv[i],k=floor(yi-xi+1.5); kv[i]=k; qv[i]=adgsign(yi+1)*adgsign(xi+1)*(fmod(k,2)?-1:1);)
+ RZ(r=tymes(scf(PI),minus(plus(minus(y,x),num(1)),K))); // pi*(w-k)
+ RZ(sn=AO2(ds(CCIRCLE),num(1),r)); RZ(cs=AO2(ds(CCIRCLE),num(2),r)); // sin r and cos r
+ RZ(a=LGAM(plus(y,num(1)))); RZ(b=LGAM(minus(x,y))); RZ(c=LGAM(plus(x,num(1)))); // lnG(y+1), lnG(x-y), lnG(x+1)
+ RZ(E=tymes(Q,expn1(minus(plus(a,b),c)))); // s * (-1)^k * E
+ RZ(b=PSI(0,minus(x,y))); RZ(d=divide(sn,scf(PI))); // b now psi(0,x-y), d = (sin r) / pi
+ if(fy){RZ(a=PSI(0,plus(y,num(1)))); RZ(*fy=tymes(E,plus(tymes(d,minus(a,b)),cs)));} // dz/dy, a now psi(0,y+1)
+ if(fx){RZ(c=PSI(0,plus(x,num(1)))); RZ(*fx=tymes(E,minus(tymes(d,minus(b,c)),cs)));} // dz/dx, c now psi(0,x+1)
+ R 1;
+}
+// factors of z = x!y: *fx = dz/dx and *fy = dz/dy, each atom by the form for its w = y-x+1.
+// fx or fy 0: that factor is not wanted
+static I jtadbangf(J jt,A x,A y,A z,A*fx,A*fy){A Z0,xt,yt; I n=AN(z),nr=0;
+ RZ(Z0=jtreshape(jt,shape(z),scf(0.0),0));
+ RZ(xt=plus(x,Z0)); RZ(yt=plus(y,Z0)); // x and y at each atom of z
+ ASSERT(!n||AT(xt)&AT(yt)&FL,EVDOMAIN);
+ D*xv=DAV(xt),*yv=DAV(yt); // their values, for the cases
+ DO(n, D xi=xv[i],yi=yv[i];
+  ADASSERT(!(xi<0&&xi==floor(xi))&&!(yi<0&&yi==floor(yi))); // x or y a negative integer: no rule
+  nr+=yi-xi+1<=0.5; // w <= 0.5: the reflection form
+ )
+ if(!nr)R jtadbangg(jt,xt,yt,z,fx,fy);
+ if(nr==n)R jtadbangr(jt,xt,yt,fx,fy);
+ {A ga,ra,V,gx,gy,rx,ry; I*gv,*rv,*vv,ng=0,nq=0;
+  GATV0(ga,INT,n-nr,1); gv=IAV(ga); GATV0(ra,INT,nr,1); rv=IAV(ra); GATV0(V,INT,n,1); vv=IAV(V);
+  DO(n,
+   if(yv[i]-xv[i]+1<=0.5){vv[i]=n-nr+nq; rv[nq++]=i;
+   }else{vv[i]=ng; gv[ng++]=i;}
+  )
+  RZ(jtadbangg(jt,from(ga,ravel(xt)),from(ga,ravel(yt)),from(ga,ravel(z)),fx?&gx:0,fy?&gy:0));
+  RZ(jtadbangr(jt,from(ra,ravel(xt)),from(ra,ravel(yt)),fx?&rx:0,fy?&ry:0));
+  if(fx)RZ(*fx=reshape(shape(z),from(V,AO2(ds(CCOMMA),gx,rx))));
+  if(fy)RZ(*fy=reshape(shape(z),from(V,AO2(ds(CCOMMA),gy,ry))));
+ }
+ R 1;
+}
+
+// ************************************ H. ************************************
+static I jtadhgd(J jt,A f,A*g,A*c){A*hv=AAV(FAV(f)->fgh[2]),m=C(hv[0]),n=C(hv[1]),pm;
+ RZ(pm=aslash(CSTAR,m)); RZ(*c=jtatomic2(jt,pm,aslash(CSTAR,n),ds(CDIV))); // (*/m) % */n
+ if(equ(pm,num(0))){RZ(*g=hgeom(num(0),mtv)); R 1;}
+ RZ(*g=hgeom(jtatomic2(jt,m,num(1),ds(CPLUS)),jtatomic2(jt,n,num(1),ds(CPLUS)))); // (m+1) H. (n+1)
+ R 1;
+}
+// number of terms of derivative of x m H. n y: 0 >. x-1
+static A jtadhgx(J jt,A x){R jtatomic2(jt,num(0),jtatomic2(jt,x,num(1),ds(CMINUS)),ds(CMAX));}
+
 // ***************************************** monad rules *****************************************
 static I jtadfwd1x(J,A,A,A,I,A*,A*);
 static I jtadfwdnorule(J jt,A f,A x,A Tx,A y,A Ty,A*pz,A*tz){A z;
@@ -1681,6 +1802,7 @@ boxwalk:
  case CSQRT:   RZ(z=zg?zg:sqroot(P)); RZ(F=divide(scf(0.5),z)); break; // %:y
  case CSTARCO: RZ(z=zg?zg:tymes(P,P)); RZ(F=tymes(num(2),P)); break;   // *:y
  case CSTILE:  RZ(z=zg?zg:mag(P)); RZ(F=signum(P)); break;             // |y
+ case CBANG:   RZ(z=zg?zg:(AO1(f,P))); RZ(F=tymes(z,PSI(0,plus(P,num(1))))); break; // !y
  case CNOT:    RZ(z=zg?zg:(AO1(f,P))); *pz=z; RZ(*tz=adneg(T)); R 1;   // -.y = 1-y
  case CLE: case CGE: RZ(z=zg?zg:(AO1(f,P))); *pz=z; *tz=T; R 1;        // <:y >:y
  // piecewise-constant or integer-valued: zero tangent
@@ -1740,7 +1862,13 @@ boxwalk:
   ADASSERT(AT(fs)&VERB); // a name reference left unresolved above (should not happen)
   R jtadfwd2(jt,fs,P,T,P,T,k,pz,tz); // u~ y = y u y
  case CCOLONE: ADASSERT(!ADPSEUDO(f)); R jtadcallx(jt,f,0,ADZ,P,T,0,pz,tz); // explicit definition: run it, tracing
- case CDCAPDOT: ADASSERT(ISDCAP(f)); R jtadcallx(jt,f,0,ADZ,P,T,0,pz,tz); // u D. n y: the inner D. runs and this level differentiates its arithmetic
+ case CDCAPDOT:
+  if(ISPSI(f)){RZ(z=zg?zg:(AO1(f,P))); RZ(F=PSI(PSIN(f)+1,P)); break;}
+  if(ISLGAM(f)){RZ(z=zg?zg:(AO1(f,P))); RZ(F=PSI(0,P)); break;}
+  ADASSERT(ISDCAP(f)); R jtadcallx(jt,f,0,ADZ,P,T,0,pz,tz); // u D. n y: the inner D. runs and this level differentiates its arithmetic
+ case CHGEOM: {A g,c; // m H. n y
+  ADASSERT(ISHGNOUNS(f)&&!tr); // verbs or nouns depending on y: no rule
+  RZ(z=zg?zg:(AO1(f,P))); RZ(jtadhgd(jt,f,&g,&c)); RZ(F=tymes(c,AO1(g,P))); break;}
  case CADVERSE: // u :: v - differentiate u; if u fails as J's u does, v
   {I ok; WITHDEBUGOFF(ok=jtadfwd1(jt,fs,P,T,k,pz,tz);) if(ok)R 1;} // as J's :: runs u
   if(!jtadadvfails(jt))R 0;
@@ -2060,6 +2188,17 @@ boxwalk2:
    if(code==11||code==12){*tz=ADZ; R 1;} // constant for real y
    RZ(F=jtadcirclefactor(jt,code,y,z));
    RZ(*tz=adexpand(adscale(F,Ty),z)); R 1;}
+ case CBANG: {A fx,fy; // x ! y
+  RZ(z=zg?zg:(AO2(f,x,y))); *pz=z;
+  RZ(jtadbangf(jt,x,y,z,ISZ(Tx)?0:&fx,ISZ(Ty)?0:&fy)); // only the factors of traced arguments
+  a=ADZ; if(!ISZ(Tx))RZ(a=adscale(fx,Tx));
+  b=ADZ; if(!ISZ(Ty))RZ(b=adscale(fy,Ty));
+  RZ(*tz=adsum(a,b,z)); R 1;}
+ case CHGEOM: {A g,c; // x m H. n y
+  ADASSERT(ISHGNOUNS(f)&&!tr);
+  RZ(z=zg?zg:(AO2(f,x,y))); *pz=z;
+  if(ISZ(Ty)){*tz=ADZ; R 1;}
+  RZ(jtadhgd(jt,f,&g,&c)); RZ(F=tymes(c,AO2(g,jtadhgx(jt,x),y))); RZ(*tz=adexpand(adscale(F,Ty),z)); R 1;}
  // piecewise-constant or integer-valued
  case CEQ: case CNE: case CLT: case CLE: case CGE: case CGT: case CEPS: case CEBAR:
  case CIOTA: case CICO: case CICAP: case CMATCH: case CFCONS: // = ~: < <: >: > e. E. i. i: I. -: 0: 1: _: etc.
@@ -2442,7 +2581,7 @@ boxwalkr1:
  case CBOX: R AO1(f,P); // < y nothing to record
  // primitives with a backward rule
  case CDIV: case CEXP: case CLOG: case CSQRT: case CSTARCO: case CSTILE: case CNOT: case CLE: case CGE:
- case CMINUS: case CPLUSCO: case CHALVE: case CPLUS: case CCIRCLE:
+ case CMINUS: case CPLUSCO: case CHALVE: case CPLUS: case CCIRCLE: case CBANG:
  case CCOMMA: case CCOMDOT: case CLAMIN: case CREV: case CCANT: case CHEAD: case CTAIL: case CBEHEAD: case CCTAIL: case CRAZE: case CGT:
  case CNUB: case CBASE: case CPDERIV:
   RZ((z=AO1(f,P))); R PRIM1(z);
@@ -2452,8 +2591,9 @@ boxwalkr1:
   RZ((z=AO1(f,P))); R PRIM1(z);
  case CLEFT: case CRIGHT: R P;
  case CDCAPDOT:
-  if(v->valencefns[0]==jtadscatv){RZ(z=AO1(f,P)); R PRIM1(z);}
+  if(v->valencefns[0]==jtadscatv||ISPSI(f)||ISLGAM(f)){RZ(z=AO1(f,P)); R PRIM1(z);}
   ADASSERT(ISDCAP(f)); R df1(z,P,f); // u D.1 inside u: the inner D. runs and its arithmetic is recorded here
+ case CHGEOM: ADASSERT(ISHGNOUNS(f)&&!tr); RZ((z=AO1(f,P))); R PRIM1(z); // m H. n
  case CDOT: // -/ . * y (determinant)
   if(adinnerid(f)==CMINUS&&AR(P)>2)R jtadrcells1(jt,f,2,P); // rank 2: a matrix at a time
   if(adinnerid(f)==CMINUS&&AR(P)<2)R AR(P)?REC1(slash(ds(CMINUS)),P):P;
@@ -2576,8 +2716,11 @@ static A jtadrec2x(J jt,A f,A x,A y){A z,a,b,c; V*v; A fs,gs,hs; B tx,ty,tr,bx=0
  }
 boxwalkr2:
  switch(v->id){
- case CPLUS: case CMINUS: case CSTAR: case CDIV: case CEXP: case CLOG: case CROOT: case CMIN: case CMAX: case CSTILE:
+ case CPLUS: case CMINUS: case CSTAR: case CDIV: case CEXP: case CLOG: case CROOT: case CMIN: case CMAX: case CSTILE: case CBANG:
  case CCOMMA: case CCOMDOT: case CLAMIN:
+  RZ((z=AO2(f,x,y))); R PRIM2(z);
+ case CHGEOM: ADASSERT(ISHGNOUNS(f)&&!tr); // x m H. n y: derivative in y only
+  if(!ty)R UNTR((_z=AO2(f,x,y)));
   RZ((z=AO2(f,x,y))); R PRIM2(z);
  case CCIRCLE: ADASSERT(!tx);
   if(!AR(x)){RZ(z=AO2(f,x,y));
@@ -2862,6 +3005,8 @@ static I jtadvjp1(J jt,A f,A x,A z,A Ct){V*v=FAV(f); A F,G,mp,a;
   RZ(G=admap2(ds(CFROM),ixp,1,R2,1));
   R jtadacc(jt,x,reshape(over(sc(ADT->k),shape(x)),G));
  }
+ if(ISPSI(f)){RZ(F=PSI(PSIN(f)+1,x)); R jtadaccf(jt,x,F,Ct,z);}
+ if(ISLGAM(f)){RZ(F=PSI(0,x)); R jtadaccf(jt,x,F,Ct,z);}
  switch(v->id){
  case CDIV:    RZ(F=negate(tymes(z,z))); break;
  case CEXP:    F=z; break;
@@ -2869,6 +3014,8 @@ static I jtadvjp1(J jt,A f,A x,A z,A Ct){V*v=FAV(f); A F,G,mp,a;
  case CSQRT:   RZ(F=divide(scf(0.5),z)); break;
  case CSTARCO: RZ(F=tymes(num(2),x)); break;
  case CSTILE:  RZ(F=signum(x)); break;
+ case CBANG:   RZ(F=tymes(z,PSI(0,plus(x,num(1))))); break;
+ case CHGEOM: {A g,c; RZ(jtadhgd(jt,f,&g,&c)); RZ(F=tymes(c,AO1(g,x))); break;}
  case CMINUS: case CNOT: F=num(-1); break;
  case CPLUSCO: F=num(2); break;
  case CHALVE:  F=scf(0.5); break;
@@ -3042,6 +3189,14 @@ static I jtadvjp2(J jt,A f,A x,A y,A z,A Ct){V*v=FAV(f); A F,c,mp,a; B tx=TRC(x)
    RZ(F=jtadcirclefactor(jt,code,y,z));
    R jtadaccf(jt,y,F,Ct,z);
   }
+ case CBANG: {A fx,fy;
+  RZ(jtadbangf(jt,x,y,z,tx?&fx:0,ty?&fy:0)); // only the factors of traced arguments
+  if(tx)RZ(jtadaccf(jt,x,fx,Ct,z));
+  if(ty)RZ(jtadaccf(jt,y,fy,Ct,z));
+  R 1;}
+ case CHGEOM: {A g,c;
+  if(!ty||!AN(z))R 1;
+  RZ(jtadhgd(jt,f,&g,&c)); R jtadaccf(jt,y,tymes(c,AO2(g,jtadhgx(jt,x),y)),Ct,z);}
  // atom-moving: apply f to atom indices
  case CFROM: // x { y with an integer index array: each cotangent item is added straight into its source item
   if(AT(x)&INT&&AR(y)>=1&&!UPTR(Ct)&&!UPTR(jtadcot(jt,y,0)))R jtadgathert(jt,x,y,z,Ct);

@@ -288,13 +288,13 @@ DF2(jteachr){DF12IP;ARGCHK3(a,w,self); I rcr=AR(w)-((UI)AR(w)>0); I rr=rr(self);
 // u&.v
 // PUSH/POP ZOMB is performed in atop/amp/ampcosc
 // under is for when we could not precalculate the inverse.  The verb is in localuse
-static DF1(jtunder1){DF12IP;A fullf; RZ(fullf=atop(invrecur(fix(FAV(self)->localuse.lu1.wvb,num(FIXASTOPATINV>>FIXAFINTX))),FAV(self)->fgh[2])); R (FAV(fullf)->valencefns[0])(jtfg,w,fullf);}
+static DF1(jtunder1){DF12IP;A fullf; RZ(fullf=atop(invrecur(fix(FAV(self)->localuse.lu1.wvb,num(FIXASTOPATINV>>FIXAFINTX))),FAV(self)->fgh[2])); R (FAV(fullf)->valencefns[0])(jtfg,w,fullf,fullf);}
 static DF2(jtunder2){DF12IP;A fullf; RZ(fullf=atop(invrecur(fix(FAV(self)->localuse.lu1.wvb,num(FIXASTOPATINV>>FIXAFINTX))),FAV(self)->fgh[2])); R (FAV(fullf)->valencefns[1])(jtfg,a,w,fullf);}
 // underh has the inverse precalculated, and the inplaceability set from it.  It handles &. and &.: which differ only in rank
-DF1(jtunderh1){DF12IP;A hs=FAV(self)->fgh[2]; R (FAV(hs)->valencefns[0])(jtfg,w,hs);}
+DF1(jtunderh1){DF12IP;A hs=FAV(self)->fgh[2]; R (FAV(hs)->valencefns[0])(jtfg,w,hs,hs);}
 DF2(jtunderh2){DF12IP;A hs=FAV(self)->fgh[2]; R (FAV(hs)->valencefns[1])(jtfg,a,w,hs);}
 // undco is for when we could not precalculate the inverse
-static DF1(jtundco1){DF12IP;A fullf; RZ(fullf=atop(inv(FAV(self)->localuse.lu1.wvb),FAV(self)->fgh[2])); R (FAV(fullf)->valencefns[0])(jtfg,w,fullf);}
+static DF1(jtundco1){DF12IP;A fullf; RZ(fullf=atop(inv(FAV(self)->localuse.lu1.wvb),FAV(self)->fgh[2])); R (FAV(fullf)->valencefns[0])(jtfg,w,fullf,fullf);}
 static DF2(jtundco2){DF12IP;A fullf; RZ(fullf=atop(inv(FAV(self)->localuse.lu1.wvb),FAV(self)->fgh[2])); R (FAV(fullf)->valencefns[1])(jtfg,a,w,fullf);}
 
 // versions for rank 0 (including each).  Passes inplaceability through

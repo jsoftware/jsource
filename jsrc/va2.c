@@ -1703,7 +1703,7 @@ DFI2(jtsumattymes1){
  }else{
   // here for +/@:*"1!.[01], double-precision dot product  https://www-pequan.lip6.fr/~graillat/papers/IC2012.pdf
   NAN0;
-#if (C_AVX2 || EMU_AVX2) && !NoNaN
+#if C_AVX2 || EMU_AVX2
 #define OGITA(in0,in1,n) TWOPROD(in0,in1,h,y) TWOSUM(acc##n,h,acc##n,q) c##n=_mm256_add_pd(_mm256_add_pd(q,y),c##n);
   __m256i endmask; /* length mask for the last word */
   __m256d idreg=_mm256_setzero_pd();
@@ -1762,7 +1762,6 @@ DFI2(jtsumattymes1){
    }
   }
 #else
-#if !NoNaN
   D * RESTRICT av=DAV(a),* RESTRICT wv=DAV(w); D * RESTRICT zv=DAV(z);
   for(--nfro;nfro>=0;--nfro){
    I jj=nfri; D *ov0=it&BOX?av:wv; 
@@ -1781,10 +1780,7 @@ DFI2(jtsumattymes1){
     if(it&BOX)av=ov0;else wv=ov0;  // repeat whichever arg needs it (there must be one, if jj is not 1)
    }
   }
-#else
-  RETF(jtsumattymes1(jt,a,w,FAV(self)->fgh[0]));  // !.1 cannot recover from NaN (which can come from infinities).  Revert !.0 to uncompensated case
-#endif
-#endif
+ #endif
   if(unlikely(NANTEST)){ASSERT(fit==1,EVNAN) RETF(jtsumattymes1(jt,a,w,FAV(self)->fgh[0]))}  // !.1 cannot recover from NaN (which can come from infinities).  Revert !.0 to uncompensated case
  } 
  RETF(z);

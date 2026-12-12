@@ -188,28 +188,16 @@ extern ADECL2(  cirID,D,I,D);
 extern ADECL2(  cirDD,D,D,D);
 extern ADECL2(  cirEE,E,E,E);
 extern ADECL2(  cirZZ,Z,Z,Z);
-#if !NoNaN
 extern ADECL2(  divBB,PVD,PVB,PVB);
 extern ADECL2(  divBD,PVD,PVB,PVD);
 extern ADECL2(  divBI,PVD,PVB,PVI);
 extern ADECL2(  divDB,PVD,PVD,PVB);
 extern ADECL2(  divDD,PVD,PVD,PVD);
+extern ADECL2(  divEE,E,E,E);
 extern ADECL2(  divDI,PVD,PVD,PVI);
 extern ADECL2(  divIB,PVD,PVI,PVB);
 extern ADECL2(  divID,PVD,PVI,PVD);
 extern ADECL2(  divII,PVD,PVI,PVI);
-#else
-extern ADECL2(  divBB,D,B,B);
-extern ADECL2(  divBD,D,B,D);
-extern ADECL2(  divBI,D,B,I);
-extern ADECL2(  divDB,D,D,B);
-extern ADECL2(  divDD,D,D,D);
-extern ADECL2(  divDI,D,D,I);
-extern ADECL2(  divIB,D,I,B);
-extern ADECL2(  divID,D,I,D);
-extern ADECL2(  divII,D,I,I);
-#endif
-extern ADECL2(  divEE,E,E,E);
 extern ADECL2(  divQQ,Q,Q,Q);
 extern ADECL2(  divXX,X,X,X);
 extern ADECL2(  divZZ,Z,Z,Z);
@@ -424,23 +412,14 @@ extern ADECL2(  remID,I,I,D);
 extern ADECL2(  remQQ,Q,Q,Q);
 extern ADECL2(  remXX,X,X,X);
 extern ADECL2(  remZZ,Z,Z,Z);
-extern ADECL2(tymesBI,PVI,PVB,PVI);
-#if !NoNaN
 extern ADECL2(tymesBD,PVD,PVB,PVD);
+extern ADECL2(tymesBI,PVI,PVB,PVI);
 extern ADECL2(tymesDB,PVD,PVD,PVB);
 extern ADECL2(tymesDD,PVD,PVD,PVD);
+extern ADECL2(tymesEE,E,E,E);
 extern ADECL2(tymesDI,PVD,PVD,PVI);
 extern ADECL2(tymesIB,PVI,PVI,PVB);
 extern ADECL2(tymesID,PVD,PVI,PVD);
-#else
-extern ADECL2(tymesBD,D,B,D);
-extern ADECL2(tymesDB,D,D,B);
-extern ADECL2(tymesDD,D,D,D);
-extern ADECL2(tymesDI,D,D,I);
-extern ADECL2(tymesIB,I,I,B);
-extern ADECL2(tymesID,D,I,D);
-#endif
-extern ADECL2(tymesEE,E,E,E);
 extern ADECL2(tymesII,I,I,I);
 extern I tymesIIO(I,I,I*,I*,D*,I);
 extern ADECL2(tymesIO,D,I,I);

@@ -182,7 +182,7 @@
 #endif
 #endif
 
-#if !defined(_CMP_GT_OQ)
+#if (EMU_AVX2 && defined(__aarch64__)) || !defined(_CMP_GT_OQ)
 // predicates above 7 are introduced in avx
 #undef _CMP_EQ_OQ
 #undef _CMP_GE_OQ
@@ -258,13 +258,6 @@ static inline omp_int_t omp_get_num_threads() { return 1;}
 
 #ifndef NO_UNDEFINED
 #define NO_UNDEFINED 0
-#endif
-
-/* missing hardware flag to detect Nan */
-#if defined(__wasm__)
-#define NoNaN 1
-#else
-#define NoNaN 0
 #endif
 
 #ifndef SYS // include js.h only once - dtoa.c

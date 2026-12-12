@@ -254,14 +254,14 @@ case "$jplatform/$j64x" in
 
  windows/j32) # windows x86
   TARGET=tsdll.dll
-  CFLAGS="$common -Wno-psabi -march=i686 -m32 -msse2 -mfpmath=sse -D_FILE_OFFSET_BITS=64 -D_JDLL -D_WIN32 "
+  CFLAGS="$common -Wno-psabi -march=i686 -m32 -msse2 -mfpmath=sse -D_FILE_OFFSET_BITS=64 -D_WIN32 "
   LDFLAGS=" -shared -Wl,--enable-stdcall-fixup -m32 -lm -static-libgcc -static-libstdc++ "
   LIBJDEF=" ../makevs/tsdll/tsdll.def "
   ;;
 
  windows/j64*) # windows intel 64bit
   TARGET=tsdll.dll
-  CFLAGS="$common -D_FILE_OFFSET_BITS=64 -D_JDLL -D_WIN32 -D_WIN64 "
+  CFLAGS="$common -D_FILE_OFFSET_BITS=64 -D_WIN32 -D_WIN64 "
   LDFLAGS=" -shared -Wl,--enable-stdcall-fixup -lm -static-libgcc -static-libstdc++ "
   LIBJDEF=" ../makevs/tsdll/tsdll.def "
   ;;

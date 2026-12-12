@@ -111,12 +111,19 @@ assert. 16=3!:0 (2&^.) _.
 
 NB. test (+/ .*) NaN
 3 : 0''
+a=. (9!:58)"0 i.3
+_1 (9!:58)"0 i.3
 f=. +/ @ (*"1 _)
 x=. 11 22 $ _ 0 1 0 0 1 0 0
 y=. 22 13 $ 0 0 1 0 0 _ 1 0
 echo x f y
 echo x (+/ .*) y
 assert. x (f -: (+/ .*)) y
+0 (9!:58)"0 i.3
+echo x (+/ .*) y
+NB. arm64 cblas ignore fp status NaN
+NB. assert. x (f -: (+/ .*)) y
+a (9!:58)"0 i.3
 ''
 )
 

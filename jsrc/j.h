@@ -84,6 +84,15 @@
 #define INLINE __inline__ __attribute__((__always_inline__,__gnu_inline__))
 #endif
 
+#if !defined(_JDLL) && !defined(JAMALGAM)
+#undef C_AVX512
+#undef C_AVX2
+#undef EMU_AVX2
+#define C_AVX512 0
+#define C_AVX2 0
+#define EMU_AVX2 0
+#endif
+
 #if defined(_WIN64)||defined(__LP64__)
 #ifndef C_AVX512
 #define C_AVX512 0
@@ -145,7 +154,7 @@
 #undef EMU_AVX2
 #define EMU_AVX2 0
 #elif defined(__SSE2__) && (defined(__x86_64__)||defined(__wasm64__))
-#if EMU_AVX2
+#if EMU_AVX2 && (defined(_JDLL) || defined(JAMALGAM))
 #include <stdint.h>
 #include <string.h>
 #include "avxintrin-emu.h"
@@ -169,7 +178,7 @@
 #endif //__SSE2__
 
 #if defined(__aarch64__)||defined(_M_ARM64)
-#if EMU_AVX2
+#if EMU_AVX2 && (defined(_JDLL) || defined(JAMALGAM))
 #undef SSE2NEON_SUPPRESS_WARNINGS
 #define SSE2NEON_SUPPRESS_WARNINGS
 #include <stdint.h>
@@ -182,7 +191,7 @@
 #endif
 #endif
 
-#if !defined(_CMP_GT_OQ)
+#if (EMU_AVX2 && defined(__aarch64__)) || !defined(_CMP_GT_OQ)
 // predicates above 7 are introduced in avx
 #undef _CMP_EQ_OQ
 #undef _CMP_GE_OQ
@@ -258,13 +267,6 @@ static inline omp_int_t omp_get_num_threads() { return 1;}
 
 #ifndef NO_UNDEFINED
 #define NO_UNDEFINED 0
-#endif
-
-/* missing hardware flag to detect Nan */
-#if defined(__wasm__)
-#define NoNaN 1
-#else
-#define NoNaN 0
 #endif
 
 #ifndef SYS // include js.h only once - dtoa.c
@@ -350,7 +352,7 @@ static inline omp_int_t omp_get_num_threads() { return 1;}
 #endif
 
 #include <math.h>
-#include <string.h>  
+#include <string.h>
 
 #ifdef ANDROID
 #include <android/log.h>
@@ -779,7 +781,7 @@ struct jtimespec jmtfclk(void); //'fast clock'; maybe less inaccurate; intended 
 // #define MEMAUDIT 0x3e   // test = decimal 46
 // Use MEMAUDIT to sniff out errant memory alloc/free
 #ifndef MEMAUDIT
-#define MEMAUDIT 0x00               // Bitmask for memory audits: 
+#define MEMAUDIT 0x00               // Bitmask for memory audits:
 //        1:  make sure  headers match pool#
 //        2:  full audit of tpush/tpop (ignored in J32)
 //            detect double-frees before they happen,
@@ -859,7 +861,7 @@ struct jtimespec jmtfclk(void); //'fast clock'; maybe less inaccurate; intended 
 #define EMSGNOEVM 0x200  // set to suppress moving the terse message
 #define EMSGLINEISA 0x400  // line contains A block for message (otherwise it points to string if any and info has the length of the string)
 #define EMSGCXINFO 0x800  // info contains line#/col# of error
-#define EMSGSPACEAFTEREVM 0x1000 // set if terse message should be followed by a space 
+#define EMSGSPACEAFTEREVM 0x1000 // set if terse message should be followed by a space
 #define EMSGLINEISTERSE 0x2000 // set if line has the text for the terse message (13!:8)
 #define EMSGLINEISNAME 0x4000 // set if line has the name to use in place of jt->curname
 #define EMSGFROMPYX 0x8000  // set if this error is being copied from a pyx (it can't be analyzed, and it should be marked specially
@@ -1404,7 +1406,7 @@ if((opt&0xc0)==0xc0){ \
 if(likely(!((I)jtfg&JTWILLBEOPENED)))z=EPILOGNORET(z); RETF(z); \
 }
 
-// get # of things of size s, rank r to allocate so as to have an odd number of them at least n, after discarding w items of waste.  Try to fill up a full buffer 
+// get # of things of size s, rank r to allocate so as to have an odd number of them at least n, after discarding w items of waste.  Try to fill up a full buffer
 #define FULLHASHSIZE(n,s,r,w) (((BIT(CTLZI((((n)|1)+(w))*(s) + AKXR(r) - 1)+1) - AKXR(r)) / (s) - 1) | (1&~(w)))
 // Memory-allocation macros
 #if MEMHISTO   // create histogram of allocation calls
@@ -1443,8 +1445,8 @@ if(likely(!((I)jtfg&JTWILLBEOPENED)))z=EPILOGNORET(z); RETF(z); \
 #else
 #define ACVCACHEREAD JT(jt,fnasgnct)  // read the current cache counter
 #define ACVCACHEREADLOCK ACVCACHEREAD
-#define ACVCACHEREADUNLOCK 
-#define ACVCACHEWRITELOCK 
+#define ACVCACHEREADUNLOCK
+#define ACVCACHEWRITELOCK
 #define ACVCACHEWRITEUNLOCK ++JT(jt,fnasgnct);  // increment cache count
 #define ACVCACHECLEAR ++JT(jt,fnasgnct);  // increment cache count - used when we aren't freeing the only reference to the acv
 #endif
@@ -1605,7 +1607,7 @@ if(likely(!((I)jtfg&JTWILLBEOPENED)))z=EPILOGNORET(z); RETF(z); \
 #define SHAPEN(w,s,targ) (targ=AS(w)[s], targ=(s)<0?1:targ)  // s must not be very negative, and will be safe to fetch
 // Item count
 #define SETIC(w,targ)   (targ=AS(w)[0], targ=AR(w)?targ:1)  //   (AR(w) ? AS(w)[0] : 1L).  Always safe to fetch from AS()[0]
-// Item count given frame and rank: AS(f) unless r is 0; then 1 
+// Item count given frame and rank: AS(f) unless r is 0; then 1
 #define SETICFR(w,f,r,targ) (targ=(I)(AS(w)+(f)), targ=(r)?targ:(I)I1mem, targ=*(I*)targ)
 // Shape item s, but 1 if index is < 0
 #define ICMP(z,w,n)     memcmpne((z),(w),(n)*SZI)
@@ -1966,7 +1968,7 @@ static inline __attribute__((__always_inline__)) void vec_maskstore_pd(double * 
 static inline __attribute__((__always_inline__)) int64x2_t vec_loadu_si128(int64x2_t const * a)
 {
    int64x2_t ret;
-   memcpy(&ret, (int64_t *)a, 2*sizeof(int64_t));  // must cast pointer otherwise segment 
+   memcpy(&ret, (int64_t *)a, 2*sizeof(int64_t));  // must cast pointer otherwise segment
    return ret;
 }
 
@@ -2038,7 +2040,7 @@ static inline __attribute__((__always_inline__)) float64x2_t vec_and_pd(float64x
 #endif
 #define bplg(i) bpctlg(CTTZ(i))  //  010 001 010   000 000 100 010 001 010 001 000   011 010 010 100 011 010 000 000 =  0 1000 1010 0000 0010 0010 0010 1000 1000 0110 1001 0100 0110 1000 0000
 // bpnonnoun is like 1<<bplg but we know that the value is not a noun.  It can't be a NAME either
-#define bpnonnoun(i) (SZI==8?(unlikely(((i)&SYMB)!=0)?SYMBSIZE:INTSIZE):(unlikely(((i)&CONW)!=0)?CONWSIZE:INTSIZE))  // RPAR CONJ LPAR VERB CONW SYMB ASGN ADV MARK (NAME)   I I I I I8 I4 I I I (1) 
+#define bpnonnoun(i) (SZI==8?(unlikely(((i)&SYMB)!=0)?SYMBSIZE:INTSIZE):(unlikely(((i)&CONW)!=0)?CONWSIZE:INTSIZE))  // RPAR CONJ LPAR VERB CONW SYMB ASGN ADV MARK (NAME)   I I I I I8 I4 I I I (1)
 
 // bpnoun is like bp but for NOUN types, and not sparse
 #define bpnoun(i) BIT(bplg(i))
@@ -2156,7 +2158,7 @@ else{--_i; NOUNROLL do{z*=_zzt[_i-1];}while(--_i); } \
 #define ARGCHK1D(x)     ARGCHK1(x)  // these not needed normally, but useful for debugging
 #define ARGCHK2D(x,y)   ARGCHK2(x,y)
 #else
-#define DEADARG(x)      
+#define DEADARG(x)
 #define ARGCHK1D(x)
 #define ARGCHK2D(x,y)
 #endif
@@ -2266,7 +2268,7 @@ else{--_i; NOUNROLL do{z*=_zzt[_i-1];}while(--_i); } \
 #if HASFMA || 1  // fma emulated
 // create quad-precision product of double-precision inputs.  outhi must not be an input; outlo can
 #define TWOPROD(in0,in1,outhi,outlo) outhi=_mm256_mul_pd(in0,in1); outlo=_mm256_fmsub_pd(in0,in1,outhi);
-#define TWOPROD1(in0,in1,outhi,outlo) {__m256d hhh=_mm256_set1_pd(in0); __m256d lll=_mm256_set1_pd(in1); __m256d ohhh,olll; TWOPROD(hhh,lll,ohhh,olll) outlo=_mm256_cvtsd_f64(olll); outhi=_mm256_cvtsd_f64(ohhh);} 
+#define TWOPROD1(in0,in1,outhi,outlo) {__m256d hhh=_mm256_set1_pd(in0); __m256d lll=_mm256_set1_pd(in1); __m256d ohhh,olll; TWOPROD(hhh,lll,ohhh,olll) outlo=_mm256_cvtsd_f64(olll); outhi=_mm256_cvtsd_f64(ohhh);}
 // create quad-precision product of quad x double.  outlo can be qp0
 // This result is not in canonical form: outlo may have magnitude more than 1 ULP of outhi, but not more than 2 ULP
 #define TWOPRODQD(qp0,qp1,dp,outhi,outlo) TWOPROD(qp0,dp,outhi,outlo) outlo=_mm256_fmadd_pd(qp1,dp,outlo);
@@ -2308,7 +2310,7 @@ if(unlikely(!_mm256_testz_pd(sgnbit,mantis0))){  /* if mantissa exactly 0, must 
 
 #ifndef TWOPROD1  // if FMA version not available for TWOPROD1, use slow way
 #define TWOSPLIT1(a,x,y) y=(a)*134217729.0; x=y-(a); x=y-x; y=(a)-x;   // must avoid compiler tuning
-#define TWOPROD1(in0,in1,outhi,outlo) {D i00, i01, i10, i11; TWOSPLIT1(in0,i00,i01) TWOSPLIT1(in1,i10,i11) outhi=(in0)*(in1); outlo=i01*i11 - (((outhi-i00*i10) - i01*i10) - i00*i11);}  // must avoid compiler tuning 
+#define TWOPROD1(in0,in1,outhi,outlo) {D i00, i01, i10, i11; TWOSPLIT1(in0,i00,i01) TWOSPLIT1(in1,i10,i11) outhi=(in0)*(in1); outlo=i01*i11 - (((outhi-i00*i10) - i01*i10) - i00*i11);}  // must avoid compiler tuning
 #define TWOPROD(in0,in1,outhi,outlo) outhi=_mm256_mul_pd(in0,in1); outlo=_mm256_fmsub_pd(in0,in1,outhi);
 #define TWOPRODQD(qp0,qp1,dp,outhi,outlo) TWOPROD(qp0,dp,outhi,outlo) outlo=_mm256_fmadd_pd(qp1,dp,outlo);
 #endif
@@ -2458,12 +2460,14 @@ if(unlikely(!_mm256_testz_pd(sgnbit,mantis0))){  /* if mantissa exactly 0, must 
 #define J struct JSTstruct *
 
 
-#include "ja.h" 
-#include "jc.h" 
-#include "jtype.h" 
-#include "jerr.h" 
+#include "jtype.h"
 #include "m.h"
-#include "jt.h" 
+#include "jt.h"
+#if defined(_JDLL) || defined(JAMALGAM)
+#include "ja.h"
+#include "jc.h"
+#include "jerr.h"
+#endif
 
 // ************* primitive function declarations **********************
 
@@ -2490,16 +2494,18 @@ typedef I AHDRSFN(I d,I n,I m,void* RESTRICTI x,void* RESTRICTI z,J jt);
 #define HDR1JERR I rc=jt->jerr; jt->jerr=0; R rc?rc:EVOK;   // translate no error to no-error value
 #define HDR1JERRNAN I rc=jt->jerr; rc=NANTEST?EVNAN:rc; jt->jerr=0; R rc?rc:EVOK;   // translate no error to no-error value
 
-#include "mt.h"
 #include "jlib.h"
-#include "je.h" 
-#include "va.h" 
-#include "vq.h" 
-#include "vx.h" 
+#if defined(_JDLL)||defined(JAMALGAM)
+#include "mt.h"
+#include "je.h"
+#include "va.h"
+#include "vq.h"
+#include "vx.h"
 #include "vz.h"
 #include "a.h"
 #include "s.h"
 #include "jgmp.h"
+#endif
 
 
 // CTTZ(w) counts trailing zeros in low 32 bits of w.  Result is undefined if w is 0.
@@ -2775,7 +2781,7 @@ static INLINE void* aligned_malloc(size_t size, size_t align) {
  result = _aligned_malloc(size, align);
 #elif ( !defined(ANDROID) || defined(__LP64__) )
 /* posix_memalign does NOT set errno on failure; the error is returned */
- int err; 
+ int err;
  if((err=posix_memalign(&result, align, size))){ errno = err; result = 0;}
 #else
  void *mem = malloc(size+(align-1)+sizeof(void*));

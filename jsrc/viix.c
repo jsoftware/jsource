@@ -212,7 +212,7 @@ DF2(jticap2){DF12IP;A*av,*wv,z;C*uu,*vv;I ar,*as,at,b,c,ck,cm,ge,gt,j,k,m,n,p,q,
   av=AAV(a); wv=AAV(w);
   DO(c, if(cc=compare(C(av[i]),C(av[i+c*(n-1)])))break;);
  }
- ge=cc; gt=-ge;
+ ge=((cc-1)&-2)+1; gt=-ge;   // ge is -1 if cc was -1 or 0 (0 if all values =), +1 otherwise
  if(unlikely(t&JCHAR)){
   switch(CVCASECHAR(at,wt)){
   case CVCASECHAR(LIT, C2T): BSLOOP(UC,US); break;

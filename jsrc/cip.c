@@ -1001,12 +1001,12 @@ oflo2:
 #define IPBXNW 3
 
 // a f/ . g w  for boolean a and w
-// c is pseudochar for f, d is pseudochar for g
-static A jtipbx(J jt,A a,A w,C c,C d){A g=0,x0,x1,z;B*av,*av0,b,*v0,*v1,*zv;C c0,c1;
+// c is pseudochar for f, gs is g (d its pseudochar)
+static A jtipbx(J jt,A a,A w,C c,A gs){A g=0,x0,x1,z;B*av,*av0,b,*v0,*v1,*zv;C c0,c1,d=FAV(gs)->id;
     I ana,i,j,m,n,p,q,r,*uu,*vv,wc;
  ARGCHK2(a,w);
  RZ(z=ipprep(a,w,B01,&m,&n,&p));
- // m=#1-cells of a, n=# bytes in 1-cell of w, p=length of individual inner product creating an atom
+ // m=#1-cells of a, n=#atoms in an item of w, p=length of individual inner product creating an atom
  ana=!!AR(a); wc=AR(w)?n:0; q=(n-1)>>LGSZI; r=(-n)&(SZI-1);  // ana = 1 if a is not atomic; wc = stride between items of w; q=#fullwords to proc, r=#bytes of last one NOT to proc
  // Set c0 & c1 to classify the g operation
 #if !SY_64
@@ -1021,7 +1021,7 @@ static A jtipbx(J jt,A a,A w,C c,C d){A g=0,x0,x1,z;B*av,*av0,b,*v0,*v1,*zv;C c0
   case CGE:                             c0=IPBXNW; c1=IPBX1;  break;
   case CPLUSCO:                         c0=IPBXNW; c1=IPBX0;  break;
   case CSTARCO:                         c0=IPBX1;  c1=IPBXNW; break;
-  default: c0=c1=-1; g=ds(d); RZ(dfv2(x0,num(0),w,g)); RZ(dfv2(x1,num(0),w,g)); break;
+  default: c0=c1=-1; g=gs; RZ(dfv2(x0,num(0),w,g)); RZ(dfv2(x1,num(1),w,g)); if(!(AT(x0)&AT(x1)&B01))R 0; break;
  }
  // Set up x0 to be the argument to use for y if the atom of x is 0: 0, 1, y, -.y
  // Set up x1 to be the arg if xatom is 1
@@ -1032,11 +1032,12 @@ static A jtipbx(J jt,A a,A w,C c,C d){A g=0,x0,x1,z;B*av,*av0,b,*v0,*v1,*zv;C c0
 #define Q9(f,c0,c1) ((I)(((c1)<<2)+(c0))<<(((f)-CSTARCO)<<2))
 #define PMSK Q9(CSTARCO,IPBX1,IPBXNW)+Q9(CPLUSCO,IPBXNW,IPBX0)+Q9(CSTAR,IPBX0,IPBXW)+Q9(CPLUS,0,0)+Q9(CPLUSDOT,IPBXW,IPBX1)+Q9(CSTARDOT,IPBX0,IPBXW)+Q9(CEQ,IPBXNW,IPBXW)+Q9(CNE,IPBXW,IPBXNW)+Q9(CLT,IPBXW,IPBX0)+Q9(CLE,IPBX1,IPBXW)+Q9(CGE,IPBXNW,IPBX1)+Q9(CGT,IPBX0,IPBXNW)+Q9(CEBAR,0,0)+Q9(CEPS,0,0)+Q9(CMIN,IPBX0,IPBXW)+Q9(CMAX,IPBXW,IPBX1)
  I pmsk=0; pmsk=BETWEENC(d,CSTARCO,CMAX)?PMSK:pmsk; pmsk&=-(B01&AT(w));
- c0=SHMSK(pmsk,(d-CSTARCO)<<2,3); c1=SHMSK(pmsk,(((d-CSTARCO)<<2)+2),3);  // get control bits if known fn, (0,0) if unknown
+ c0=SHMSK(pmsk,((d-CSTARCO)&15)<<2,3); c1=SHMSK(pmsk,(((d-CSTARCO)&15)<<2)+2,3);  // get control bits if known fn, (0,0) if unknown
  // create x0 and x1, the result of (g 0) and (g 1).  If we know the function we can avoid invoking g sometimes
  if(c0+c1==0){
   // unsupported g.  Set c0/c1 to invalid and execute g to find x0/x1
-  c0=c1=-1; g=ds(d); RZ(dfv2(x0,num(0),w,g)); RZ(dfv2(x1,num(0),w,g));
+  c0=c1=-1; g=gs; RZ(dfv2(x0,num(0),w,g)); RZ(dfv2(x1,num(1),w,g));
+  if(!(AT(x0)&AT(x1)&B01))R 0; // results not boolean: use general code
  }else{
   RZ(x0=c0==IPBX0?reshape(sc(n),num(0)):c0==IPBX1?reshape(sc(c==CNE?AN(w):n),num(1)):c0==IPBXW?w:not(w));
   RZ(x1=c1==IPBX0?reshape(sc(n),num(0)):c1==IPBX1?reshape(sc(c==CNE?AN(w):n),num(1)):c1==IPBXW?w:not(w));
@@ -1049,12 +1050,12 @@ static A jtipbx(J jt,A a,A w,C c,C d){A g=0,x0,x1,z;B*av,*av0,b,*v0,*v1,*zv;C c0
  // terminate the entire operation
  I esat=2, eskip=2;  // if byte of a equals esat, the entire result-cell is set to its limit value; if it equals eskip, the innerproduct is skipped
  if(c==CPLUSDOT&&(c0==IPBX1||c1==IPBX1)||c==CSTARDOT&&(c0==IPBX0||c1==IPBX0)){
- // +./ . [+. <: >: *:}   *./ . [*. < > +:]   a byte of a can saturate the entire result-cell: see which value does that
-  esat=c==CPLUSDOT?c1==IPBX1:c1==IPBX0;  // esat==1 if +./ . (+. >:)   or *./ . (< +:) where x=1 overrides y (producing 1);  if esat=0, x=0 overrides y (producing 1)
+ // +./ . [+. <: >: *:]   *./ . [*. < > +:]   a byte of a can saturate the entire result-cell: see which value does that
+  esat=c==CPLUSDOT?c1==IPBX1:c1==IPBX0;  // esat==1 if +./ . (+. >:)   or *./ . (< +:) where x=1 overrides y (producing 1 for +./ and 0 for *./);  if esat=0, x=0 overrides y
  }else if(c==CPLUSDOT&&(c0==IPBX0||c1==IPBX0)||c==CSTARDOT&&(c0==IPBX1||c1==IPBX1)||
      c==CNE&&(c0==IPBX0||c1==IPBX0)){
   // [+. ~:]/ . [*. < > +:]   *./ . [+. <: >: *:]  a byte of a can guarantee the current innerproduct has no effect
-  eskip=c==CSTARDOT?c1==IPBX1:c1==IPBX0;  // eskip==1 if  (+. ~:)/ . (+:)   *./ . (+. >:)  where x=1 has no effect; if esat=0, x=0 has no effect
+  eskip=c==CSTARDOT?c1==IPBX1:c1==IPBX0;  // eskip==1 if  (+. ~:)/ . (+:)   *./ . (+. >:)  where x=1 has no effect; if eskip=0, x=0 has no effect
  }
 
  switch(c){
@@ -1078,7 +1079,7 @@ static DF2(jtdotprod){DF12IP;A fs,gs;C c;I r;V*sv;
  ARGCHK3(a,w,self);
  sv=FAV(self); fs=sv->fgh[0]; gs=sv->fgh[1];  // op is fs . gs
  if(((UI)(AT(a)&AT(w)&B01)>SGNTO0((SGNIFSPARSE(AT(a)|AT(w)))))&&(-AN(a)&-AN(w)&-(FAV(gs)->flag&VFUSEDOK2))<0&&CSLASH==FAV(fs)->id&&  // fs is c/
-     (c=FAV(FAV(fs)->fgh[0])->id,BETWEENC((c^(CPLUSDOT^CEQ)),CSTARDOT,CNE)))R ipbx(a,w,c,FAV(gs)->id);  // [+.*.~:]/ . boolean   swap = and +., then test for range
+     (c=FAV(FAV(fs)->fgh[0])->id,BETWEENC((c^(CPLUSDOT^CEQ)),CSTARDOT,CNE))){A z=ipbx(a,w,c,gs); if(z||jt->jerr)R z;}  // [+.*.~:]/ . boolean   swap = and +., then test for range.  0 with no error: use the general code
  r=lr(gs);   // left rank of v
  A z; R dfv2(z,a,w,atop(fs,qq(gs,v2(r==RMAX?r:1+r,RMAX))));  // inner product according to the Dic
 }

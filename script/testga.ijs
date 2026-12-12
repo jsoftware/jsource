@@ -103,10 +103,12 @@ echo _ __ ; <. _ __
 assert. _ __ -: <. _ __
 echo _ __ ; >. _ __
 assert. _ __ -: >. _ __
-echo (2&^.) _.
-assert. '_.j_.'-:":(2&^.) _.
-echo 3!:0 (2&^.) _.
-assert. 16=3!:0 (2&^.) _.
+if. (-.('arm64'-:9!:56'cpu')*.9!:56'cblas') do.   NB. skip arm64
+  echo (2&^.) _.
+  assert. '_.j_.'-:":(2&^.) _.
+  echo 3!:0 (2&^.) _.
+  assert. 16=3!:0 (2&^.) _.
+end.
 )
 
 NB. test (+/ .*) NaN

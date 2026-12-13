@@ -133,6 +133,11 @@ d3=: */ @: >: @: (_&q:)
 'domain error' -: 0 q: etx 0x
 'domain error' -: 1 q: etx _35x
 'domain error' -: 1 q: etx 0 35x
+
+'limit error' -: 9223372036854775807 q: etx 2 3 $ 1
+'limit error' -: 4611686018427387904 q: etx 1 1
+'limit error' -: 6148914691236517206 q: etx 1 1 1
+{{ if. IF64 do. 1 else. 'limit error' -: 1431655766 q: etx 1 1 1 end. }} ''
 'domain error' -: 1 2 q: etx 12 0x
 (,0) -: 1 q: 1x
 (64;3 2 1 0 0) -: (3!:0 ; ]) 5 q: 360x

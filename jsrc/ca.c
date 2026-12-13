@@ -63,9 +63,9 @@ static A jtintfloorlog2(J jt, A w, A compself) {  // compself is the floor/ceil 
    I8 denormcct1 = (cct & D_MANT_MSK)+((I8)1<<D_MANT_BITS_N); denormcct1=cct==0?D_MANT_MSK<<1:denormcct1;   // 1-ct, with exponent -1; all 1s if ct=0
    DO(wn,
     I8 d = wv[i];
-    if(likely((UI8)(d-0x0010000000000000)<(UI8)(0x7ff0000000000000-0x0010000000000000))){  // normal case
+    if(likely(((UI8)d-0x0010000000000000)<(UI8)(0x7ff0000000000000-0x0010000000000000))){  // normal case
      zv[i] = ((d + mantct) >> D_MANT_BITS_N) + D_EXP_MIN - 1; // Normal.  Add rounding point to mantissa to round exponent up.  Exponent of 0001->D_EXP_MIN.  Could fold D_EXP_MIN - 1 into mantct
-    }else if(likely((UI8)(d-1)<(UI8)(0x0010000000000000-1))){   // positive denorm (1..D_MANT_MSK)
+    }else if(likely(((UI8)d-1)<(UI8)(0x0010000000000000-1))){   // positive denorm (1..D_MANT_MSK)
      zv[i] = 63 - __builtin_clzll(d) - D_MANT_BITS_N + D_EXP_MIN; // Denorm. Position of the highest 1-bit in d (which is in fraction part) is found with 63 - __builtin_clzll(d).
      zv[i] += d > (((denormcct1 >> (D_EXP_MIN-zv[i]-1))+1)>>1);  // Ex: d has 1s in bits 51..10.  zv[i]=EXPMIN-1.  The shifts puts 1 in bit 51 (to wipe out the MSB of d), down to bit 11.  Split shift is for rounding
     }else goto revert;  // neg, inf, NaN, or 0 - failover to by hand
@@ -87,7 +87,7 @@ static A jtintceillog2(J jt, A w, A compself) { // Similar to the above case wit
    I *wv = IAV(w);
    DO(wn,
     I d = wv[i]; if (unlikely(d <= 0))goto revert;
-    zv[i] = CTLZI(2*d-1); // When d is not a power of 2 then add 1.
+    zv[i] = CTLZI(2*(UI)d-1); // When d is not a power of 2 then add 1.
    )
   } else { // Case with floats.
    I8 *wv = I8AV(w);
@@ -100,9 +100,9 @@ static A jtintceillog2(J jt, A w, A compself) { // Similar to the above case wit
    I8 mantct=(~mantcct)&(D_MANT_MSK+((I8)1<<D_MANT_BITS_N));  // 1.0+ct, mantissa with exponent 0
    DO(wn,
     I8 d = wv[i];
-    if(likely((UI8)(d-0x0010000000000000)<(UI8)(0x7ff0000000000000-0x0010000000000000))){  // normal case
+    if(likely(((UI8)d-0x0010000000000000)<(UI8)(0x7ff0000000000000-0x0010000000000000))){  // normal case
      zv[i] = ((d+mantcct) >> D_MANT_BITS_N) + D_EXP_MIN - 1;   // apply rounding, then extract exponent
-    }else if(likely((UI8)(d-1)<(UI8)(0x0010000000000000-1))){   // positive denorm
+    }else if(likely(((UI8)d-1)<(UI8)(0x0010000000000000-1))){   // positive denorm
      zv[i] = 63 - __builtin_clzll(d) - D_MANT_BITS_N + D_EXP_MIN; // Denorm. Position of the highest 1-bit in d (which is in fraction part) is found with 63 - __builtin_clzll(d).
      zv[i] += d > (((mantct >> (D_EXP_MIN-zv[i]-1))+1)>>1);  // Ex: d has 1s in bits 51 & 10.  zv[i]=EXPMIN-1.  The shift puts 1 in bit 51 (to wipe out the MSB of d).  Round below ULP
        // and shifts ct >> 1.  Round up if the rest of d exceeds MSB*ct.
@@ -116,13 +116,11 @@ revert:;  // must do by hand
 }
 
 // variant entry points
-static DF1(jtintfloorlog2at) {DF12IP; R jtintfloorlog2(jt,w,FAV(self)->fgh[0]);}  // <.[!.f]@[:](2&^.)
-DF1(jtintfloorlog2cap) {DF12IP; R jtintfloorlog2(jt,w,FAV(self)->fgh[1]);}  // [: <.[!.f] [:](2&^.)
+DF1(jtintfloorlog2at) {DF12IP; R jtintfloorlog2(jt,w,FAV(self)->fgh[0]);}  // <.[!.f]@[:](2&^.) and [: <.[!.f] [:](2&^.)
 static DF2(jtintfloorlog2left) {DF12IP; R jtintfloorlog2(jt,a,FAV(self)->fgh[0]);} // <.[!.f]@[:](2 ^. [)   bivalent
 static DF2(jtintfloorlog2right) {DF12IP; a=EPMONAD?a:w; R jtintfloorlog2(jt,a,FAV(self)->fgh[0]);} // <.[!.f]@[:](2 ^. ])   bivalent
 
-static DF1(jtintceillog2at) {DF12IP; R jtintceillog2(jt,w,FAV(self)->fgh[0]);}  // >.[!.f]@[:](2&^.)
-DF1(jtintceillog2cap) {DF12IP; R jtintceillog2(jt,w,FAV(self)->fgh[1]);}  // [: >.[!.f] [:](2&^.)
+DF1(jtintceillog2at) {DF12IP; R jtintceillog2(jt,w,FAV(self)->fgh[0]);}  // >.[!.f]@[:](2&^.) and [: >.[!.f] [:](2&^.)
 static DF2(jtintceillog2left) {DF12IP; R jtintceillog2(jt,a,FAV(self)->fgh[0]);} // >.[!.f]@[:](2 ^. [)   bivalent
 static DF2(jtintceillog2right) {DF12IP; a=EPMONAD?a:w;  R jtintceillog2(jt,a,FAV(self)->fgh[0]);} // >.[!.f]@[:](2 ^. ])   bivalent
 

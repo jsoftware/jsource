@@ -354,7 +354,7 @@ static A jtth2ctrl(J jt,A a,A*ep,A*mp,A*dp,A*sp,I*zkp){A da,ea,ma,s;B b=1,*ev,r,
    y=au[i].im; d=(I)tfloor(y); ASSERT(TEQ(y,(D)d),EVDOMAIN); if(0>y)x=1;  // imag is decimal places
   }
   // Take abs of field sizes
-  if(0>m)m=-m; if(0>d)d=-d; ASSERT(0<=(m|d),EVLIMIT);  // verify no overflow
+  ASSERT(m!=IMIN&&d!=IMIN,EVLIMIT) m=ABS(m); d=ABS(d);  // verify no overflow
   // Create sprintf format string for the field, depending on decimal/exponential form
   if(!x)sprintf(sv, "%%"FMTI"."FMTI"f",  m,d);  // %m.df
   else  sprintf(sv, m?"%%- "FMTI"."FMTI"e" :"%%-"FMTI"."FMTI"e", m?m-1:0,d+!!(SYS&SYS_PC));  // %- m.de (m=0)  or %-m.de (m!=0)

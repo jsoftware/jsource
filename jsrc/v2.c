@@ -417,7 +417,7 @@ static A jtqco2x(J jt,I m,A w){A y;I c,*dv,i,*pv,*yv;X d,q,r,x;
  R cvt(XNUM,y);
 }    /* m q: w where 0<:m and p: m is one xdigit and w is a single extended integer */
 
-F2(jtqco2){F12IP;A q,y,z;B b,bb,xt;I c,j,k,m,*qv,wn,wr,*yv,*zv;
+F2(jtqco2){F12IP;A q,y,z;B b,bb,xt;I c,j,k,m,*qv,wn,wr,*yv,*zv,zn;
  ARGCHK2(a,w);
  ASSERT(AN(a)==0||AT(a)&NUMERIC,EVDOMAIN)   // the left arg must be numeric of some kind
  wn=AN(w); wr=AR(w); b=all1(lt(a,zeroionei(0))); xt=1&&AT(w)&XNUM+RAT;  // b: every a is < 0
@@ -437,7 +437,7 @@ F2(jtqco2){F12IP;A q,y,z;B b,bb,xt;I c,j,k,m,*qv,wn,wr,*yv,*zv;
   q=repeat(ge(y,sc(k-m)),q);
   R lamin2(nub(q),dfv2(z,q,q,sldot(ds(CPOUND))));
  }else{
-  GATV0(z,INT,wn*m,1+wr); MCISH(AS(z),AS(w),wr) AS(z)[wr]=m; zv=AVn(1+wr,z);  // avoid overfetch of AS(w)
+  DPMULDE(wn,m,zn) GATV0(z,INT,zn,1+wr); MCISH(AS(z),AS(w),wr) AS(z)[wr]=m; zv=AVn(1+wr,z);  // avoid overfetch of AS(w)
   mvc(AN(z)*SZI,zv,MEMSET00LEN,MEMSET00);
   j=0; c=AS(q)[wr]; DQ(wn, DQ(c, if(qv[j]>1&&m>yv[j])++zv[yv[j]]; ++j;); zv+=m;);  // ignore values of 0 or 1, which are fill
   RETF(AT(w)&XNUM+RAT?cvt(XNUM,z):z);

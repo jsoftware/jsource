@@ -191,7 +191,14 @@ NB. Verify that y can have the long frame
 ((i. 2 3 4)&i. i. 5) -:  (i. 2 3 4)&(i."i.) i. 5
 ((i. 2 3 4)&i. i. 4 5) -:  (i. 2 3 4)&(i."i.) i. 4 5
 
-
+(2 2 $0 1) -: (2 2$1) I.@e. 1  NB. Not special code
+(0 1) -: (2 2$1) I.@e. ,:1 1  NB. Special code
+(0 1) -: (2 2$1) I.@e. ,:~1 1  NB. Special code
+(,0) -: (2 2$1) I.@e. ,:,:~1 1  NB. Not Special code
+(2 2 $0 1) -: (2 2$1) I.@(e.!.0) 1  NB. Not special code
+(0 1) -: (2 2$1) I.@(e.!.0) ,:1 1  NB. Special code
+(0 1) -: (2 2$1) I.@(e.!.0) ,:~1 1  NB. Special code
+(,0) -: (2 2$1) I.@(e.!.0) ,:,:~1 1  NB. Not Special code
 
 
 

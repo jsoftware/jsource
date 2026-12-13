@@ -1308,16 +1308,17 @@ DF1(jtnubind0){DF12IP;A z;
  R z;
 }    /* I.@(~:!.0) w */
 
-// I.@e. y   does not have IRS
+// x I.@e. y   does not have IRS
 DF2(jtepsind){DF12IP;
  ARGCHK2(a,w);
- R unlikely(ISSPARSE(AT(w)|AT(w)))?jtupon2cell(jt,a,w,self):indexofsub(IIFBEPS,w,a);  // revert for sparse.  Could inplace
+ // We can use the fast path only if a is a single item of w, or a list of them
+ R unlikely(ISSPARSE(AT(w)|AT(w)))||unlikely(!BETWEENC(AR(w)-AR(a),0,1))?jtupon2cell(jt,a,w,self):indexofsub(IIFBEPS,w,a);  // revert for sparse.  Could inplace
 } 
 
-// i.@(e.!.0) y     does not have IRS
+// x I.@(e.!.0) y     does not have IRS
 DF2(jtepsind0){DF12IP;A z;
  ARGCHK2(a,w);
- if(unlikely(ISSPARSE(AT(a)|AT(w))))R jtupon2cell(jt,a,w,self);  // revert for sparse
+ if(unlikely(ISSPARSE(AT(a)|AT(w)))||unlikely(!BETWEENC(AR(w)-AR(a),0,1)))R jtupon2cell(jt,a,w,self);  // revert for sparse
  PUSHCCT(1.0) z=indexofsub(IIFBEPS,w,a); POPCCT  // do operation intolerantly
  R z;
 }

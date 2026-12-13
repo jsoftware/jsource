@@ -102,7 +102,6 @@ elif [ "$1" = "raspberry" ]; then
   curl --output-dir "$C" -O "https://www.jsoftware.com/download/lapackbin/linux/arm/libopenblas.so" || true
  fi
 elif [ "$1" = "darwin" ]; then
- brew install libomp
  cp mpir/apple/macos/libgmp.dylib $B
  cp pcre2/apple/macos/libjpcre2.dylib $A/tools/regex/.
 elif [ "$1" = "openbsd" ]; then

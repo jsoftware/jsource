@@ -223,6 +223,14 @@ x   +/ .* E y  [ x=: 4 1 1 1 _1 (?7)}7 5 ?@$ 100 [ y=: (0  0 0  0,imin) (<a:;?11
 8 = 3!:0 | imin,imin,imax,i. 3
 ((imax+1),(imax+1),imax,0 1 2) -:!.0 | imin,imin,imax,i. 3
 
+(i. 1 _5) -: imin \:\ i.5
+(1 3 4$a:) -: imin |.\ 3 4$a:
+(,<i.10) -: imin <\ i.10
+(,45) -: imin +/\ i.10
+(,9) -: imin >./\ i.10
+(,15) -: imin +/\ 10$1.5
+(,0) -: imin +/\. 1 1 1
+
 NB. integers overflowing into doubles, asm routines ---------------------
 
 f=: 1 : 0
@@ -262,6 +270,10 @@ f=: 1 : 0
 (imin;-1000 ?@$ 1e4) -/\. f"1 0 >: i.7
 
 
+'limit error' -: imin ": etx 1 2
+'limit error' -: (_2 , imin , imin) ": etx 1 2 3
+'limit error' -: (j. imin) ": etx 1.5
+'limit error' -: (_1 j. imin) ": etx 1.5
 
 
 

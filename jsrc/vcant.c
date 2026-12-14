@@ -115,9 +115,10 @@ FI2(jtcant2){A*av,p,t,y;I j,k,m,n,*pv,*v;
  IARG2CR F12IP;
  if(((acr-2)&(ar-acr-1))>=0){t=rank2ex(a,w,DUMMYSELF,MIN(acr,1),wcr,acr,wcr,jtcant2); PRISTCLRF(w) RETF(t);} // rank loop on a.  Loses pristinity
  if(BOX&AT(a)){
+  av=AAV(a); DO(AN(a), ASSERT(AR(C(av[i]))<=1,EVRANK)); // each box holds an atom or a list of axes
   RZ(y=pfill(wcr,t=raze(a))); v=AV(y);
   GATV0(p,INT,AN(y),1); pv=AV1(p);
-  m=AN(a); n=AN(t); av=AAV(a); 
+  m=AN(a); n=AN(t);
   j=0; DO(wcr-n,pv[*v++]=j++;); DO(m, k=AN(C(av[i])); DQ(k,pv[*v++]=j;); j+=(k!=0););
  }else RZ(p=pinv(pfill(wcr,a)));
  A z; z=IRS2(jtcanta,jt,p,1L,w,wcr,0L); RZ(z);  // Set rank for w in canta.  p is now INT type.  No need to check agreement since a has rank 1

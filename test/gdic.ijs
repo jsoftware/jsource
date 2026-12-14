@@ -32,6 +32,7 @@ assert. 'length error' -: 'jdict' conew~ GetError y , < 'keyshape' ; 2 0 2
 assert. 'length error' -: 'jdict' conew~ GetError y , < 'keyshape' ; 0
 assert. 'length error' -: 'jdict' conew~ GetError y , < 'valueshape' ; 7 0
 assert. 'length error' -: 'jdict' conew~ GetError y , < 'valueshape' ; 0 0
+assert. 'domain error' -: 'jdict' conew~ GetError y , <_2]\'initcapacity';4;'occupancy';_0.5
 coreset ''
 jdict =. 'jdict' conew~ 'hash' ,&< 'keyhash' ,&< _1"0`''
 'domain error' -: put__jdict GetError~ 7
@@ -53,7 +54,7 @@ NB. BASIC.
 
 test_basic1 =: {{
 'index_type keyhash keycompare' =. <"0 y
-params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4) , ('kt' ; 'integer') , ('vs' ; 3) , ('ks' ; 2) ,: ('vt' ; 4)
+params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4.0) , ('kt' ; 'integer') , ('vs' ; 3) , ('ks' ; 2) ,: ('vt' ; 4)
 mydict =. params conew 'jdict'
 assert. 0 -: count__mydict ''
 1 2 3 put__mydict 2 3
@@ -107,7 +108,7 @@ EMPTY
 
 test_basic2 =: {{
 'index_type keyhash keycompare' =. <"0 y
-params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4) , ('keytype' ; 'boxed') , ('valueshape' ; 3) , ('keyshape' ; 2) ,: ('valuetype' ; 4)
+params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4x) , ('keytype' ; 'boxed') , ('valueshape' ; 3) , ('keyshape' ; 2) ,: ('valuetype' ; 4)
 mydict =. params conew 'jdict'
 1 2 3 put__mydict <"(0) 2 3
 assert. 1 2 3 -: get__mydict <"(0) 2 3
@@ -135,6 +136,10 @@ assert. 70 71 72 -: get__mydict <"(0) 8 8
 assert. 90 91 92 -: get__mydict <"(0) 9 9
 assert. 1 -: del__mydict <"(0) 8 8
 assert. 1 -: del__mydict <"(0) 9 9
+destroy__mydict ''
+mydict =. 'jdict' conew~ index_type , < 'kt';'literal'
+(i.50) put__mydict 50{.a.
+50 -: count__mydict ''
 destroy__mydict ''
 EMPTY
 }}"1

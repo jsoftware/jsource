@@ -280,7 +280,7 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
  // remaining code is common to create & resize
 
  // box has the size parameters.  Audit & install into dic, overwriting anything that was copied.
- ASSERT(AR(box)<=1,EVRANK) ASSERT(BETWEENC(AN(box),2,3),EVLENGTH) if(!AT(box)&INT)RZ(box=ccvt(INT,box,0));  // sizes. must be box of 3 integers
+ ASSERT(AR(box)<=1,EVRANK) ASSERT(BETWEENC(AN(box),2,3),EVLENGTH) if(!(AT(box)&INT))RZ(box=ccvt(INT,box,0));  // sizes. must be box of 3 integers
  I redblack=!!(flags&DICFRB);  // if only min,max, that's a red/black tree
  UI hashsiz=((DIC*)z)->bloc.hashsiz=redblack?0:IAV(box)[2];   // move hashsiz, which overwrites flags/lgminsiz/hashelesiz; 0 if no hash
  ((DIC*)z)->bloc.lgminsiz=CTLZI(UIAV(box)[0]|1); UI maxeles=IAV(box)[1]; ASSERT((I)maxeles>0,EVDOMAIN)   // save min size, get max# kvs
@@ -290,6 +290,7 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
   hashelesiz=((DIC*)z)->bloc.hashelesiz=(CTLZI(maxeles+TREENRES-1)+1+1+(BB-1))>>LGBB;
   ASSERT(((DIC*)z)->bloc.hashelesiz!=0,EVDOMAIN)  // red/black trees don't support symbols
  }else{   // hash, nothing reserved in index
+  ASSERT((I)hashsiz>=0,EVDOMAIN)  // negative size would pass the next test as a huge unsigned number
   ASSERT(hashsiz>(maxeles+(maxeles>>4)),EVDEADLOCK)  // min, max, hash sizes.  Hash at least 6% spare
   hashelesiz=((DIC*)z)->bloc.hashelesiz=(CTLZI(maxeles+HASHNRES-1)+1+(BB-1))>>LGBB;
  }
@@ -300,7 +301,7 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
  // separately, being enough to point to an UNBIASED slot and not enough to overflow the length.  Also, the chain length must not change over a resize.
  // For simplicity, we just use 4-byte empty chains unless the key is shorter than that.
  // We must bias/unbias these indexes for use in the hash/tree.
- if(unlikely(((DIC*)z)->bloc.kbytelen<4)){((DIC*)z)->bloc.emptysiz=((DIC*)z)->bloc.kbytelen; maxeles=MIN(maxeles,(UI)1<<(((DIC*)z)->bloc.kbytelen*SZI));}  // no need to allow for more elements than addressable keypoints.  Use chain len of 4 unless key shorter
+ if(unlikely(((DIC*)z)->bloc.kbytelen<4)){((DIC*)z)->bloc.emptysiz=((DIC*)z)->bloc.kbytelen; maxeles=MIN(maxeles,(UI)1<<(((DIC*)z)->bloc.kbytelen*BB));}  // no need to allow for more elements than addressable keypoints.  Use chain len of 4 unless key shorter
  else((DIC*)z)->bloc.emptysiz=4;   // not short key, use convenient chain length
 
  // allocate & protect hash/keys/vals, and put all keys on the empty chain

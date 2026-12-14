@@ -933,7 +933,7 @@ static DF2(jtdicput){DF12IP;A z;
   }
  }else{
   // fall through for multiple keys, or user functions
-  I cf=MIN(af,wf); ASSERTAGREE(AS(a)+af-cf,AS(w)+wf-cf,cf)  // frames must be suffixes
+  ASSERT(af<=wf,EVLENGTH) ASSERTAGREE(AS(a),AS(w)+wf-af,af)  // value frame must be a suffix of the key frame
   if(unlikely(AN(w)==0)){R mtm;}  // if no keys, return empty fast
   if(unlikely((AT(w)&kt)==0))RZ(w=ccvt(kt,w,0)) if(unlikely((AT(a)&vt)==0)&&likely(vt!=0))RZ(a=ccvt(vt,a,0))  // convert type of k and v if needed.  Agreement error has priority over type
   I kn; PROD(kn,wf,AS(w)) I vn; PROD(vn,af,AS(a))   // kn = number of keys to be looked up  vn=#values to be looked up
@@ -1683,7 +1683,7 @@ static DF2(jtdicputo){DF12IP;
  I vt=dic->bloc.vtype; I vr=AN(dic->bloc.vshape), *vs=IAV1(dic->bloc.vshape);   // value info
  I wf=AR(w)-kr; ASSERT(wf>=0,EVRANK) ASSERTAGREE(AS(w)+wf,ks,kr)   // w must be a single key or an array of them, with correct shape
  I af=AR(a)-vr; ASSERT(af>=0,EVRANK) ASSERTAGREE(AS(a)+af,vs,vr)   // v must be a single value or an array of them, with correct shape
- I cf=MIN(af,wf); ASSERTAGREE(AS(a)+af-cf,AS(w)+wf-cf,cf)  // frames must be suffixes
+ ASSERT(af<=wf,EVLENGTH) ASSERTAGREE(AS(a),AS(w)+wf-af,af)  // value frame must be a suffix of the key frame
  if(unlikely(AN(w)==0)){R mtm;}  // if no keys, return empty fast
  if(unlikely((AT(w)&kt)==0))RZ(w=ccvt(kt,w,0)) if(unlikely((AT(a)&vt)==0))RZ(a=ccvt(vt,a,0))  // convert type of k and v if needed
  I kn; PROD(kn,wf,AS(w)) I vn; PROD(vn,af,AS(a))   // kn = number of keys to be looked up  vn=#values to be looked up

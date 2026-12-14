@@ -160,6 +160,34 @@ assert. (2 3 3 $ i. 9) -: get__d i. 2 2
 destroy__d ''
 }}@> INDEX_TYPES
 
+{{
+d =. y conew 'jdict'
+assert. 'length error' -: (i. 0) put__d GetError 5
+assert. 'length error' -: (2 0 $ 0) put__d GetError 5
+assert. 'length error' -: (0 3 $ 0) put__d GetError 5 6 7
+assert. 'length error' -: 1 2 3 put__d GetError 5
+assert. 'length error' -: (2 2 $ 4 5 6 7) put__d GetError 1 2
+assert. 0 -: count__d ''
+7 put__d 1 2 3
+(1 2) put__d 2 2 $ 4 5 6 7
+(i. 0) put__d i. 0
+(0 3 $ 0) put__d 0 3 $ 0
+5 put__d i. 0
+assert. 7 -: count__d ''
+assert. 7 7 7 1 2 1 2 -: get__d 1 2 3 4 5 6 7
+destroy__d ''
+d =. 'jdict' conew~ y ,&< 'valueshape' ; 0
+(i. 0) put__d 5
+'' put__d 6 7
+(2 0 $ 0) put__d 8 9
+assert. 'length error' -: (0 0 $ 0) put__d GetError 1
+assert. 'length error' -: (3 0 $ 0) put__d GetError 1
+assert. 1 1 1 1 1 0 -: has__d 5 6 7 8 9 1
+assert. 5 -: count__d ''
+destroy__d ''
+EMPTY
+}}@> INDEX_TYPES
+
 NB. DESTROY.
 
 {{

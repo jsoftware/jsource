@@ -911,6 +911,20 @@ put_xxx~ i. 1000
 s1 =: 7!:0''
 1024 > s1-s0
 
+NB. Boxed keys holding empty arrays
+a =: (1 1$3x);(i.0 3);(0 2$0);(3 0$0);(,5);2 2$1
+d =: 'jdict' conew~ 'tree',&<'kt';'boxed'
+(i.6) put__d a
+(i.6) -: get__d a
+1 1 0 -: has__d (0 3$'');(0 2$0);0 5$0
+4 2 1 3 5 0 -: 1 {:: items__d ''
+destroy__d ''
+d =: 'jdict' conew~ 'hash',&<'kt';'boxed'
+(i.6) put__d a
+(i.6) -: get__d a
+1 1 0 -: has__d (0 3$'');(0 2$0);0 5$0
+destroy__d ''
+
 NB. Leak test.
 {{
  f =. {{

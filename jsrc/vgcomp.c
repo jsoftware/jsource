@@ -76,8 +76,15 @@ I jtcompare(J jt,A a,A w){C*av,*wv;I c,d,j,m,t;F1PREFJT;
  I ar=AR(a), wr=AR(w); if(unlikely(ar!=wr))R RETGT(ar>wr);  // unequal ranks, higher rank is bigger
  I *as=AS(a), *ws=AS(w);  // pointers to shapes
  // If the shapes are different, we compare leading items of the first cell (if all are equal, the longer arg comes last).  The item of the cell is the largest one where args have the same shape.
- I negifaislong=0;  // negative if a has the longer cell, 0 if all ranks =, neg if w longer.  Init to 0 in case atoms
+ I negifaislong=0;  // negative if a has the longer cell, 0 if shapes are equal, positive if w longer.  Init to 0 in case atoms
  m=1; DQ(ar, m*=MIN(as[i],ws[i]); if((negifaislong=ws[i]-as[i])!=0)break;)  // count size of largest cell whose items are the same shape
+ if(unlikely(!an|!wn)){  // empty arg has no atoms
+  DO(ar,
+   if(as[i]!=ws[i])negifaislong=ws[i]-as[i];  // keep the last difference so far including on the axis with 0
+   if(!as[i]|!ws[i])break;  // past the first 0 there are no items, so later axes don't count
+  )
+  R SGNTO0(negifaislong)-SGNTO0(-negifaislong);  // if no difference was found then both are empty and negifaislong from the m loop above decides
+ }
  if(unlikely(TYPESNE(t,at)))RZ(a=cvt(t,a));  // convert to common types
  if(unlikely(TYPESNE(t,wt)))RZ(w=cvt(t,w));
  av=CAV(a); wv=CAV(w);

@@ -32,6 +32,7 @@ assert. 'length error' -: 'jdict' conew~ GetError y , < 'keyshape' ; 2 0 2
 assert. 'length error' -: 'jdict' conew~ GetError y , < 'keyshape' ; 0
 assert. 'length error' -: 'jdict' conew~ GetError y , < 'valueshape' ; 7 0
 assert. 'length error' -: 'jdict' conew~ GetError y , < 'valueshape' ; 0 0
+assert. 'domain error' -: 'jdict' conew~ GetError y , <_2]\'initcapacity';4;'occupancy';_0.5
 coreset ''
 jdict =. 'jdict' conew~ 'hash' ,&< 'keyhash' ,&< _1"0`''
 'domain error' -: put__jdict GetError~ 7
@@ -53,7 +54,7 @@ NB. BASIC.
 
 test_basic1 =: {{
 'index_type keyhash keycompare' =. <"0 y
-params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4) , ('kt' ; 'integer') , ('vs' ; 3) , ('ks' ; 2) ,: ('vt' ; 4)
+params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4.0) , ('kt' ; 'integer') , ('vs' ; 3) , ('ks' ; 2) ,: ('vt' ; 4)
 mydict =. params conew 'jdict'
 assert. 0 -: count__mydict ''
 1 2 3 put__mydict 2 3
@@ -107,7 +108,7 @@ EMPTY
 
 test_basic2 =: {{
 'index_type keyhash keycompare' =. <"0 y
-params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4) , ('keytype' ; 'boxed') , ('valueshape' ; 3) , ('keyshape' ; 2) ,: ('valuetype' ; 4)
+params =. index_type , < ('keyhash' ,&< keyhash) , ('keycompare' ,&< keycompare) , ('initcapacity' ; 4x) , ('keytype' ; 'boxed') , ('valueshape' ; 3) , ('keyshape' ; 2) ,: ('valuetype' ; 4)
 mydict =. params conew 'jdict'
 1 2 3 put__mydict <"(0) 2 3
 assert. 1 2 3 -: get__mydict <"(0) 2 3
@@ -136,6 +137,10 @@ assert. 90 91 92 -: get__mydict <"(0) 9 9
 assert. 1 -: del__mydict <"(0) 8 8
 assert. 1 -: del__mydict <"(0) 9 9
 destroy__mydict ''
+mydict =. 'jdict' conew~ index_type , < 'kt';'literal'
+(i.50) put__mydict 50{.a.
+50 -: count__mydict ''
+destroy__mydict ''
 EMPTY
 }}"1
 
@@ -153,6 +158,34 @@ d =. 'jdict' conew~ y ,&< ('keyshape' ; 2) ,: 'valueshape' ; 3 3
 (i. 3 3) put__d i. 3 2
 assert. (2 3 3 $ i. 9) -: get__d i. 2 2
 destroy__d ''
+}}@> INDEX_TYPES
+
+{{
+d =. y conew 'jdict'
+assert. 'length error' -: (i. 0) put__d GetError 5
+assert. 'length error' -: (2 0 $ 0) put__d GetError 5
+assert. 'length error' -: (0 3 $ 0) put__d GetError 5 6 7
+assert. 'length error' -: 1 2 3 put__d GetError 5
+assert. 'length error' -: (2 2 $ 4 5 6 7) put__d GetError 1 2
+assert. 0 -: count__d ''
+7 put__d 1 2 3
+(1 2) put__d 2 2 $ 4 5 6 7
+(i. 0) put__d i. 0
+(0 3 $ 0) put__d 0 3 $ 0
+5 put__d i. 0
+assert. 7 -: count__d ''
+assert. 7 7 7 1 2 1 2 -: get__d 1 2 3 4 5 6 7
+destroy__d ''
+d =. 'jdict' conew~ y ,&< 'valueshape' ; 0
+(i. 0) put__d 5
+'' put__d 6 7
+(2 0 $ 0) put__d 8 9
+assert. 'length error' -: (0 0 $ 0) put__d GetError 1
+assert. 'length error' -: (3 0 $ 0) put__d GetError 1
+assert. 1 1 1 1 1 0 -: has__d 5 6 7 8 9 1
+assert. 5 -: count__d ''
+destroy__d ''
+EMPTY
 }}@> INDEX_TYPES
 
 NB. DESTROY.
@@ -877,6 +910,20 @@ put_xxx~ i. 1000
 1: close_xxx''
 s1 =: 7!:0''
 1024 > s1-s0
+
+NB. Boxed keys holding empty arrays
+a =: (1 1$3x);(i.0 3);(0 2$0);(3 0$0);(,5);2 2$1
+d =: 'jdict' conew~ 'tree',&<'kt';'boxed'
+(i.6) put__d a
+(i.6) -: get__d a
+1 1 0 -: has__d (0 3$'');(0 2$0);0 5$0
+4 2 1 3 5 0 -: 1 {:: items__d ''
+destroy__d ''
+d =: 'jdict' conew~ 'hash',&<'kt';'boxed'
+(i.6) put__d a
+(i.6) -: get__d a
+1 1 0 -: has__d (0 3$'');(0 2$0);0 5$0
+destroy__d ''
 
 NB. Leak test.
 {{

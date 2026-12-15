@@ -37,11 +37,13 @@ dir %B%
 IF "%USE_EMU_AVX%"=="0" GOTO L01F
 IF "%USE_PYXES%"=="0" GOTO L01F
 IF "%_DEBUG%"=="3" GOTO L01K
-%B%\jconsole -lib javx2.dll script\testga.ijs
+@rem %B%\jconsole -lib javx2.dll script\testga.ijs
+%B%\jconsole script\testga.ijs
 IF %ERRORLEVEL% NEQ 0 EXIT /b 1
 GOTO L01F
 :L01K
-%DEBUGCMD% -b -o run -k bt -k quit -- %B%\jconsole.exe -lib javx2.dll script\testga.ijs
+@rem %DEBUGCMD% -b -o run -k bt -k quit -- %B%\jconsole.exe -lib javx2.dll script\testga.ijs
+%DEBUGCMD% -b -o run -k bt -k quit -- %B%\jconsole.exe script\testga.ijs
 IF %ERRORLEVEL% NEQ 0 EXIT /b 1
 :L01F
 IF "%_DEBUG%"=="3" GOTO L01H

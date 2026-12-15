@@ -325,7 +325,16 @@ n01cdf=: -: @: >: @: erf @: ((%:0.5)&*)   NB. CDF of N(0,1)
 1e_15 > | (n01cdf 2.0) - 0.977249868051821
 
 
-
+'rank error' -: 1 2 (2 2&$ H. 1) etx 0.5
+'domain error' -: 1 2 {{1 + 'a'}} H. 1 etx 0.5
+'domain error' -: 1 2 (1 H. 1) etx 'a'
+'domain error' -: 0 1 % H. 1 2 etx <'a'
+'domain error' -: 0 (1 H. 1) etx 'a'
+'domain error' -: 0 0 % H. 1 2 etx <'a'
+'domain error' -: 0 (1 H. 1) etx 2 2$'ab'
+'domain error' -: 1 H. 1 etx 'a'
+(0$0) -: (i.0) 1 H. 1 'a'
+(0$0) -: 1 (1 H. 1) ''
 
 4!:55 ;:'a z'
 epilog''

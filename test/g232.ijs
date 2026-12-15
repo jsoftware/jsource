@@ -344,6 +344,17 @@ NB. boxed
 'index error'  -: (<2 2)  |: etx i.3 4
 'index error'  -: (i.2 3) |: etx i.3 4
 
+'rank error' -: (0 ; i.1 0) |: etx i.3
+'rank error' -: (0 ; ,:1 2) |: etx i.2 3 4
+'rank error' -: (<2 1$0 1) |: etx i.3 3
+'rank error' -: (<1 1 1$0) |: etx i.2 2
+'rank error' -: (<,:'ab') |: etx i.2 2
+'rank error' -: (2 1$0 1;<1 1$0) |: etx i.2 2
+'rank error' -: (<1 1$0) |:"1 etx i.2 2
+'rank error' -: (<1 1$0) |: etx $. i.2 2
+(1 0 |: i.2 3) -: (<0) |: i.2 3
+((0;1) |: i.2 3 4) -: (0;'';1;0$0) |: i.2 3 4
+(i.2 3) -: (0$a:) |: i.2 3
 
 NB. |:"r ----------------------------------------------------------------
 

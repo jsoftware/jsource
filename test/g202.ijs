@@ -416,7 +416,7 @@ _1 _1 0 0 -: _2 #.^:_1 ] 4
 _1 0j1 _1 -: 0j2 #.^:_1 ] 1
 0 0 _1 -: 0j2 #.^:_1 ] _1
 
-
+1r3 -: 3x&*^:_1 ] 1  NB. The inverse takes a retry, which was suppressed
 
 NB. arm64 cpu.
 f=: ([^:2 ]) f.

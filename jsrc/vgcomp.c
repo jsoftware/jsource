@@ -77,30 +77,32 @@ I jtcompare(J jt,A a,A w){C*av,*wv;I c,d,j,m,t;F1PREFJT;
  I *as=AS(a), *ws=AS(w);  // pointers to shapes
  // If the shapes are different, we compare leading items of the first cell (if all are equal, the longer arg comes last).  The item of the cell is the largest one where args have the same shape.
  I negifaislong=0;  // negative if a has the longer cell, 0 if shapes are equal, positive if w longer.  Init to 0 in case atoms
+// obsolete    if(as[i]!=ws[i])negifaislong=ws[i]-as[i];  // keep the last difference so far including on the axis with 0
+// obsolete    if(!as[i]|!ws[i])break;  // past the first 0 there are no items, so later axes don't count
+// obsolete   )
+// obsolete   R SGNTO0(negifaislong)-SGNTO0(-negifaislong);  // if no difference was found then both are empty and negifaislong from the m loop above decides
  m=1; DQ(ar, m*=MIN(as[i],ws[i]); if((negifaislong=ws[i]-as[i])!=0)break;)  // count size of largest cell whose items are the same shape
- if(unlikely(!an|!wn)){  // empty arg has no atoms
-  DO(ar,
-   if(as[i]!=ws[i])negifaislong=ws[i]-as[i];  // keep the last difference so far including on the axis with 0
-   if(!as[i]|!ws[i])break;  // past the first 0 there are no items, so later axes don't count
-  )
-  R SGNTO0(negifaislong)-SGNTO0(-negifaislong);  // if no difference was found then both are empty and negifaislong from the m loop above decides
- }
- if(unlikely(TYPESNE(t,at)))RZ(a=cvt(t,a));  // convert to common types
- if(unlikely(TYPESNE(t,wt)))RZ(w=cvt(t,w));
- av=CAV(a); wv=CAV(w);
- switch(CTTZ(t)){
- case INTX:  COMPLOOQ (I, m  );         break;
- default:   COMPLOOQ (UC,m  );         break;
- case C2TX:  COMPLOOQ (US,m  );         break;
- case C4TX:  COMPLOOQ (C4,m  );         break;
- case FLX:   COMPLOOQ (D, m  );         break;
- case QPX:
- case CMPXX: COMPLOOQ (D, m+m);         break;
- case XNUMX: COMPLOOQG(X, m, xcompare); break;
- case RATX:  COMPLOOQG(Q, m, QCOMP   ); break;
- case INT2X:  COMPLOOQ (I2, m  );         break;
- case INT4X:  COMPLOOQ (I4, m  );         break;
- case BOXX:  {COMPDCLQ(A);I j; STACKCHKOFL if(x!=y)DO(m, if(j=jtcompare(jtfg,x[i],y[i]))R j;);} break;
+ if(unlikely(((an-1)|(wn-1))<0)){I i;  // empty arg has no atoms
+  // An arg is empty.  There can be no comparing of items; whichever arg has the earlier 0 is considered to have lost the comparison at that point; if both hit 0 at the same time, keep negifaislong from above to choose larger later item
+  for(i=0;;++i){if(((as[i]-1)|(ws[i]-1))<0){negifaislong=ws[i]-as[i]?ws[i]-as[i]:negifaislong; break;}}  // whe we hit a 0 (which must be there), exit with negifaislong set
+ }else{
+  if(unlikely(TYPESNE(t,at)))RZ(a=cvt(t,a));  // convert to common types
+  if(unlikely(TYPESNE(t,wt)))RZ(w=cvt(t,w));
+  av=CAV(a); wv=CAV(w);
+  switch(CTTZ(t)){
+  case INTX:  COMPLOOQ (I, m  );         break;
+  default:   COMPLOOQ (UC,m  );         break;
+  case C2TX:  COMPLOOQ (US,m  );         break;
+  case C4TX:  COMPLOOQ (C4,m  );         break;
+  case FLX:   COMPLOOQ (D, m  );         break;
+  case QPX:
+  case CMPXX: COMPLOOQ (D, m+m);         break;
+  case XNUMX: COMPLOOQG(X, m, xcompare); break;
+  case RATX:  COMPLOOQG(Q, m, QCOMP   ); break;
+  case INT2X:  COMPLOOQ (I2, m  );         break;
+  case INT4X:  COMPLOOQ (I4, m  );         break;
+  case BOXX:  {COMPDCLQ(A);I j; STACKCHKOFL if(x!=y)DO(m, if(j=jtcompare(jtfg,x[i],y[i]))R j;);} break;
+  }
  }
  // falling though, we must have equality on the compared part
  R SGNTO0(negifaislong)-SGNTO0(-negifaislong);  // the longer is higher, 0 if equal length

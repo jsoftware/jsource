@@ -282,7 +282,7 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
  // box has the size parameters.  Audit & install into dic, overwriting anything that was copied.
  ASSERT(AR(box)<=1,EVRANK) ASSERT(BETWEENC(AN(box),2,3),EVLENGTH) if(!(AT(box)&INT))RZ(box=ccvt(INT,box,0));  // sizes. must be box of 3 integers
  I redblack=!!(flags&DICFRB);  // if only min,max, that's a red/black tree
- UI hashsiz=((DIC*)z)->bloc.hashsiz=redblack?0:IAV(box)[2];   // move hashsiz, which overwrites flags/lgminsiz/hashelesiz; 0 if no hash
+ UI hashsiz=((DIC*)z)->bloc.hashsiz=redblack?0:IAV(box)[2];   // move hashsiz, which overwrites flags/lgminsiz/hashelesiz; 0 if not hash
  ((DIC*)z)->bloc.lgminsiz=CTLZI(UIAV(box)[0]|1); UI maxeles=IAV(box)[1]; ASSERT((I)maxeles>0,EVDOMAIN)   // save min size, get max# kvs
  UI hashelesiz;   // length of a kv index, in the hashtable or tree: max slot#, plus reserved (empty/tombstone/birthstone).  Subtract 1 for max code point.  top bit#+1 is #bits we need; round that up to #bytes
  if(redblack){

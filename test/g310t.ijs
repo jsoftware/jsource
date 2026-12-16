@@ -211,7 +211,7 @@ ar=: 13 : ' ''There are '',(":#  y ),'' Mutation_States on this plate.'''
 ar=: 13 : ' ''There are '',(":#  y ),'' Mutation_States on this plate.'''	
 ar=: 13 : ' ''There are '',(":#  y ),'' Mutation_States on this plate.'''	
 ar=: 13 : ' ''There are '',(":#  y ),'' Mutation_States on this plate.'''	
-
+ar=: 13 : '% 2x'
 
 
 

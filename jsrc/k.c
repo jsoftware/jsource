@@ -1035,8 +1035,8 @@ F1(jticvt){F12IP;A z;D*v,x;I i,n,*u;
 }
 
 A jtpcvt(J jt,I t,A w){
- A z; WITHJTJERROFF(z=ccvt(t,w,0);) RESETERR; R z?z:w;
-}    /* convert w to type t, if possible, otherwise just return w.  Leave ranks unaffected */
+ A z; WITHJTJERROFF(z=ccvt(t,w,0);) R z?z:w;
+}    /* convert w to type t, if possible, otherwise just return w. */
 
 #if !(C_VIAVX)
 F1(jtcvt0){F12IP;I n,t;D *u;

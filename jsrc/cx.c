@@ -1133,7 +1133,7 @@ I pppp(J jt, A l, A c){I j; A fragbuf[20], *fragv=fragbuf+1; I fragl=sizeof(frag
       if(fragl<rparx-startx-1){A fb; GATV0(fb,INT,rparx-startx-1,0) fragv=AAV0(fb); fragl=AN(fb);}  // if the fragment buffer isn't big enough, allocate a new one
       DO(rparx-startx-1, fragv[i]=QCSENTTYPE(lvv[startx+i+1])==QCVERB?QCINSTALLTYPE(ds(CCAP),QCVERB):lvv[startx+i+1];)  // copy the fragment, not including (), with verbs replaced
       // parse the temp for error, which will usually be an attempt to execute a verb
-      WITHJTJERROFF(parseok=(I)parsea(fragv,rparx-startx-1);)    // trial parse, no msg formatting needed.   Remember if it was OK
+      WITHMSGSOFF(parseok,(I)parsea(fragv,rparx-startx-1));    // trial parse, no msg formatting needed.   Remember if it was OK
      }
      if(parseok){
       // no error: parse the actual () block.  (( )) may fail, which is a real error.  Ignore errors in () which are usually [:

@@ -1125,7 +1125,7 @@ I pppp(J jt, A l, A c){I j; A fragbuf[20], *fragv=fragbuf+1; I fragl=sizeof(frag
      if((sflags&6) && !(startx+4==rparx && (QCSENTTYPE(lvv[startx+1])==QCNOUN) && (QCSENTTYPE(lvv[startx+3])==QCNOUN) && ((sflags&4)||(AT(QCWORD(lvv[startx+3]))&LIT))))goto parseerr;  // noun w, and string unless !:
      // See if the () block was a (( )) block.  If it is, we will execute it even if it contains verbs, as long as none is unsafe
      I doublep = ~sflags & ((rparx+1<endx) && (QCSENTTYPE(lvv[rparx+1])==QCRPAR) && (startx>0) && (QCSENTTYPE(lvv[startx-1])==QCLPAR));  // is (( ))?  but only if no unsafe verbs
-     I parseok=doublep;  // indic OK to run parse
+     A parseok=(A)doublep;  // indic OK to run full parse
      if(doublep){--startx, ++rparx;  // (( )), expand the look to include outer ()
      }else{
       // Not (( )).  We have to make sure no verbs in the fragment will be executed.  They might have side effects, such as increased space usage.
@@ -1133,9 +1133,9 @@ I pppp(J jt, A l, A c){I j; A fragbuf[20], *fragv=fragbuf+1; I fragl=sizeof(frag
       if(fragl<rparx-startx-1){A fb; GATV0(fb,INT,rparx-startx-1,0) fragv=AAV0(fb); fragl=AN(fb);}  // if the fragment buffer isn't big enough, allocate a new one
       DO(rparx-startx-1, fragv[i]=QCSENTTYPE(lvv[startx+i+1])==QCVERB?QCINSTALLTYPE(ds(CCAP),QCVERB):lvv[startx+i+1];)  // copy the fragment, not including (), with verbs replaced
       // parse the temp for error, which will usually be an attempt to execute a verb
-      WITHMSGSOFF(parseok,(I)parsea(fragv,rparx-startx-1));    // trial parse, no msg formatting needed.   Remember if it was OK
+      WITHMSGSOFF(parseok,parsea(fragv,rparx-startx-1));    // trial parse, no msg formatting needed.   Remember if it was OK
      }
-     if(parseok){
+     if(parseok!=0){
       // no error: parse the actual () block.  (( )) may fail, which is a real error.  Ignore errors in () which are usually [:
       // mark the block as PPPP if it will need extra parens: (( )) or noun or non-noun & not invisible modifier, which always has ( ) added
       A pfrag; pfrag=parsea(&lvv[startx+1],rparx-startx-1); if(unlikely(pfrag==0)){goto parseerr;}  // Ignore any error.  If we are running verbs, it could be a real error, but it's hard to give a good msg, so wait till run time

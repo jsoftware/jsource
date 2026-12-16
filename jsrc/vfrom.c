@@ -674,7 +674,7 @@ static F2(jtmapx);
 static EVERYFS(mapxself,0,jtmapx,0,VFLAGNONE)
 
 static F2(jtmapx){F12IP;A z1,z2,z3;
- ARGCHK2(a,w);
+ ARGCHK2(a,w); STACKCHKOFL
  if(!(BOX&AT(w)))R ope(a);
  RZ(z1=catalog(every(shape(w),ds(CIOTA))));  // create index list of each box
  z2=IRS1(jtbox,jt,z1,0,0);

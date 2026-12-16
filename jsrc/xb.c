@@ -147,8 +147,9 @@ static I bsize(J jt,B d,B tb,I t,I n,I r){
 static I bsizer(J jt,B d,B tb,A w){A *wv=AAV(w);
  I totalsize = bsize(jt,d,tb&&!ISGMP(w), AT(w), BSZ(d, w), AR(w));
  I t= AT(w); if((t&DIRECT)>0)R totalsize;
+ STACKCHKOFL
  I nchildren=AN(w)<<PEXT0(t,RATX,1);  // # subblocks
- DO(nchildren, totalsize+=bsizer(jt,d,tb,C(wv[i]));)
+ DO(nchildren, I s; RZ(s=bsizer(jt,d,tb,C(wv[i]))); ASSERT(!__builtin_add_overflow(totalsize,s,&totalsize),EVLIMIT))
  R totalsize;
 }
 
@@ -330,7 +331,8 @@ static C* jtbrepfill(J jt,B b,B d,A w,C *zv){
  // Here for non-DIRECT values.  These recur through the boxes
  // we have already written the header for the indirect block.  Skip over the indirect pointers; they will be replaced by
  // offsets to each block
- A *wv=AAV(w); 
+ STACKCHKOFL
+ A *wv=AAV(w);
  n<<=PEXT0(t,RATX,1);  // if RAT, double the number of indirects
  C* zvx=zv; zv += n*kk;  // save start of index, step over index
  // move in the blocks: first the offset, writing over the indirect block, then the data
@@ -351,7 +353,7 @@ static A jtbrep(J jt,B b,B d,A w){
  ARGCHK1(w);
  I t=AT(w); 
  if(unlikely(ISSPARSE(t)))R breps(b,d,w);  // sparse separately
- A y;I sz=bsizer(jt,d,1,w);GATV0(y,LIT,sz,1); // allocate entire result
+ A y;I sz; RZ(sz=bsizer(jt,d,1,w)); GATV0(y,LIT,sz,1); // allocate entire result
  RZ(jtbrepfill(jt,b,d,w,CAV1(y)));   // fill it
  R y;  // return it
 }

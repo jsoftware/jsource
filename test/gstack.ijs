@@ -147,6 +147,10 @@ NB. Tests.
 'stack error' -: <;.2 etx a  NB. u;.2 a
 'stack error' -: <;._2 etx a NB. u;._2 a
 'stack error' -: b1 =!.0 etx b2
+'stack error' -: 3!:1 etx b1
+'stack error' -: 3!:3 etx b1
+'stack error' -: 128!:8 etx b1
+(-: 3!:2@:(3!:1)) <^:100 ] 1
 
 (;: '3 :') -.@-: (;: '3:')   NB. failed once
 

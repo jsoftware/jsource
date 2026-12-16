@@ -91,10 +91,11 @@ DF2(jtqhash12){DF12IP; I hsiz; UI crc;
  if((AT(w)&DIRECT)>0){ // Direct value, calculate CRC of atoms
   crc=hic(AN(w)<<bplg(AT(w)),UCAV(w));  // sign-extend result if needed to make 64-bit and 32-bit the same numeric value
  }else{   // not DIRECT, calculate CRC of component CRCs
+  STACKCHKOFL
   crc=-1;  // where we accumulate CRC
   I lpct=AN(w)<<PEXT0(AT(w),RATX,1);  // number of component values
   A *av=AAV(w);  // pointer to subvalues
-  DQ(lpct, crc=CRC32L(crc,i0(jtqhash12(jt,zeroionei(0),C(*av),self))); ++av;)  // recur
+  DQ(lpct, A h; RZ(h=jtqhash12(jt,zeroionei(0),C(*av),self)); crc=CRC32L(crc,i0(h)); ++av;)  // recur
  }
 #if SY_64
  if(hsiz)crc=(crc*(UI)hsiz)>>32;   // convert hash to user's range

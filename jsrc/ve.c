@@ -851,8 +851,9 @@ F1(jtabase1){F12IP;A d,z;B*zv;I c,n,p,r,t,*v;UI x;
  // return (($w),0)($,)w; if Boolean, return (($w),1)($,)w
  if((-n&SGNIFNOT(t,B01X))>=0)R reshape(apip(shape(w),zeroionei(n!=0)),w);
  if(!(t&INT)){
-  // Not integer.  Calculate # digits-1 as d = 2 <.@^. 1 >. >./ | , w  
-  dfv2(d,num(2),maximum(zeroionei(1),aslash(CMAX,mag(ravel(w)))),atop(ds(CFLOOR),ds(CLOG)));
+  // Not integer.  Calculate # digits-1 as d = 2 <.@^. 1 >. >./ | , w
+  A m; RZ(m=aslash(CMAX,mag(ravel(w)))); if(t&RAT)RZ(m=floor1(m)); // RAT: float log + tolerant <. overcounts just below 2^k.  <.@^. of extended <.m is exact
+  dfv2(d,num(2),maximum(zeroionei(1),m),atop(ds(CFLOOR),ds(CLOG)));
   // Calculate z = ((1+d)$2) #: w
   RZ(z=abase2(reshape(increm(d),num(2)),w));
   // If not float, result is exact or complex; either way, keep it
@@ -881,7 +882,7 @@ DF2(jtabase2){DF12IP;A z;I an,ar,at,t,wn,wr,wt,zn;
  wn=AN(w); wr=AR(w); wt=AT(w);
  ASSERT(!ISSPARSE(at|wt),EVNONCE);
  if(1>ar)R residue(a,w);
- if(1==ar&&!((at|wt)&(NOUN-(B01+INT)))){I*av,d,r,*u,*wv,x,*zv;
+ if(1==ar&&!((at|wt)&(NOUN-(B01+INT)))){I*av,d,*u,*wv,x,*zv;
   // both types are int/boolean, and ar is a list
   {t=INT; if(!TYPESEQ(t,at)){RZ(a=cvt(t,a));} if(!TYPESEQ(t,wt)){RZ(w=cvt(t,w));}}  // convert args to compatible precisions, changing a and w if needed.  INT if both empty
   // If a ends with _1 followed by any number of 1, there will be overflow if w contains any imin.  Detect that very rare case
@@ -890,11 +891,11 @@ DF2(jtabase2){DF12IP;A z;I an,ar,at,t,wn,wr,wt,zn;
   if(d&&*zv==-1){zv=wv; DQ(wn, if(*--zv==IMIN){d=0; break;}) if(!d){RZ(a=cvt(FL,a)); R abase2(a,w);}}
   DPMULDE(an,wn,zn); GATV0(z,INT,zn,1+wr); MCISH(AS(z),AS(w),wr) AS(z)[wr]=an;  // allocate result area
   zv=zn+AVn(1+wr,z);
-  if((((2^an)-1)&(av[-2]-1)&-(d=av[-1]))<0){I d1,k;
+  if(an==2&&av[-2]==0&&(d=av[-1])>0){I d1,k;
    // Special case: a is (0,d) where d is positive
    if((d&(d1=d-1))==0){
     // d is a power of 2
-    k=CTTZ(d);  // k = #zeros below the 1 in d
+    k=CTTZI(d);  // k = #zeros below the 1 in d
     DQ(wn, x=*--wv; *--zv=x&d1; *--zv=x>>k;)
    }else{
     // d is not a power of 2
@@ -904,22 +905,27 @@ DF2(jtabase2){DF12IP;A z;I an,ar,at,t,wn,wr,wt,zn;
     // Because d is not a power of 2, this divide will not overflow & will yield a 63-bit unsigned fraction.
     I norm=CTLZI(d); norm=62-norm; I normd=d<<norm;
     // The following is a 128-bit/64-bit divide, which clang doesn't do right.  We end with a positive remainder, meaning the quotient is always biased <= the true quotient
-    D quo=42535295865117307932921825928971026432./(D)normd; UI quo63=(I)quo; quo63=quo>=9223372036854773760.?IMAX:quo63; I corr=(((unsigned __int128)0x2000000000000000<<64)-(unsigned __int128)normd*quo63)>>32;
+    D quo=42535295865117307932921825928971026432./(D)normd; UI quo63=quo>=9223372036854773760.?IMAX:(I)quo; I corr=(((unsigned __int128)0x2000000000000000<<64)-(unsigned __int128)normd*quo63)>>32;
     quo63+=(I)((corr*4294967296.)/(D)normd); corr=(((unsigned __int128)0x2000000000000000<<64)-(unsigned __int128)normd*quo63);
     while(corr<0){corr+=normd; --quo63;} while(corr>=normd){corr-=normd; ++quo63;}  // correct quotient to have small positive remainder
     // process each atom.  The long multiply is signed integer (binary point 0) * positive fraction (bp 62), leaving bp 62 in the product before normalizing for the original shift.  add 1/2 the multiplier to round
-    // the product, which will then always be the correct quotient
-    {I q,r,xs; DQ(wn, x=*--wv; q=((__int128)x*quo63+(quo63>>1))>>(125-norm); r=x-q*d; *--zv=r; *--zv=q;)} 
+    // the product.  q is then the floor quotient, except that for |x| near 2^63 it can be 1 too small or too big: then r is >=d or <0.  Correct q and r so that 0<=r<d
+    {I q,r,xs;
+     DQ(wn, x=*--wv; q=((__int128)x*quo63+(quo63>>1))>>(125-norm); r=(I)((UI)x-(UI)q*(UI)d);
+      if(unlikely((UI)r>=(UI)d)){if(r<0){r+=d; --q;}else{r-=d; ++q;}}
+      *--zv=r; *--zv=q;
+     )}
 #else
     // use integer division
-    {I q,r,xs; DQ(wn, x=*--wv; xs=REPSGN(x); q=(x-xs)/d+xs; r=x-q*d; *--zv=r; *--zv=q;)}  // remainder has same sign as dividend.  If neg, add 1, divide, sub 1 from quotient; then make remainder right
+    {I q,r,xs; DQ(wn, x=*--wv; xs=REPSGN(x); q=(x-xs)/d+xs; r=(I)((UI)x-(UI)q*(UI)d); *--zv=r; *--zv=q;)}  // remainder has same sign as dividend.  If neg, add 1, divide, sub 1 from quotient; then make remainder right
 #endif
    }
-  }else DQ(wn, x=*--wv; u=av; DQ(an, d=*--u; *--zv=r=remii(d,x); x=d?(x-r)/d:0;););
+  }else DQ(wn, x=*--wv; u=av; DQ(an, d=*--u; *--zv=remii(d,x); x=d?INTDIVF(x,d):0;););
   RETF(z);
  }
  {PROLOG(0070);A y,*zv;C*u,*yv;I k;
   F2RANK(1,0,jtabase2,self);
+  if(unlikely(!an))R residue(a,w); // no bases, x|y gives the empty result with the right type
   k=bpnoun(at); u=an*k+CAV(a);
   GA00(y,at,1,0); yv=CAV0(y);
   GATV0(z,BOX,an,1); zv=an+AAV1(z);

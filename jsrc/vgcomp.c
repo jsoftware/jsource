@@ -82,9 +82,9 @@ I jtcompare(J jt,A a,A w){C*av,*wv;I c,d,j,m,t;F1PREFJT;
 // obsolete   )
 // obsolete   R SGNTO0(negifaislong)-SGNTO0(-negifaislong);  // if no difference was found then both are empty and negifaislong from the m loop above decides
  m=1; DQ(ar, m*=MIN(as[i],ws[i]); if((negifaislong=ws[i]-as[i])!=0)break;)  // count size of largest cell whose items are the same shape
- if(unlikely(((an-1)|(wn-1))<0)){I i;  // empty arg has no atoms
-  // An arg is empty.  There can be no comparing of items; whichever arg has the earlier 0 is considered to have lost the comparison at that point; if both hit 0 at the same time, keep negifaislong from above to choose larger later item
-  for(i=0;;++i){if(((as[i]-1)|(ws[i]-1))<0){negifaislong=ws[i]-as[i]?ws[i]-as[i]:negifaislong; break;}}  // whe we hit a 0 (which must be there), exit with negifaislong set
+ if(unlikely(((an-1)|(wn-1))<0)){  // empty arg has no atoms
+  // An arg is empty.  There can be no comparing of items; whichever arg has the earlier 0 when the other arg has a non0 is considered to have lost the comparison at that point; if there is no such point, keep negifaislong from above to choose larger later item
+  DO(ar, if(((as[i]-1)^(ws[i]-1))<0){negifaislong=ws[i]-as[i]; break;})  // whe we hit 0 vs non0, exit; otherwise keep negifaislong from above
  }else{
   if(unlikely(TYPESNE(t,at)))RZ(a=cvt(t,a));  // convert to common types
   if(unlikely(TYPESNE(t,wt)))RZ(w=cvt(t,w));

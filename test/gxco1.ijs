@@ -499,11 +499,11 @@ _   -: 0 ^ _2x
 1r9 -: 3 ^ _2x 
 
 'limit error' -: 2 ^ etx 10^100x
-'out of memory' -: 7 ^ etx 2^62x
-'out of memory' -: _7 ^ etx 2^62x
-'out of memory' -: 100 ^ etx 2^61x
-'out of memory' -: 7x ^ etx 4611686018427387904
-'out of memory' -: 2 ^ etx 2^62x
+'out of memory' -: 7 ^ etx 2x^IF64{30 62
+'out of memory' -: _7 ^ etx 2x^IF64{30 62
+'out of memory' -: 100 ^ etx 2x^IF64{29 61
+'out of memory' -: 7x ^ etx <.2^IF64{30 62
+'out of memory' -: 2 ^ etx 2x^IF64{30 62
 (2^100x) -: 2 ^ 100x
 (7^1000x) -: */ 1000 # 7x
 
@@ -887,7 +887,7 @@ det=: -/ .*
 _ = _2x %: 0x
 10 = 3x <.@%: 1000x
 
-'out of memory' -: (2^62x) ! etx 2^64x
+'out of memory' -: (2x^IF64{30 62) ! etx 2x^IF64{32 64
 'out of memory' -: 1000000x ! etx 2^62x
 (10x ! 2^62x) -: (*/ (2^62x) - i.10) % ! 10x
 (1000x ! 2000x) -: (*/ 1001x + i.1000) % ! 1000x

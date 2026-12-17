@@ -29,6 +29,15 @@
    DQ(n-1, vecfn(~d,z+d,z,x,0,jt); z+=d; x+=d; ); z+=d;                     \
  }}retstmt}  /* for associative functions only */
 
+// The same for X and Q where pfx and vecfn can fail (x*y over the size limit or out of memory). Stop at the first error and return it
+#define PREFIXPFXERR(f,Tz,Tx,pfx,vecfn) \
+ AHDRP(f,Tz,Tx){I i;Tz v; \
+  if(d==1)DQ(m, *z++=v=*x++; DQ(n-1, *z=v=pfx(v,*x); if(unlikely(jt->jerr!=0)){HDR1JERR} ++z; ++x;)) \
+  else{for(i=0;i<m;++i){ \
+   DO(d, z[i]=x[i];); x+=d; \
+   DQ(n-1, I rc=vecfn(~d,z+d,z,x,0,jt); if(unlikely(rc!=EVOK))R rc; z+=d; x+=d; ); z+=d; \
+ }}R EVOK;}
+
 #define PREFIXNAN(f,Tz,Tx,pfx,vecfn)  \
  AHDRP(f,Tz,Tx){I i;Tz v;                                \
   NAN0;                                                               \
@@ -345,8 +354,8 @@ AHDRP(fn,D,D){I i; \
 }   /* for associative functions only */
 
 PREFIXNAN( pluspfxZ, Z, Z,  zplus, plusZZ  )
-PREFIXPFX( pluspfxX, X, X,  xplus, plusXX ,HDR1JERR; )
-PREFIXPFX( pluspfxQ, Q, Q,  qplus, plusQQ ,HDR1JERR; )
+PREFIXPFXERR( pluspfxX, X, X,  xplus, plusXX )
+PREFIXPFXERR( pluspfxQ, Q, Q,  qplus, plusQQ )
 static OP1XYZ(plus,I,I,I2,pfxplus)
 PREFIXPFX( pluspfxI2, I2, I2,  pfxplus, plusI2I2 , R EVOK; )
 static OP1XYZ(plus,I,I,I4,pfxplus)
@@ -354,8 +363,8 @@ PREFIXPFX( pluspfxI4, I4, I4,  pfxplus, plusI4I4 , R EVOK; )
 
 PREFIXPFX(tymespfxD, D, D,  TYMES, tymesDD ,R EVOK;  )
 PREFIXPFX(tymespfxZ, Z, Z,  ztymes, tymesZZ ,R EVOK;)
-PREFIXPFX(tymespfxX, X, X,  xtymes, tymesXX ,R EVOK;)
-PREFIXPFX(tymespfxQ, Q, Q,  qtymes, tymesQQ ,R EVOK;)
+PREFIXPFXERR(tymespfxX, X, X,  xtymes, tymesXX )
+PREFIXPFXERR(tymespfxQ, Q, Q,  qtymes, tymesQQ )
 
 PREFIXALT(minuspfxB, I, B,  MINUSPA, R EVOK;)
 PREALTNAN(minuspfxD, D, D,  MINUSPA)

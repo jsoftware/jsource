@@ -89,9 +89,9 @@ case "$jplatform/$j64x" in
   if [ -z "$CC" ]; then
    CC="$(xcrun --sdk iphonesimulator --find clang)"
    AR="$(xcrun --sdk iphonesimulator --find libtool)"
-   macmin="-isysroot $(xcrun --sdk iphonesimulator --show-sdk-path) -arch x86_64"
+   macmin="-isysroot $(xcrun --sdk iphonesimulator --show-sdk-path)"
   else
-   macmin="-arch x86_64"
+   macmin=""
   fi
   ;;
  darwin/j64arm)
@@ -289,9 +289,11 @@ esac
 
 case "$jplatform/$j64x" in
  */j64)
-  _SSE4_2="${_SSE4_2:=0}"
-  if [ $_SSE4_2 -eq 1 ]; then
-   common="$common -msse4.1 -msse4.2 "
+  if [ $j64x != "j64arm" ] && [ $j64x != "j64iphoneos" ] && [ $j64x != "j64iphonesimulator" ] ; then
+   _SSE4_2="${_SSE4_2:=0}"
+   if [ $_SSE4_2 -eq 1 ]; then
+    common="$common -msse4.2 "
+   fi
   fi
   ;;
 esac
@@ -580,6 +582,11 @@ else
  openssl/sha/asm/sha256-x86_64-nasm.o \
  openssl/sha/asm/sha512-x86_64-nasm.o "
 
+ SRC_ASM_WINARM64=" \
+ openssl/sha/asm/sha1-armv8-win64.o \
+ openssl/sha/asm/sha256-armv8-win64.o \
+ openssl/sha/asm/sha512-armv8-win64.o "
+
  SRC_ASM_WIN32=" \
  openssl/sha/asm/md5-586-nasm.o \
  openssl/sha/asm/keccak1600-mmx-nasm.o \
@@ -828,10 +835,19 @@ case "$jplatform/$j64x" in
 
  darwin/j64iphonesimulator) # iphone simulator
   TARGET=jamalgam
-  CFLAGS="$common $macmin -D IMPORTGMPLIB -msse4.1 -msse4.2 "
+  if [ $(uname -m) != "arm64" ]; then
+   CFLAGS="$common $macmin -D IMPORTGMPLIB -msse4.2 "
+  else
+   CFLAGS="$common $macmin -D IMPORTGMPLIB "
+  fi
   LDFLAGS=" -Wl,-stack_size,0xc00000 -lm $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
-  OBJS_AESNI=" aes-ni.o "
-  SRC_ASM="${SRC_ASM_MAC}"
+  if [ $(uname -m) != "arm64" ]; then
+   OBJS_AESNI=" aes-ni.o "
+   SRC_ASM="${SRC_ASM_MAC}"
+  else
+   OBJS_AESARM=" aes-arm.o "
+   SRC_ASM="${SRC_ASM_IOS}"
+  fi
   GASM_FLAGS="$macmin"
   FLAGS_BASE64=""
   ;;
@@ -879,7 +895,7 @@ case "$jplatform/$j64x" in
   fi
   WINDRES="${WINDRES:=windres}"
   TARGET=jamalgam
-  CFLAGS="$common -march=armv8-a+crc -Wno-incompatible-pointer-types -DNO_SHA_ASM $DOLECOM -D_FILE_OFFSET_BITS=64 -D_WIN32 -D_WIN64 "
+  CFLAGS="$common -march=armv8-a+crc -Wno-incompatible-pointer-types $DOLECOM -D_FILE_OFFSET_BITS=64 -D_WIN32 -D_WIN64 "
   CPPFLAGS="-fPIC $OPTLEVEL -falign-functions=4 -fvisibility=hidden $DOLECOM -D_FILE_OFFSET_BITS=64 -D_WIN32 -D_WIN64 -DJAMALGAM "
   LDFLAGS=" -Wl,--stack=0xc00000,--subsystem,console -Wl,--enable-stdcall-fixup -lm -static-libgcc -static-libstdc++ -Wl,-Bstatic -Wl,-Bdynamic -lole32 -ladvapi32 -loleaut32 -lsynchronization -luuid $LDTHREAD $LDOPENMP "
   if [ $jolecom -eq 1 ]; then
@@ -891,7 +907,7 @@ case "$jplatform/$j64x" in
   fi
   LIBJRES=" ../makevs/jconsole/jconsole.res "
   OBJS_AESARM=" aes-arm.o "
-  SRC_ASM=""
+  SRC_ASM="$SRC_ASM_WINARM64"
   OBJS_ASM=""
   GASM_FLAGS=""
   FLAGS_BASE64=" -DHAVE_NEON64=1 "
@@ -1035,7 +1051,7 @@ if [ ! -f ../jsrc/jversion.h ]; then
 fi
 
 mkdir -p ../bin/$jplatform/$j64x
-export LIBBACKTRACE BACKTRACE_OBJS CFLAGS CPPFLAGS LDFLAGS TARGET CFLAGS_SIMD GASM_FLAGS NASM NASM_FLAGS FLAGS_BASE64 DLLOBJS LIBJDEF LIBJRES WINDRES OBJS_BASE64 OBJS_FMA OBJS_AESNI OBJS_AESARM OBJS_SIMDUTF8 OBJS_PTHREADS4W WOBJS_ASM SRC_ASM OBJSLN jplatform j64x
+export LIBBACKTRACE BACKTRACE_OBJS CFLAGS CPPFLAGS LDFLAGS TARGET CFLAGS_SIMD GASM_FLAGS NASM NASM_FLAGS FLAGS_BASE64 DLLOBJS LIBJDEF LIBJRES WINDRES OBJS_BASE64 OBJS_FMA OBJS_AESNI OBJS_AESARM OBJS_SIMDUTF8 OBJS_PTHREADS4W OBJS_ASM SRC_ASM OBJSLN jplatform j64x
 if [ "x$MAKEFLAGS" = x'' ]; then
  if ([ "$unameop" = "Linux" ] || [ "$unameop" = "GNU/Linux" ]); then
   par=$(nproc)

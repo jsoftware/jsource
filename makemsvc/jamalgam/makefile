@@ -348,6 +348,11 @@ OBJS = \
 ifdef NO_SHA_ASM
  CFLAGS1 = /DNO_SHA_ASM
 else ifeq (arm64,$(TARGET_CPU))
+ SRC_ASM= \
+ openssl/sha/asm/sha1-armv8-win64.o \
+ openssl/sha/asm/sha256-armv8-win64.o \
+ openssl/sha/asm/sha512-armv8-win64.o
+
  OBJS_ASM0 = \
  ../openssl-asm/md5-aarch64-nasm.o \
  ../openssl-asm/keccak1600-armv8-nasm.o \

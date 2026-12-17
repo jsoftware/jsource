@@ -157,7 +157,7 @@ A jtiosc(J jt,I mode,I n,I asct,I wsct,I ac,I wc,A a,A w,A z){I j,p,q; void *u,*
  SCDON(INT4X,C4,wvv[jj]!=avv[jj]      );
  SCDON(CMPXX,Z, !zeq(wvv[jj], avv[jj]));
  SCDON(QPX,E, NEE(wvv[jj], avv[jj]));
- SCDON(XNUMX,A, !equ(wvv[jj], avv[jj]));
+ SCDON(XNUMX,A, !equx(wvv[jj], avv[jj]));
  SCDON(RATX,Q, !QEQ(wvv[jj], avv[jj]));
  SCDON(INTX,I, wvv[jj]!=avv[jj]      );
  SCDON(BOXX,A, !equ(C(wvv[jj]),C(avv[jj])));

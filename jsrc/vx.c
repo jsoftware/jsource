@@ -153,9 +153,9 @@ XF2(jtxpow){PROLOG(10101); // a m&|@^ w // FIXME: m should be a parameter rather
    ASSERT(0<(I)XLIMB0(w), EVLIMIT);
    ASSERT(0<XSGN(w), EWRAT); // want rational result if w is negative
    I wi= IgetX(w);
-   ASSERT(GMPMAXBITS > (1+NBITS(a))*wi, EVWSFULL); // GEMP (gmp emergency memory pool) heuristic
+   ASSERT(wi<=(I)((GMPMAXBITS-1)/(1+NBITS(a))), EVWSFULL); // GEMP (gmp emergency memory pool) heuristic
    EPILOG(XpowXU(a, wi)); // a^w
-  } 
+  }
  } else {
   ASSERT(0<XSGN(w), EWRAT); // want rational result if w is negative
   mpX(a); mpX(w); mpX(m); mpz_t mpz;
@@ -230,18 +230,28 @@ XF2(jtxroota){ // a %: w (optionally with <. or >.)
   } else if (ISX1(w0)) {
    z0=X1;
   } else ASSERT(0, EWIRR);
+ } else if (0==XSGN(w0)) { // a %: 0
+  ASSERT(0<XSGN(a0), EWIRR); z0=X0; // 0 (or _ in floating point if a<0)
  } else {
   // ASSERT(0<XSGN(w0)||1&XLIMB0(a0), EWIMAG);
   ASSERT(0<XSGN(w0), EWIMAG); // test/gx132.ijs wants imaginary cube roots
-  I ia0= IgetXor(a0, ASSERT(0, EWIRR)); mpX(w0); mpX0(z0); // really want EWFL here
-  I exact= jmpz_root(mpz0, mpw0, ia0); GEMP0;
-  if (!exact)
-   switch(jt->xmode) {
-   case XMEXACT: ASSERT(0, EWIRR);
-   case XMFLR: if (mpz0->_mp_size<0) jmpz_sub(mpz0, mpz0, mpX1); break;
-   case XMCEIL: if (mpz0->_mp_size>0) jmpz_add(mpz0, mpz0, mpX1); break;
-   }
-  z0=Xmp(z0);
+  B big=0; I ia0= IgetXor(a0, big=1); // big if a does not fit in an I
+  if (big || ia0<0) {
+   // mpz_root gets a from 1 to IMAX (a positive I). For other a, w^(1/a) is 1 if w is 1.
+   // Otherwise it is in (0,1) if a<0, or in (1,2) if a>IMAX (w<2^a). Only <. and >. of it are integers
+   if (ISX1(w0)) z0=X1;
+   else {ASSERT(XMEXACT!=jt->xmode, EWIRR); z0=XgetI((XMCEIL==jt->xmode)+(0<XSGN(a0)));}
+  } else {
+   mpX(w0); mpX0(z0);
+   I exact= jmpz_root(mpz0, mpw0, ia0); GEMP0;
+   if (!exact)
+    switch(jt->xmode) {
+    case XMEXACT: ASSERT(0, EWIRR);
+    case XMFLR: if (mpz0->_mp_size<0) jmpz_sub(mpz0, mpz0, mpX1); break;
+    case XMCEIL: if (mpz0->_mp_size>0) jmpz_add(mpz0, mpz0, mpX1); break;
+    }
+   z0=Xmp(z0);
+  }
  }
  A z;GAT0(z,XNUM,1,0); XAVn(0L,z)[0]= z0;
  EPILOG(z);
@@ -286,8 +296,10 @@ DF1(jtdigits10){DF12IP; // "."0@":
 
 static XF2(jtxbinp){PROLOG(0118);
  X d;RZ(d=XsubXX(w,a));X s=0<icmpXX(a,d)?d:a; // s =. a <. w-a
- ASSERT(2>XLIMBLEN(s),EVDOMAIN); // FIXME: do we need additional constraints?
- X z=XbinXU(w,XSGN(s) ?XLIMB0(s) :0);
+ ASSERT(2>XLIMBLEN(s),EVDOMAIN);
+ UI k=XSGN(s) ?XLIMB0(s) :0;
+ if(k){D kd=(D)k; ASSERT(kd*(2+(D)NBITS(w)-log2(kd))<GMPMAXBITS, EVWSFULL);} // Refuse it if that is too big as for ^
+ X z=XbinXU(w,k);
  EPILOGNOVIRT(z);
 }   /* non-negative x,y; x<=y */
 

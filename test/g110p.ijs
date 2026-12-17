@@ -80,8 +80,22 @@ times=: 4 : 'x*y'
 'domain error' -: */\ etx 10&u:'deipnosophist'
 'domain error' -: */\ etx 10&u:&.> ;:'peace in our time'
 
+NB. */\ X Q -------------------------------------------------------------
 
+(*/\ -: times/\) x: _50+?13$100
+(*/\"1 -: times/\"1) x=: x: _50+?3 13$100
+(*/\ -: times/\) x
+(*/\ -: times/\) (x: _50+?13$100) % 1+?13$9
+(*/\"1 -: times/\"1) x=: (x: _50+?3 13$100) % 1+?3 13$9
+(*/\ -: times/\) x
 
+xb=: <: (2x^2000000) * 2x^2194304
+'out of memory' -: */\ etx xb , xb
+'out of memory' -: */\ etx 3 , xb , xb
+'out of memory' -: */\"1 etx 2 3 $ 3 , xb , xb
+'out of memory' -: */\ etx 2 2 $ xb
+'out of memory' -: */\ etx 3 2 2 $ 2 , xb , xb , 5
+4!:55 ;:'xb'
 
 epilog''
 

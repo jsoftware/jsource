@@ -551,7 +551,7 @@ extern void jfree4gmp(void*, size_t);
 #define XgcdXX(x, y) XshimXX(jmpz_gcd, x, y)            // x+.y
 #define DgetX(y) shimX(jmpz_get_d, y)    // y+0.0
 #define IgetX(y) shimX(jmpz_get_si, y)   // (I)y  NB. UINT_MAX&|&.(-&INT_MIN) y
-#define IgetXor(y,er) ({X Xy= y; 0==XSGN(Xy) ?0 :1==XLIMBLEN(Xy) && GMP_NUMB_MAX>=XLIMB0(Xy) ?IgetX(Xy) :({er;LONG_MIN;});}) // IgetX with error action er which is taken when y won't fit in an I. er should abort processing and an arbitrary value would be used if it fails to do so (er would typically be an ASSERT, though other possibilities exist)
+#define IgetXor(y,er) ({X Xy= y; 0==XSGN(Xy) ?0 :1==XLIMBLEN(Xy) && (UI)IMAX+(XSGN(Xy)<0)>=XLIMB0(Xy) ?IgetX(Xy) :({er;LONG_MIN;});}) // IgetX with error action er which is taken when y won't fit in an I. er should abort processing and an arbitrary value would be used if it fails to do so (er would typically be an ASSERT, though other possibilities exist)
 #define getSX(Sa,Xc) ({X c=Xc; mpX(c); GEMP1(C*, jmpz_get_str(Sa,10,mpc));}) // ":c
 #define SgetX(Xy) ({\
  X Sy=Xy; mpX(Sy); C*s= jmpz_get_str(0,10,mpSy); \
@@ -576,7 +576,7 @@ extern void jfree4gmp(void*, size_t);
  * (In a future revision, we may instead inspect the libgmp result)
  */
 #define BITSPERLIMB (8*sizeof (UI))
-#define NBITS(x) (likely(0!=XLIMBLEN(x)) ?(CTLZI(XLIMB0(x))+1)+BITSPERLIMB*(XLIMBLEN(x)-1) :0)
+#define NBITS(x) (likely(0!=XLIMBLEN(x)) ?(CTLZI(XLIMBn(x))+1)+BITSPERLIMB*(XLIMBLEN(x)-1) :0)
 #define GMPMAXSZ (1<<20)       // allowed #bytes for exponential contexts
 #define GMPMAXBITS (GMPMAXSZ*8) // corresponding #bits
 #define GEMPSIZE (GMPMAXSZ<<6) // corresponding emergency pool size

@@ -19,6 +19,16 @@
    DQ(n-1, Tz *y=z; z-=d; x-=d; vecfn(~d,z,x,y,0,jt););                     \
  }}retstmt}
 
+// The same for X and Q, where pfx and vecfn can fail (x*y over the size limit or out of memory). Stop at the first error and return it.
+#define SUFFIXPFXERR(f,Tz,Tx,pfx,vecfn) \
+ AHDRS(f,Tz,Tx){I i;Tz v; \
+  x+=m*d*n; z+=m*d*n; \
+  if(d==1)DQ(m, *--z=v=*--x; DQ(n-1, --x; --z; *z=v=pfx(*x,v); if(unlikely(jt->jerr!=0)){HDR1JERR})) \
+  else{for(i=0;i<m;++i){ \
+   DQ(d, *--z=*--x;); \
+   DQ(n-1, Tz *y=z; z-=d; x-=d; I rc=vecfn(~d,z,x,y,0,jt); if(unlikely(rc!=EVOK))R rc;); \
+ }}R EVOK;}
+
 #define SUFFIXNAN(f,Tz,Tx,pfx,vecfn)  \
  AHDRS(f,Tz,Tx){I i;Tz v;                                      \
   NAN0;                                                               \
@@ -133,8 +143,8 @@ AHDRS(plussfxD,D,D){I i;
  R NANTEST?EVNAN:EVOK;
 }
 SUFFIXNAN( plussfxZ, Z, Z, zplus, plusZZ )
-SUFFIXPFX( plussfxX, X, X, xplus, plusXX, HDR1JERR; )
-SUFFIXPFX( plussfxQ, Q, Q, qplus, plusQQ, HDR1JERR; )
+SUFFIXPFXERR( plussfxX, X, X, xplus, plusXX )
+SUFFIXPFXERR( plussfxQ, Q, Q, qplus, plusQQ )
 SUFFIXPFX( plussfxI2, I2, I2, pfxplus, plusI2I2, R EVOK; )
 SUFFIXPFX( plussfxI4, I4, I4, pfxplus, plusI4I4, R EVOK; )
 
@@ -144,8 +154,8 @@ SUFFIXNAN(minussfxZ, Z, Z, zminus, minusZZ)
 
 SUFFIXPFX(tymessfxD, D, D, TYMES, tymesDD , R EVOK;)
 SUFFIXPFX(tymessfxZ, Z, Z, ztymes, tymesZZ, R EVOK;)
-SUFFIXPFX(tymessfxX, X, X, xtymes, tymesXX, R EVOK;)
-SUFFIXPFX(tymessfxQ, Q, Q, qtymes, tymesQQ, R EVOK;)
+SUFFIXPFXERR(tymessfxX, X, X, xtymes, tymesXX )
+SUFFIXPFXERR(tymessfxQ, Q, Q, qtymes, tymesQQ )
 
 SUFFIXNAN(  divsfxD, D, D, DIV, divDD   )
 SUFFIXNAN(  divsfxZ, Z, Z, zdiv, divZZ  )

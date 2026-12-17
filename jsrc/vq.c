@@ -6,7 +6,9 @@
 #include "j.h"
 #include "ve.h"
 
-#define QSQRT(x)    z->n=rifvsdebug(xsqrt(x->n)); z->d=rifvsdebug(xsqrt(x->d)); {I rc; if(rc=jt->jerr){RESETERR; R rc;}}
+#define QSQRT(x)    if(XMEXACT==jt->xmode||ISQinf(*x)||XSGN(x->n)<0){z->n=rifvsdebug(xsqrt(x->n)); z->d=rifvsdebug(xsqrt(x->d));} \
+                    else{X fl=xdiv(x->n,x->d,jt->xmode); z->n=fl?rifvsdebug(xsqrt(fl)):0; z->d=X1;} \
+                    {I rc; if(rc=jt->jerr){RESETERR; R rc;}}
 #define QFACT(x)    if(ISQinf(*x)&&0<QSGN(*x)) *z=Q_; else {ASSERTWR(ISQINT(*x),EWIRR); z->n=xfact(x->n); z->d=X1;}
 
 #undef FAIL

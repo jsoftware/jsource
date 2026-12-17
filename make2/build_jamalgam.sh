@@ -289,9 +289,11 @@ esac
 
 case "$jplatform/$j64x" in
  */j64)
-  _SSE4_2="${_SSE4_2:=0}"
-  if [ $_SSE4_2 -eq 1 ]; then
-   common="$common -msse4.1 -msse4.2 "
+  if [ $j64x != "j64arm" ] && [ $j64x != "j64iphoneos" ] && [ $j64x != "j64iphonesimulator" ]; then
+   _SSE4_2="${_SSE4_2:=0}"
+   if [ $_SSE4_2 -eq 1 ]; then
+    common="$common -msse4.2 "
+   fi
   fi
   ;;
 esac
@@ -828,7 +830,7 @@ case "$jplatform/$j64x" in
 
  darwin/j64iphonesimulator) # iphone simulator
   TARGET=jamalgam
-  CFLAGS="$common $macmin -D IMPORTGMPLIB -msse4.1 -msse4.2 "
+  CFLAGS="$common $macmin -D IMPORTGMPLIB "
   LDFLAGS=" -Wl,-stack_size,0xc00000 -lm $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   OBJS_AESNI=" aes-ni.o "
   SRC_ASM="${SRC_ASM_MAC}"

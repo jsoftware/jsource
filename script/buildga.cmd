@@ -138,8 +138,8 @@ nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j32
 IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
 GOTO L03C
 :L03B
-nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm NO_SHA_ASM=1 clean
-nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm NO_SHA_ASM=1
+nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm clean
+nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm
 IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
 :L03C
 
@@ -158,8 +158,8 @@ nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j32
 IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
 GOTO L05C
 :L05B
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64arm NO_SHA_ASM=1 clean
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64arm NO_SHA_ASM=1
+nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64arm clean
+nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64arm
 IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
 :L05C
 

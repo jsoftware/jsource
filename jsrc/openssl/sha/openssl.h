@@ -6,9 +6,13 @@
 #define SHA1_ASM
 #define SHA256_ASM
 #define SHA512_ASM
+#ifndef _WIN32
 #define KECCAK1600_ASM
+#endif
 #define SELFTEST
+#ifndef _WIN32
 #define MD5_ASM
+#endif
 #elif defined(__aarch32__)||defined(__arm__)||defined(_M_ARM)
 #define SHA1_ASM
 #define SHA256_ASM

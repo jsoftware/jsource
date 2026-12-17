@@ -140,8 +140,8 @@ switch ($arch) {
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
     "arm64" {
-        nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm NO_SHA_ASM=1 clean
-        nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm NO_SHA_ASM=1
+        nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm clean
+        nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
     "x64" {

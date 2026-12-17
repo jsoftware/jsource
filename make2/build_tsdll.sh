@@ -76,9 +76,9 @@ case "$jplatform/$j64x" in
   if [ -z "$CC" ]; then
    CC="$(xcrun --sdk iphonesimulator --find clang)"
    AR="$(xcrun --sdk iphonesimulator --find libtool)"
-   macmin="-isysroot $(xcrun --sdk iphonesimulator --show-sdk-path) -arch x86_64"
+   macmin="-isysroot $(xcrun --sdk iphonesimulator --show-sdk-path)"
   else
-   macmin="-arch x86_64"
+   macmin=""
   fi
   ;;
  darwin/j64arm)

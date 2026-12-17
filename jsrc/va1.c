@@ -221,8 +221,8 @@ AHDR1(absI2I,D,D){   // linkage requires D
 }
 // #define XABSI2(u) ({ I2 us=(u)>>(BB*sizeof(I2)-1); u^=us; if(unlikely((u-=us)<0))R EVOFLO; u; })
 // #define XABSI4(u) ({ I4 us=(u)>>(BB*sizeof(I4)-1); u^=us; if(unlikely((u-=us)<0))R EVOFLO; u; })
-#define XABSI2(u) ({ I2 us=(u)>>(BB*sizeof(I2)-1); u^=us; if(unlikely((u=(I2)((US)u-(US)us))<0))R EVOFLO; u; })  // avoid signed integer overflow
-#define XABSI4(u) ({ I4 us=(u)>>(BB*sizeof(I4)-1); u^=us; if(unlikely((u=(I4)((UI4)u-(UI4)us))<0))R EVOFLO; u; })
+#define XABSI2(u) ({ I2 u2=(u),us=u2>>(BB*sizeof(I2)-1); u2^=us; if(unlikely((u2=(I2)((US)u2-(US)us))<0))R EVOFLO; u2; })  // avoid signed integer overflow.  Must not modify u!
+#define XABSI4(u) ({ I4 u2=(u),us=u2>>(BB*sizeof(I4)-1); u2^=us; if(unlikely((u2=(I4)((UI4)u2-(UI4)us))<0))R EVOFLO; u2; })
 static APF256C(3,abs,I2,I2,XABSI2)
 static APF256C(3,abs,I4,I4,XABSI4)
 

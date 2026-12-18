@@ -1180,7 +1180,7 @@ A jtindexofsub(J jtfg,I mode,A afg,A wfg){A h=0,hi=mtv,z;B mk=wfg==mark,th;fauxb
        p=crres.range; fn=jtio42;
       }else{booladj=0; fn=jtioi;}  // leave p as is; clear booladj since not small-range; select integer hashing
      }else{booladj=0; fn=jtioi;}
-    }else{                    fn=b||t&B01+JCHAR+INT?jtioc:1==n?(t&FL?jtiod1:jtioz1):t&FL?jtiod:jtioz;}  // select other hashing
+    }else{                    fn=b||t&B01+JCHAR+INT+INT2+INT4?jtioc:1==n?(t&FL?jtiod1:jtioz1):t&FL?jtiod:jtioz;}  // select other hashing
    }
   }
 

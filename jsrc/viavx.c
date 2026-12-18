@@ -667,7 +667,7 @@ static const IFN fntbl[][2]={
 
  //hashing a
  // leading rows are for the datatypes that support fast search.  They have hashes.  Index is [n>1][intolerant][long table]
- {jtioc, jtioc2},{jtioc, jtioc2}, {jtioc, jtioc2}, {jtioc,  jtioc2},     //bool/char/.. table
+ {jtioc, jtioc2},{jtioc, jtioc2}, {jtioc, jtioc2}, {jtioc,  jtioc2},     //bool/char/INT2/INT4 table
  {jtioi, jtioi2},{jtioi, jtioi2}, {jtioi, jtioi2}, {jtioi,  jtioi2},     //INT table
  {jtiod, jtiod2},{jtioc0,jtioc02},{jtiod1,jtiod12},{jtioc01,jtioc012},   //FL
  {jtioz, jtioz2},{jtioz0,jtioz02},{jtioz1,jtioz12},{jtioz01,jtioz012},   //CMPX
@@ -933,9 +933,9 @@ inplace:;
      }else{ fnx=FNTBL4+(k==SZI);}  // ... or some other 4/8-byte length (not float, though)
     }else if(((k^16)|(t&FL+CMPX+QP))==0){ // 16-byte (not any inexact type).  Don't bother with small-range checking
      fnx=FNTBL16;
-    }else{  // it's a hash.  Type must be QP/CMPX/FL/INT*/chars.  The case of 2/4/8-byte atoms was handled above
-#define RTNLINE (BIT8(INTX*4)+BIT8(INT2X*4)+BIT8(INT4X*4)+2*BIT8(FLX*4)+3*BIT8(CMPXX*4)+4*BIT8(QPX*4))   // line# for each type (0 for chars or INT[24])
-     I rtnno=unlikely(((t)&0xffff)==0)?0 : SHMSK8(RTNLINE<<2,CTTZ(t)*4,0b111100);  // type: 0..4=chars/INT/FL/CMPX/QP
+    }else{  // it's a hash.  Type must be QP/CMPX/FL/INT*/chars.  The case of 2/4/8-byte cells was handled above
+#define RTNLINE (BIT8(INTX*4)+2*BIT8(FLX*4)+3*BIT8(CMPXX*4)+4*BIT8(QPX*4))   // line# for each type (0 for chars or INT[24])
+     I rtnno=SHMSK8(RTNLINE<<2,CTTZ(t)*4,0b111100); rtnno=t&INT+FL+CMPX+QP?rtnno:0;  // type: 0..4=chars,I2,I4/INT/FL/CMPX/QP
      fnx=rtnno+((n==1)?2:0)+fnx+2;  // index: (datatype)/n==1/intolerant (~fnx is 1 for tolerant, 0 for intolerant; fnx+2 is the reverse)
     }
    }

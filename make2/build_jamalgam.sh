@@ -837,10 +837,11 @@ case "$jplatform/$j64x" in
   TARGET=jamalgam
   if [ $(uname -m) != "arm64" ]; then
    CFLAGS="$common $macmin -D IMPORTGMPLIB -msse4.2 "
+   LDFLAGS=" -Wl,-stack_size,0xc00000 -lm $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   else
    CFLAGS="$common $macmin -D IMPORTGMPLIB "
+   LDFLAGS=" -lm $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   fi
-  LDFLAGS=" -Wl,-stack_size,0xc00000 -lm $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   if [ $(uname -m) != "arm64" ]; then
    OBJS_AESNI=" aes-ni.o "
    SRC_ASM="${SRC_ASM_MAC}"

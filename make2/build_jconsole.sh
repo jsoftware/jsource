@@ -362,7 +362,11 @@ case "$jplatform/$j64x" in
   ;;
  darwin/j64iphoneimulator) # iphone simulator
   CFLAGS="$common $macmin "
-  LDFLAGS=" -Wl,-stack_size,0xc00000 -ldl $LDTHREAD $macmin "
+  if [ $(uname -m) != "arm64" ]; then
+   LDFLAGS=" -Wl,-stack_size,0xc00000 -ldl $LDTHREAD $macmin "
+  else
+   LDFLAGS=" -ldl $LDTHREAD $macmin "
+  fi
   ;;
  darwin/j64*)
   CFLAGS="$common $macmin "

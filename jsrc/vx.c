@@ -264,31 +264,32 @@ XF1(jtxfact){ // !w
  mpz_t mpz; jmpz_init(mpz); jmpz_fac_ui(mpz, jmpz_get_si(mpw));
  EPILOG(Xmp(z));
 }
-DF1(jtdigits10){DF12IP; // "."0@":
+DF1(jtdigits10){DF12IP;A z; // "."0@":
  PROLOG(0117);
  ARGCHK1(w);
  // see if a fast case applies
  if(!AR(w))  // must be an atom
-  switch(CTTZ(AT(w))){  // must be integral or string type
+  switch(CTTZ(AT(w))){  // must be integral
   case INTX: 
    if(0<=AV(w)[0]){  // must be nonnegative
-    A z; GATV0(z,INT,SY_64?19:10,1);  // allocate a max-sized string
-    I c= AV(w)[0], *zv= AV1(z), *zv0=zv;
-    do{*zv++=c%10;}while(c/=10);  // create digits in reverse order
-    I n= AN(z)= AS(z)[0]= zv-zv0;   // install length
-    zv=zv0; I*v=zv+n-1; DQ(n>>1, c=*zv; *zv++=*v; *v--=c;); /* reverse in place */
+    I c= AV(w)[0], n=0, m=0; UC d[20];  // the digits, least significant first (at most 19, or 10 on 32-bit)
+    do{d[n]=(UC)(c%10); m|=d[n++];}while(c/=10);  // m is the OR of the digits
+    if(m<=1){GATV0(z,B01,n,1); B*zv=BAV1(z); DO(n, zv[i]=d[n-1-i];);} // all digits 0 or 1: boolean
+    else{GATV0(z,INT,n,1); I*zv=AV1(z); DO(n, zv[i]=d[n-1-i];);}
     EPILOG(z);
    }
+   break;  // negative: revert
   case RATX: if (!ISQINT(QAV(w)[0])) break;  // if integral, fall through to continue
-  case XNUMX: w= XAV(w)[0];
-  case LITX: ASSERT(ISGMP(w), EVDOMAIN);  // LIT must be a GMP-allocated block (can it ever?)
-   if(0<=XSGN(w)){
-    C*s= SgetX(w);
-    I n= strlen(s); // maybe better to use AN(UNvoidAV1(s))-1 ??
-    A z; GATV0(z,INT,n,1); I*zv= AV1(z);
-    DQ(n, zv[i]= s[i]-'0';);  // convert ASCII to integer
+  case XNUMX: {X x= XAV(w)[0];
+   if(0<=XSGN(x)){
+    C*s= SgetX(x);
+    I n= strlen(s);
+    C m=0; DQ(n, m|=s[i];);  // OR of the digit characters, only '0' and '1' leave the bits 0x0e clear
+    if(!(m&0x0e)){GATV0(z,B01,n,1); B*zv=BAV1(z); DQ(n, zv[i]=s[i]-'0';);}  // all digits 0 or 1: boolean
+    else{GATV0(z,INT,n,1); I*zv=AV1(z); DQ(n, zv[i]=s[i]-'0';);}  // convert ASCII to integer
     EPILOG(z);
    }
+  }
  }
  // if none of the fast cases applies, revert
  RETF(on1cell(jt,w,self));

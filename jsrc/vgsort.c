@@ -445,13 +445,12 @@ static SF(jtsortd){F12JT;A x,y,z;B b;D*g,*h,*xu,*wv,*zu;I i,nneg;void *yv;
 // self->lc1.linkvb has type flags:
 //   bits0-1=selector type 0={. 1={ 2=];.0
 //   bit4=0 for /:, 1 for /:~
-//   bit5 if the proper rank ("1 or "2 1) was given
 DF2(jtordstatqsort){F12IP;
  ARGCHK2(a,w);
  A flgself=FAV(self)->fgh[0]; flgself=FAV(self)->id==CQQ?flgself:self; I varno=FAV(flgself)->localuse.lu1.linkvb;  // step over verb rank if given, fetch verb flags
  if(unlikely(!ISDENSETYPE(AT(w),INT+FL))){revert: R((FAV(self)->id==CQQ?rank2:jthook2cell)(jtfg,a,w,self));}  // if y is not INT/FL, revert, to where depending on presence of "
  if(!(BETWEENC(AR(w),1,self==flgself?1:RMAX)))goto revert;  // revert if operation is not at rank 1 (i. e. no verb rank and w rank!=1
- if(unlikely(AT(a)&INT))RZ(a=ccvt(INT,a,0))  // if x not INT, error
+ if(unlikely(!ISDENSETYPE(AT(a),INT))){if(!ISDENSETYPE(AT(a),B01))goto revert; RZ(a=cvt(INT,a))}  // x must be INT, convert B01, revert for other types
  I rmin,rmax;  // range of values to be found
  I *av=IAV(a), an=AN(a), ar=AR(a), wr=AR(w), wl=AS(w)[wr-1];  // pointer to selectors, their number and rank; rank of w, number of atoms per sort
  switch(varno&3){
@@ -461,7 +460,8 @@ DF2(jtordstatqsort){F12IP;
  case 1: if(unlikely(an==0)||unlikely(ar>1))goto revert; rmin=rmax=av[0]; DO(an-1, I j=av[i+1]; if(j<0)j+=wl; ASSERT((UI)j<(UI)wl,EVINDEX) rmin=MIN(rmin,j); rmax=MAX(rmax,j);) // {
   break;
  case 2:  // ];.0
-  if(unlikely(ar!=2)||unlikely(AS(a)[1]!=1)||unlikely(an!=2)||unlikely(av[1]<0))goto revert; rmin=av[0]; if(rmin<0)rmin+=wl; rmax=rmin+av[1]-1;   // 1{x values starting at 0{x
+  if(unlikely(ar!=2)||unlikely(AS(a)[1]!=1)||unlikely(an!=2)||unlikely(av[1]<0))goto revert;
+  rmin=av[0]; rmax=rmin+av[1]-1; if(rmin<0){rmax=rmin+wl; rmin=rmax-av[1]+1;}
   break;
  }
  if(unlikely(rmin<0)||unlikely((UI)rmax>=(UI)wl))goto revert;   // if selector goes outside the array, revert
@@ -469,7 +469,7 @@ DF2(jtordstatqsort){F12IP;
  if(varno&0x10){ I m; PROD(m,wr-1,AS(w)) RZ(z=(AT(w)&FL?jtsortdq:jtsortiq)(jtfg,m,wl,w,rmin,rmax))} // do the sort(s)
  else{RZ(z=jtgr1(jt,(A)((I)w+(1^RMAX)),0,rmin,rmax));}  // do the grade(s), rank 1 using IRS
  A sel=FAV(flgself)->fgh[0];   //  extract selector fn from hook:
- if(varno!=2)R IRS2(FAV(sel)->valencefns[1],jt,a,ar,z,1,sel);    //  call it, rank _ 1, giving the result.  Here we can use IRS...
+ if((varno&3)!=2)R IRS2(FAV(sel)->valencefns[1],jt,a,ar,z,1,sel);    //  call it, rank _ 1, giving the result.  Here we can use IRS...
  R rank2ex(a,z,(A)sel,ar,1,ar,1,FAV(sel)->valencefns[1]);   // ...here not (];.0)
 }
 

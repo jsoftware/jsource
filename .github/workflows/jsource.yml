@@ -468,6 +468,18 @@ jobs:
      run: |
       script/install-lnx.sh
 
+   - name: Check Native ARM32 Support
+     id: arm32-native
+     run: |
+      printf 'int main(void) { return 0; }\n' > /tmp/arm32-probe.c
+      arm-linux-gnueabihf-gcc -static -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard /tmp/arm32-probe.c -o /tmp/arm32-probe
+      if /tmp/arm32-probe; then
+       echo "supported=true" >> "$GITHUB_OUTPUT"
+      else
+       echo "supported=false" >> "$GITHUB_OUTPUT"
+       echo "Runner cannot execute ARM32 binaries natively; skipping tests"
+      fi
+
    - name: Build JE (Linux arm32)
      env:
       CC: arm-linux-gnueabihf-gcc
@@ -488,6 +500,7 @@ jobs:
       script/buildga.sh raspberry armv6l || exit 1
 
    - name: Test JE (Linux arm32)
+     if: ${{ steps.arm32-native.outputs.supported == 'true' }}
      env:
       DEBUGCMD: gdb-multiarch
       DEBUGCPU: arm6
@@ -497,6 +510,9 @@ jobs:
 #      _DEBUG: 3
      run: |
       script/testga.sh raspberry armv6l || exit 1
+
+   - name: Package JE (Linux arm32)
+     run: |
       cp jlibrary/bin32/* j32 || true
       rm -f j32/profile.ijs
       rm -f j32/libopenblas*

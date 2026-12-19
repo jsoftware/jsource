@@ -619,7 +619,7 @@ DFI2(jtfrom){A z;
   }else{
    // not (atom/empty){array.  Process according to type of a
    if(!(at&BOX))z=jtifrom(jtfg,afg,wfg);else z=jtafrom(jtfg,afg,wfg);  // call main processor, preserving IRS
-   if(unlikely(z==0)){jteformat(jt,self,afg,wfg,0); R0}   // If there was an error, call eformat while we still have the ranks, and exit
+   if(unlikely(z==0)){if(self!=0)jteformat(jt,self,afg,wfg,0); R0}   // If there was an error, call eformat while we still have the ranks, and exit. self=0 means { was called internally, so leave the formatting to the caller
    // Here we transferred out of w.  We must mark w non-pristine unless the result was virtual
    // Since there may have been duplicates, we cannot mark z as pristine.  We overwrite w because it is no longer in use
    if(!(AFLAG(z)&AFVIRTUAL))PRISTCLRF(w)

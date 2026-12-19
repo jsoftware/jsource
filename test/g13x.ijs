@@ -549,6 +549,8 @@ f =: 1:`(-:  ". eftx)@.(3 = 4!:0 <'eformat_j_')  NB. check verbose msgs only if 
 '|domain error in f, executing dyad $|x has invalid value (_1) at position 1|   2 _1    $$0' f '2 _1 $ $0'
 
 '|index error in f, executing dyad {|x is 4; too long for y, whose length is only 3|   (2+2)    {i.3' f '(2 + 2) { i. 3'
+'|index error in f, executing dyad \:|   1    \:2 1' f '1 \: 2 1'
+'|index error in f, executing dyad /:"1|   (i.3)    /:"1 i.2 4' f '(i. 3) /:"1 i. 2 4'
 
 '|domain error in f, assembling results for monad 3 : ..."0|First results were numeric, but result for cell (1 3) was character|       {{(9|y) {:: (<"0 i. 7) , <''a''}}"0 i.3 4' f '{{ (9|y) {:: (<"0 i. 7) , <''a'' }}"0 i. 3 4'
 

@@ -852,10 +852,10 @@ DF2(jtcut2){DF12IP;PROLOG(0025);A fs,z,zz;I neg,pfx;C id,*v1,*wv,*zc;I __attribu
   R IRS2(jtover,jt,zz,0L,zw,1L,NOEMSGSELF);
  case CTAIL:
  case CHEAD: ;
-  // remove pristinity from w since a contents is escaping
-  PRISTCLRF(w)   // destroys w
   GA(zz,wt,m*wcn,r,AS(w)); zc=CAVn(r,zz); AS(zz)[0]=m; fillv0(wt);
   EACHCUT(if(d)MC(zc,id==CHEAD?v1:v1+k*(d-1),k); else mvc(k,zc,jt->fillvlen,jt->fillv); zc+=k;);
+  // remove pristinity from w since a contents is escaping
+  PRISTCLRF(w)   // destroys w
   break;
  case CSLASH: ;
   // no need to turn off pristinity in w, because we handle only DIRECT types here

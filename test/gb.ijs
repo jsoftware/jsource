@@ -277,6 +277,12 @@ x -: ]&.(28 b.&12345) x
 'domain error' -: ex '26 b.&12345   b. _1'
 'domain error' -: ex '12345&(19 b.) b. _1'
 'domain error' -: ex '12345&(28 b.) b. _1'
+'domain error' -: ex '1&((0$0) b.) b. _1'
+'domain error' -: + b. b. etx 1
+'domain error' -: ex '1&(+ b.) b. _1'
+'valence error' -: + b./\. etx 1 2 3
+'valence error' -: 3 + b./\ etx 1 2 3 4 5
+'domain error' -: + b.&.(a.&i.) etx 'ab'
 
 
 

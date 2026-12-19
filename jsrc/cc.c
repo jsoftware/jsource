@@ -803,16 +803,15 @@ DF2(jtcut2){DF12IP;PROLOG(0025);A fs,z,zz;I neg,pfx;C id,*v1,*wv,*zc;I __attribu
    origav0=(C*)AV(a);  // point to base of data area of a
    fauxvirtual(virta,virtafaux,a,ar,ACUC1);
    MCISH(AS(virta),AS(a)+1,ar);  // copy item shape into virt
-   origaiv=IAV1(origai);  // extract original ai data, which is a table or a small-range
    ndxa=0;  // start the processing at start of a/ai.  Pun: 0 always, but may be index to a or ai depending on smallrange
    PROD(ka,ar,AS(a)+1)  // number of atoms in an item of a
    AN(virta)=ka;  // install atom count in virt
    ka<<=bplg(AT(a)); // length in bytes of an item of a
    if(state&STATEDYADKEYSMALLRANGE){
     // if ai is the smallrange table, use the information stored there: range
-    origaiv-=AK(origai);  // # bytes; back up data pointer to account for range
+    origaiv=IAV1(origai)-AK(origai);  // rank 1, but AK holds the range origin (not the data offset)
     valmska=(UI)~0LL>>(((-ka)&(SZI-1))<<LGBB);  // mask to leave the k lowest bytes valid
-   }
+   }else origaiv=IAV(origai);  // self-classify table which has rank 0 if a is an atom
    zz=0;  // indicate no output yet
    goto skipspecial;  // skip special-case checking, which applies only to ;. and /.
    // a has been replaced by the original a from /..

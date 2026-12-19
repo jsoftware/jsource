@@ -214,6 +214,7 @@ xco:
   }
   break;
  case CBDOT:   // b.
+  if(!FAV(h)->fgh[1]||!AN(FAV(h)->fgh[1]))break;  // no m to read in u b. or (0$0) b.
   n=rei0(x);
   switch(IAV(FAV(h)->fgh[1])[0]){
   case 22: case 25:          R fampg?fampg:amp(f,g);
@@ -390,11 +391,12 @@ F1(jtiden){F12IP;A f,g,x=0;V*u,*v;
    case CPLUS:            x=num(0);
    }
   break;
- case CBDOT: ;  // canned inverses for (bt b.)
-  I bt=IAV(g)[0];
-#define INVM1 BIT(25)
+ case CBDOT: ;  // canned identities for (bt b.)
+  if(!g||!AN(g))break;  // no m to read in u b. or (0$0) b.
+  I bt=IAV(g)[0]; bt+=REPSGN(bt)&16;  // _16 to _1 b. are 0 to 15 b.
+#define INVM1 (BIT(17)+BIT(25)+BIT(27)+BIT(29))  // _1 (all bits set)
 #define INV0 (BIT(2)+BIT(4)+BIT(5)+BIT(6)+BIT(7)+BIT(18)+BIT(20)+BIT(21)+BIT(22)+BIT(23))
-#define INV1 (BIT(1)+BIT(9)+BIT(11)+BIT(13)+BIT(17)+BIT(27)+BIT(29))
+#define INV1 (BIT(1)+BIT(9)+BIT(11)+BIT(13))
   if(bt<32&&SHMSK(INVM1|INV0|INV1,bt,1)){I bi;
    bi=-1; bi=SHMSK(INV0,bt,1)?0:bi; bi=SHMSK(INV1,bt,1)?1:bi;
    x=num(bi);

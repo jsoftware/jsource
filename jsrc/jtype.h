@@ -1210,6 +1210,7 @@ union{
 
 #define IDD(f) FAV(AT(f)&FUNC?(f):FUNCID0)->id  // id of a value known to be defined but possibly not an ACV
 #define ID(f)  FAV(AT((f)?(f):FUNCTYPE0)&FUNC?(f):FUNCID0)->id  // id of possibly 0 value
+#define IDBW(v) ((v)->id==CBDOT&&(v)->fgh[1]&&!AR((v)->fgh[1])&&BETWEENC(IAV((v)->fgh[1])[0],16,31)?(C)(CBW0000-16+IAV((v)->fgh[1])[0]):(v)->id)  // id of verb v (V*), but for m b. with atomic 16<=m<32 the id of the bitwise primitive it runs
 #define VFLAGNONE 0L
 #define VRTNNONE ((A)0)
                                         /* type V flag values              */

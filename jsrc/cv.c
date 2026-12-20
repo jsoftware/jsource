@@ -17,7 +17,7 @@ static DF1(jtfitct1){DF12IP;A fs=FAV(self)->fgh[0]; AF f1=FAV(fs)->valencefns[0]
 // IRS passes through - mustn't look at a/w
 #define fitctvector(name,vector) DF2(name){DF12IP;A fs=FAV(self)->fgh[0]; AF f2=FAV(fs)->valencefns[1]; A z; ASSERT(0<=1.0-FAV(self)->localuse.lu1.cct&&1.0-FAV(self)->localuse.lu1.cct<5.82076609134675e-11,EVLIMIT) PUSHCCT(FAV(self)->localuse.lu1.cct) vector; POPCCT RETF(z);}
    // we muct audit ct again in case bivalent >!.f was used
-static fitctvector(jtfitct2, A2LINKIF(FAV(fs)->flag&VFUSEDOK2,jtfg,a,w); z=CALL2IP(f2,a,w,fs))
+static fitctvector(jtfitct2, A al=a; A wl=w; A2LINKIF(FAV(fs)->flag&VFUSEDOK2,jtfg,al,wl); z=f2(jtfg,al,wl,fs); if(unlikely(z==0))jteformat(jt,fs,a,w,0))
 fitctvector(jtfitcteq, A2LINKIF(1,jtfg,a,w); z=jtatomic2(jtfg,a,w,fs))
 // Note: it is OK to call eformat before popping ct because ct cannot possibly introduce error
 

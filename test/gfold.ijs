@@ -52,6 +52,8 @@ NB. empty arguments
 'domain error' -: ] F:. + etx i. 0 3
 'domain error' -: ] F:. * etx i. 0 3
 'domain error' -: ] F.. $ etx i. 0
+'domain error' -: ] F:. {{ (2|x) {:: 1;'a' }} etx i. 4
+'domain error' -: ] F:: {{ (2|x) {:: 1;'a' }} etx i. 4
 
 NB. one item
 999 -: +/ F.. (,~) 999

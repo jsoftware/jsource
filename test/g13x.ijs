@@ -571,6 +571,19 @@ NB. monadic shorthands
 '|domain error in f, executing monad -:|y is boxed|       -:a:' f '-: a:'
 '|domain error in f, executing monad o.|y is boxed|       o.a:' f 'o. a:'
 
+NB. assembly
+f =: {{
+ if. 3 = 4!:0 <'eformat_j_' do. 1 e. x E. ". eftx y
+ else. 1
+ end.
+}}
+'First results were numeric, but result for cell 1 was boxed' f '<^:] S:0 ] 0;1'
+'First results were numeric, but result for cell 1 was boxed' f ']`<\. 1 2 3'
+'First results were numeric, but result for cell 1 was boxed' f '1 ]`<\. 1 2 3'
+'First results were numeric, but result for cell 1 was boxed' f ']`<`:0 ] 1'
+'First results were character, but result for cell 2 was numeric' f '] F:. {{ (x=3) {:: ''a'';1 }} i. 99'
+'First results were numeric, but result for cell 94 was character' f '] F:: {{ (x=3) {:: 1;''a'' }} i. 99'
+
 NB. 11!:n
 NB. The only thing we can test is error, since gconsole doesn't support it
 'interface error' -: 11!:2500 etx 2

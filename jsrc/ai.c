@@ -230,7 +230,7 @@ xco:
   }
   break;
  case CCUT:;   // <;.[12]
-  if(nf&&FAV(FAV(g)->fgh[0])->id==CBOX&&BETWEENC(IAV(FAV(g)->fgh[1])[0],1,2))R fdef(0,CPOWOP,VERB, jtbminv,jtvalenceerr, fampg,num(-1), 0L,VNOLOCCHG+VNONAME+VNOSELF, RMAX,RMAX,RMAX);
+  if(nf&&FAV(FAV(g)->fgh[0])->id==CBOX&&BETWEENC(BIV0(FAV(g)->fgh[1]),1,2))R fdef(0,CPOWOP,VERB, jtbminv,jtvalenceerr, fampg,num(-1), 0L,VNOLOCCHG+VNONAME+VNOSELF, RMAX,RMAX,RMAX);
   break;
  }
  ASSERT(0,EVDOMAIN);
@@ -329,7 +329,7 @@ xco:
   }
   break;
  case CCUT:   // <;.[12]
-  if(CBOX==IDD(f)&&ng&&(p=IAV(g)[0],((p-1)&~1)==0))R ds(CRAZE);
+  if(CBOX==IDD(f)&&ng&&(p=BIV0(g),((p-1)&~1)==0))R ds(CRAZE);  // n of ;. is INT or B01
   break;
  case CIBEAM:   // inverse of 3!:1/3 is 3!:2; inverse of 3!:2 is 3!:1
   if(FAV(w)->localuse.lu1.foreignmn[0]==3 && BETWEENC(FAV(w)->localuse.lu1.foreignmn[1],1,3))R foreign(num(3),num((FAV(w)->localuse.lu1.foreignmn[1]&1)+1));  // 1 2 3 -> 2 1 2
@@ -383,7 +383,7 @@ F1(jtiden){F12IP;A f,g,x=0;V*u,*v;
                 x=num(1); break;
  case CMAX:    x=scf(infm); break;
  case CMIN:    x=ainf; break;
- case CUNDER:  ; A t; dfv1(x,dfv1(t,mtv,iden(f)),inv(g)); break;
+ case CUNDER:  ; A t; RZ(dfv1(t,mtv,iden(f))); dfv1(x,t,inv(g)); break;  // stop if u has no identity
  case CAT:
   if(CAMP==FAV(f)->id&&(u=FAV(f),NOUN&AT(u->fgh[0])&&!AR(u->fgh[0])&&CSTILE==FAV(u->fgh[1])->id))
    switch(IDD(g)){
@@ -394,6 +394,7 @@ F1(jtiden){F12IP;A f,g,x=0;V*u,*v;
  case CBDOT: ;  // canned identities for (bt b.)
   if(!g||!AN(g))break;  // no m to read in u b. or (0$0) b.
   I bt=IAV(g)[0]; bt+=REPSGN(bt)&16;  // _16 to _1 b. are 0 to 15 b.
+  if(AR(g)&&bt<16)break;
 #define INVM1 (BIT(17)+BIT(25)+BIT(27)+BIT(29))  // _1 (all bits set)
 #define INV0 (BIT(2)+BIT(4)+BIT(5)+BIT(6)+BIT(7)+BIT(18)+BIT(20)+BIT(21)+BIT(22)+BIT(23))
 #define INV1 (BIT(1)+BIT(9)+BIT(11)+BIT(13))

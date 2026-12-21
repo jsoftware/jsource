@@ -424,8 +424,24 @@ NB. x $!.v y
 (8 2 ($,)!.99 i. 5 3) -: _ 2 ($,)!.99!.>. i. 5 3
 
 'domain error' -: ". etx ',!.A.'
-
-
+'domain error' -: _1.0 0 $ etx 0
+'domain error' -: __ 0 $ etx 0
+'domain error' -: _1e19 0 $ etx 0
+'domain error' -: _. 0 $ etx 0
+'domain error' -: 0 _. $ etx 0
+'domain error' -: _. $ etx (3!:1) _.
+'domain error' -: _. 2 0 ($,) etx 0
+'domain error' -: 1e19 3 $ etx i.12
+'domain error' -: ($. _1 0.) $ etx 0
+'domain error' -: (3,2^63) $ etx i.6
+2147483647 0 -: $ 2147483647 0. $ i.6
+'domain error' -: _ _ $ etx i.12
+4 3 -: $ _ 3 $ i. 12
+3 4 -: $ 3 _ $ i. 12
+(0 0$0) -: 0 0. $ 0
+'limit error' -: (64$1) $ etx 0
+'limit error' -: (64$1.) $ etx 0
+'limit error' -: (_,63$1) $ etx i.10
 
 randfini''
 

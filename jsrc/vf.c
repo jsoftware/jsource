@@ -282,10 +282,15 @@ static A jtreshapesp(J jt,A a,A w,I wf,I wcr){A a1,e,t,x,y,z;B az,*b,wz;I an,*av
 // x is floating-point left side of x $ y, w is right side.  Result is INT x, but if x contains _, replace _ with the number needed to use up y exactly.
 // Give rndfn a chance to adjust the number.  nlens is #axes before inner  cell: wcr for ($,) 1 for $   wcr is cell-rank of w, if "r given
 static A jtreshapeblank(J jt, A a, A w, A rndfn, I nlens, I wcr){
- RZ(a=vib(a)); RZ(a=mkwris(a)) // convert to int, converting _ to IMAX; make it writable since we will change _
- I upos=IMAX, xprod=1, oflo=0;  // index of _ if any, */ x -. _, oflo flag
- DO(AN(a), DPMULDDECLS I xval=IAV(a)[i]; oflo=xval==0?xval:oflo; I nupos=xval==IMAX?i:upos; xval=xval==IMAX?1:xval; ASSERT(nupos<=upos,EVDOMAIN) upos=nupos; DPMULD(xprod,xval,xprod,oflo=1;);)  // multiple non-_, error if overflow of >1 _
- if(upos==IMAX)R a;  // if x didn't contain _, just use it as is
+ if(unlikely(ISSPARSE(AT(a))))RZ(a=denseit(a));
+ A z; GATV(z,INT,AN(a),AR(a),AS(a)); D *av=DAV(a); I *zv=IAV(z); I upos=-1;  // upos is index of the _ if any
+ DO(AN(a), D d=av[i];
+  if(unlikely(d==inf)){ASSERT(upos<0,EVDOMAIN) upos=i; zv[i]=1;}  // _ counts as 1 for now
+  else{D e=jround(d); ASSERT(ISFTOIOK(d,e)&&e>=0,EVDOMAIN) zv[i]=(I)e;}
+ )
+ if(likely(upos<0))R z;
+ a=z; I xprod=1, oflo=0;
+ DO(AN(a), DPMULDDECLS I xval=IAV(a)[i]; oflo=xval==0?xval:oflo; DPMULD(xprod,xval,xprod,oflo=1;);)
  ASSERT(!oflo,EVLIMIT) ASSERT(xprod!=0,EVDOMAIN);  // detect overflow; if result is empty, we cannot calculate a value
  I nw; PRODX(nw,nlens,AS(w)+AR(w)-wcr,1)   // calculate # cells in a wcr-cell of w: use all axes or just the first
  A nblank; dfv1(nblank,divide(sc(nw),sc(xprod)),rndfn); RZ(nblank);  // rndfn */ (x-._) % */ $`#@.isitem y

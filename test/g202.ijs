@@ -418,6 +418,12 @@ _1 0j1 _1 -: 0j2 #.^:_1 ] 1
 
 1r3 -: 3x&*^:_1 ] 1  NB. The inverse takes a retry, which was suppressed
 
+'domain error' -: |.!.0^:_1 etx 1 2 3
+'domain error' -: |.!.1^:_1 etx 1 2 3
+'domain error' -: >!.3^:_1 etx 5
+'domain error' -: ". etx '>!._ b. _1'
+'domain error' -: ". etx '+:&.(|.!.0) 1 2 3'
+
 NB. arm64 cpu.
 f=: ([^:2 ]) f.
 '[^:2 ]' -: 5!:5<'f'

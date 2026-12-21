@@ -291,15 +291,16 @@ xco:
  case CUNDER:   R under(invrecur(f),g);
  case CFORK:    R invfork(w);
  case CAMP:     if(nf!=ng){R jtinvamp(jt,f,g,w);}  // fall through if not m&v or u&n
- case CAT:      if(vf&&vg)R atop(invrecur(g),invrecur(f));   break;
+ case CAT:      if(vf&&vg)R atop(invrecur(g),invrecur(f)); break;
  case CAMPCO:
- case CATCO:    if(vf&&vg)R atco(invrecur(g),invrecur(f));   break;
- case CSLASH:   if(CSTAR==IDD(f))R ds(CQCO);                  break;
- case CQQ:      if(vf)R qq(invrecur(f),g);                   break;
- case COBVERSE: if(vf&&vg)R obverse(g,f);                    break;  // if defined obverse, return it
- case CFIT:     if(CXCO==IDD(f))goto xco; //_1 x:!.n y is the same as _1 x: y, and n was already verified to be valid, so treat this the same as plain x:
-  // otherwise fall through to...
- case CPOWOP:   
+ case CATCO:    if(vf&&vg)R atco(invrecur(g),invrecur(f)); break;
+ case CSLASH:   if(CSTAR==IDD(f))R ds(CQCO);               break;
+ case CQQ:      if(vf)R qq(invrecur(f),g);                 break;
+ case COBVERSE: if(vf&&vg)R obverse(g,f);                  break;  // if defined obverse, return it
+ case CFIT:
+  if(CXCO==IDD(f))goto xco;  // _1 x:!.n y is the same as _1 x: y, and n was already verified to be valid, so treat this the same as plain x:
+  break;
+ case CPOWOP:
   if(vf&&ng){p=rei0(g); R -1==p?f:1==p?invrecur(f):powop(0>p?f:invrecur(f),sc(ABS(p)),0);}  // u^:n; inverse is (uinv)[^:_n if n is not -1]
   break;
  case CTILDE:

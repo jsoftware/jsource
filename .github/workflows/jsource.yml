@@ -474,7 +474,7 @@ jobs:
       printf 'int main(void) { return 0; }\n' > /tmp/arm32-probe.c
       arm-linux-gnueabihf-gcc -static -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard /tmp/arm32-probe.c -o /tmp/arm32-probe
       if ! /tmp/arm32-probe; then
-       sudo apt-get update
+       sudo apt-get update || true
        sudo apt-get install -y qemu-user-static
        sudo update-binfmts --enable qemu-arm
       fi

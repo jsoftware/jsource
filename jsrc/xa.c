@@ -460,10 +460,10 @@ F1(jtcpufeature){F12IP;
   }
   free(buffer);
   R sc(line_size);
-#elif defined(__linux__)
-  R sc(sysconf(_SC_LEVEL1_DCACHE_LINESIZE));
+#elif defined(__linux__) && defined(_SC_LEVEL1_DCACHE_LINESIZE)  // _SC_LEVEL1_DCACHE_LINESIZE not in musl
+  long line_size = sysconf(_SC_LEVEL1_DCACHE_LINESIZE); R sc(MAX(line_size,0));  // sysconf gives 0 if unknown, -1 on error
 #else
-  R sc(64);
+  R num(0);  // unknown
 #endif
  } else if(!strcasecmp(CAV(w),"CPUSETSIZE")) {
 #if defined(CPU_SETSIZE)

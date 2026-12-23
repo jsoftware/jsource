@@ -4,14 +4,6 @@
 #
 # argument is linux|windows|darwin|raspberry|android|openbsd|freebsd|wasm [arm64|armv6l|i386|x86_64|wasm32|wasm64]
 # openbsd/freebsd is experimental
-#
-# if !x86_64 skip test avx2 and avx512
-#
-# current Linux github builder supports avx512
-# when cpu is Intel(R) Xeon(R) Platinum 8272CL CPU @ 2.60GHz
-#
-# current macOS github builder only supports avx
-# cpu is Intel(R) Xeon(R) CPU E5-2697 v2 @ 2.70GHz
 
 set -evx
 
@@ -73,9 +65,20 @@ echo "USE_PYXES: $USE_PYXES"
 
 if [ -n "$_DEBUG" ] && [ "$_DEBUG" != "0" ]; then
  if [ -z "$DEBUGCMD" ]; then
-  # default to lldb
   DEBUGCMD=lldb
  fi
+ if ! command -v "$DEBUGCMD" >/dev/null 2>&1; then
+  if command -v gdb >/dev/null 2>&1; then
+   echo "warning: $DEBUGCMD not found, falling back to gdb"
+   DEBUGCMD=gdb
+  else
+   echo "warning: $DEBUGCMD not found, running without debugger"
+   _DEBUG=0
+  fi
+ fi
+fi
+
+if [ -n "$_DEBUG" ] && [ "$_DEBUG" != "0" ]; then
  if [ "$DEBUGCMD" = "gdb" ]; then
   DB1="$DEBUGCMD -batch -return-child-result -ex run -ex bt -ex quit --args"
  elif [ "$DEBUGCMD" = "gdb-multiarch" ]; then
@@ -100,10 +103,8 @@ C=jlibrary/bin32
 
 if ([ "$unameop" = "Linux" ] || [ "$unameop" = "GNU/Linux" ]); then
  cat /proc/cpuinfo || true
-elif [ "$unameop" = "Darwin" ]; then
- sysctl -a | grep cpu
-elif [ "$unameop" = "OpenBSD" ] || [ "$unameop" = "FreeBSD" ]; then
- grep -i cpu /var/run/dmesg.boot
+elif [ "$unameop" = "Darwin" ] || [ "$unameop" = "OpenBSD" ] || [ "$unameop" = "FreeBSD" ]; then
+ sysctl -a | grep -E 'hw\.model|machdep\.cpu\.brand_string|hw\.ncpu' || true
 elif [ "$unameop" = "MINGW64" ] || [ "$unameop" = "MINGW32" ] || [ "$unameop" = "CYGWIN" ] || [ "$unameop" = "MSYS" ] || [ "$unameop" = "Msys" ]; then
  systeminfo
 fi
@@ -126,25 +127,21 @@ fi
 if [ "$2" = "x86_64" ]; then
  if [ "$1" = "darwin" ]; then
   if [ "$(sysctl -a | grep machdep.cpu | grep -c AVX2)" -ne 0 ] && [ -f "$B/${libj}avx2.${ext}" ]; then
-#   LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} -lib ${libj}avx2.${ext} script/testga.ijs
    LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} script/testga.ijs
    test -f jobdone || exit 1
   fi
  elif [ "$1" = "linux" ]; then
   if [ "$(cat /proc/cpuinfo | grep -c avx2)" -ne 0 ] && [ -f "$B/${libj}avx2.${ext}" ]; then
-#   LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} -lib ${libj}avx2.${ext} script/testga.ijs
    LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} script/testga.ijs
    test -f jobdone || exit 1
   fi
  elif [ "$1" = "openbsd" ] || [ "$1" = "freebsd" ]; then
   if [ "$(cat /var/run/dmesg.boot | grep -c AVX2)" -ne 0 ] && [ -f "$B/${libj}avx2.${ext}" ]; then
-#   LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} -lib ${libj}avx2.${ext} script/testga.ijs
    LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} script/testga.ijs
    test -f jobdone || exit 1
   fi
  elif [ "$1" = "windows" ]; then
   if [ -f "$B/${libj}avx2.${ext}" ]; then
-#   LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} -lib ${libj}avx2.${ext} script/testga.ijs
    LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} script/testga.ijs
    test -f jobdone || exit 1
   fi
@@ -177,21 +174,14 @@ if [ "$2" = "x86_64" ]; then
    test -f jobdone || exit 1
   fi
  elif [ "$1" = "linux" ]; then
-  if [ "$(cat /proc/cpuinfo | grep -c avx512)" -ne 0 ] && [ -f "$B/${libj}avx5122.${ext}" ]; then
+  if [ "$(cat /proc/cpuinfo | grep -c avx512)" -ne 0 ] && [ -f "$B/${libj}avx512.${ext}" ]; then
    LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} -lib ${libj}avx512.${ext} script/testga.ijs
    test -f jobdone || exit 1
   fi
  elif [ "$1" = "openbsd" ] || [ "$1" = "freebsd" ]; then
-  # if [ "$(cat /var/run/dmesg.boot | grep -c AVX512)" -ne 0 ] && [ -f "$B/${libj}avx512.${ext}" ]; then
-  #   LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} -lib ${libj}avx512.${ext} script/testga.ijs
-  # fi
   true
  elif [ "$1" = "windows" ]; then
-  # no way to detect avx512 capacity
-  # if [ -f "$B/${libj}avx512.${ext}" ]; then
-  #    LC_ALL=fr_FR.UTF-8 $DB1 $B/jconsole${ext1} -lib ${libj}avx512.${ext} script/testga.ijs
-  #   fi
-  # fi
   true
  fi
 fi
+

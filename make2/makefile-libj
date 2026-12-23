@@ -177,7 +177,7 @@ OBJS=  \
 	$(CC) -c -o $@ $< $(CFLAGS) $(CFLAGS_SIMD) $(CFLAGS_FMA) $(CFLAGS_AESNI) $(CFLAGS_AESARM) $(CFLAGS_BASE64)
 
 %.o: %.S
-	$(CC) $(GASM_FLAGS) -c -o $@ $<
+	$(CC) $(GASM_FLAGS) $(ASFLAGS) -c -o $@ $<
 
 %.o: %.asm
 	$(NASM) $(NASM_FLAGS) -o $@ $<

@@ -1,8 +1,8 @@
 name: EMUAVX01
 
 on:
- push:
-  branches: [ master ]
+  push:
+    branches: [ master ]
 
 # trigger workflow on file change
 #on:
@@ -10,1759 +10,1622 @@ on:
 #  paths:
 #   - 'version.txt'
 
-# if: ${{ false }}
-
 env:
- DEBUGLEVEL: 0
- OPTL: -O2
- OPTLD: -O2
- NO_UNDEFINED: 1
- _MEMAUDIT: 0
- AUDITEXECRESULTS: 0
- USE_OPENMP: 0
- USE_PYXES: 0
- USE_EMU_AVX: 1
- RELEASE: ${{ false }}
- WEBHOOK: ${{ false }}
+  DEBUGLEVEL: 0
+  OPTL: -O2
+  OPTLD: -O2
+  NO_UNDEFINED: 1
+  _MEMAUDIT: 0
+  AUDITEXECRESULTS: 0
+  USE_OPENMP: 0
+  USE_PYXES: 0
+  USE_EMU_AVX: 1
+  RELEASE: ${{ false }}
+  WEBHOOK: ${{ false }}
 
 jobs:
 
 # to run all jobs, enable all
 # for selected jobs, disable all and disable the selected needs
 
- all:
-  if: false
-  #if: true
-  runs-on: ubuntu-latest
-  steps:
-    - run: echo "Runall jobs"
+  all:
+    #if: false
+    if: true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Run all jobs"
 
- slow:
-  if: false
-  #if: true
-  runs-on: ubuntu-latest
-  steps:
-    - run: echo "Run slow jobs"
+  slow:
+    if: false
+    #if: true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Run slow jobs"
 
- deprecated:
-  if: false
-  #if: true
-  runs-on: ubuntu-latest
-  steps:
-    - run: echo "Run deprecated jobs"
-
- disabled:
-  if: false
-  #if: true
-  runs-on: ubuntu-latest
-  steps:
-    - run: echo "Run disabled jobs"
+  disabled:
+    if: false
+    #if: true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Run disabled jobs"
 
 # linux ----------------------------------------------------------------
- jelinux:
-  name: JE (Linux)
-  needs: all
-  runs-on: ubuntu-22.04
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jelinux:
+    name: JE (Linux)
+    needs: all
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Linux)
-     run: |
-      script/install-lnx.sh
-      sudo mkdir -p /usr/lib/x86_64-linux-gnu
-      sudo mkdir -p /usr/lib/i386-linux-gnu
-      sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
-      sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
+      - name: Setup Environment (Linux)
+        run: |
+          script/install-lnx.sh
+          sudo mkdir -p /usr/lib/x86_64-linux-gnu
+          sudo mkdir -p /usr/lib/i386-linux-gnu
+          sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
+          sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
 
-   - name: Commit
-     run: script/commit.sh ${{ github.sha }} ${{ github.actor }}
+      - name: Commit
+        run: script/commit.sh ${{ github.sha }} ${{ github.actor }}
 
-   - name: Build JE (Linux)
-     env:
-      CC: clang
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh linux x86_64 || exit 1
+      - name: Build JE (Linux)
+        env:
+          CC: clang
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh linux x86_64 || exit 1
 
-   - name: Test JE (Linux)
-     env:
-      DEBUGCMD: gdb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh linux x86_64 || exit 1
-      cp jlibrary/bin/* j64 || true
-      rm -f j64/profile.ijs
-      rm -f j64/libopenblas*
-      ls -l j64
-      zip -r l64.zip j64
+      - name: Test JE (Linux)
+        env:
+          DEBUGCMD: gdb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh linux x86_64 || exit 1
+          cp jlibrary/bin/* j64 || true
+          rm -f j64/profile.ijs
+          rm -f j64/libopenblas*
+          ls -l j64
+          zip -r l64.zip j64
 
-   - name: Release JE (Linux)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "l64.zip,commit.txt,version.txt"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Linux)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-linux
+          path: l64.zip
+          overwrite: true
 
-   - name: Copy Test (Linux)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testlinux.txt
-      overwrite: true
+      - name: Upload Metadata (Linux)
+        uses: actions/upload-artifact@v7
+        with:
+          name: meta-linux
+          path: |
+            commit.txt
+            version.txt
+          overwrite: true
+
+      - name: Copy Test (Linux)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-linux
+          path: testlinux.txt
+          overwrite: true
 
 # linux gcc ------------------------------------------------------------
- jelinux-gcc:
-  name: JE (Linux gcc)
-  needs: all
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jelinux-gcc:
+    name: JE (Linux gcc)
+    needs: all
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Linux gcc)
-     run: |
-      script/install-lnx.sh
-      sudo mkdir -p /usr/lib/x86_64-linux-gnu
-      sudo mkdir -p /usr/lib/i386-linux-gnu
-      sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
-      sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
+      - name: Setup Environment (Linux gcc)
+        run: |
+          script/install-lnx.sh
+          sudo mkdir -p /usr/lib/x86_64-linux-gnu
+          sudo mkdir -p /usr/lib/i386-linux-gnu
+          sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
+          sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
 
-   - name: Build JE (Linux gcc)
-     env:
-      CC: gcc
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh linux x86_64 || exit 1
+      - name: Build JE (Linux gcc)
+        env:
+          CC: gcc
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh linux x86_64 || exit 1
 
-   - name: Test JE (Linux gcc)
-     env:
-      DEBUGCMD: gdb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh linux x86_64 || exit 1
+      - name: Test JE (Linux gcc)
+        env:
+          DEBUGCMD: gdb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh linux x86_64 || exit 1
 
 # linux32 --------------------------------------------------------------
- jelinux32:
-  name: JE (Linux32)
-  needs: all
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jelinux32:
+    name: JE (Linux32)
+    needs: all
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Linux32)
-     run: |
-      script/install-lnx.sh
-      sudo mkdir -p /usr/lib/x86_64-linux-gnu
-      sudo mkdir -p /usr/lib/i386-linux-gnu
-      sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
-      sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
+      - name: Setup Environment (Linux32)
+        run: |
+          script/install-lnx.sh
+          sudo mkdir -p /usr/lib/x86_64-linux-gnu
+          sudo mkdir -p /usr/lib/i386-linux-gnu
+          sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
+          sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
 
-   - name: Build JE (Linux32)
-     env:
-      CC: clang
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh linux i386 || exit 1
+      - name: Build JE (Linux32)
+        env:
+          CC: clang
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh linux i386 || exit 1
 
-   - name: Test JE (Linux32)
-     env:
-      DEBUGCMD: gdb
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh linux i386 || exit 1
-      cp jlibrary/bin32/* j32 || true
-      rm -f j32/profile.ijs
-      rm -f j32/libopenblas*
-      ls -l j32
-      zip -r l32.zip j32
+      - name: Test JE (Linux32)
+        env:
+          DEBUGCMD: gdb
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh linux i386 || exit 1
+          cp jlibrary/bin32/* j32 || true
+          rm -f j32/profile.ijs
+          rm -f j32/libopenblas*
+          ls -l j32
+          zip -r l32.zip j32
 
-   - name: Release JE (Linux32)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "l32.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Linux32)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-linux32
+          path: l32.zip
+          overwrite: true
 
-   - name: Copy Test (Linux32)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testlinux32.txt
-      overwrite: true
+      - name: Copy Test (Linux32)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-linux32
+          path: testlinux32.txt
+          overwrite: true
 
 # linux32 gcc ----------------------------------------------------------
- jelinux32-gcc:
-  name: JE (Linux32 gcc)
-  needs: all
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jelinux32-gcc:
+    name: JE (Linux32 gcc)
+    needs: all
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Linux32 gcc)
-     run: |
-      script/install-lnx.sh
-      sudo mkdir -p /usr/lib/x86_64-linux-gnu
-      sudo mkdir -p /usr/lib/i386-linux-gnu
-      sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
-      sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
+      - name: Setup Environment (Linux32 gcc)
+        run: |
+          script/install-lnx.sh
+          sudo mkdir -p /usr/lib/x86_64-linux-gnu
+          sudo mkdir -p /usr/lib/i386-linux-gnu
+          sudo cp openmp/obj/linux/x86_64/libomp.so.5 /usr/lib/x86_64-linux-gnu/libomp.so.5 || true
+          sudo cp openmp/obj/linux/i386/libomp.so.5 /usr/lib/i386-linux-gnu/libomp.so.5 || true
 
-   - name: Build JE (Linux32 gcc)
-     env:
-      CC: gcc
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh linux i386 || exit 1
+      - name: Build JE (Linux32 gcc)
+        env:
+          CC: gcc
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh linux i386 || exit 1
 
-   - name: Test JE (Linux32 gcc)
-     env:
-      DEBUGCMD: gdb
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh linux i386 || exit 1
+      - name: Test JE (Linux32 gcc)
+        env:
+          DEBUGCMD: gdb
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh linux i386 || exit 1
 
 # macOS ----------------------------------------------------------------
- jemacos:
-  name: JE (macOS)
-  needs: all
-  runs-on: macos-26-intel
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jemacos:
+    name: JE (macOS)
+    needs: all
+    runs-on: macos-26-intel
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (macOS)
-     run: |
-      bash script/install-mac.sh
+      - name: Setup Environment (macOS)
+        run: |
+          bash script/install-mac.sh
 
-   - name: Build JE (macOS)
-     env:
-      CC: clang
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh darwin x86_64 || exit 1
+      - name: Build JE (macOS)
+        env:
+          CC: clang
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh darwin x86_64 || exit 1
 
-   - name: Test JE (macOS)
-     env:
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: 0
-     run: |
-      script/testga.sh darwin x86_64 || exit 1
-      rm -rf jlibrary/bin/ios
-      cp jlibrary/bin/* j64 || true
-      rm -f j64/profile.ijs
-      rm -f j64/libopenblas*
-      ls -l j64
-      zip -r m64.zip j64
+      - name: Test JE (macOS)
+        env:
+          DEBUGCMD: lldb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: 0
+        run: |
+          script/testga.sh darwin x86_64 || exit 1
+          rm -rf jlibrary/bin/ios
+          cp jlibrary/bin/* j64 || true
+          rm -f j64/profile.ijs
+          rm -f j64/libopenblas*
+          ls -l j64
+          zip -r m64.zip j64
 
-   - name: Release JE (macOS)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "m64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (macOS)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-macos
+          path: m64.zip
+          overwrite: true
 
-   - name: Copy Test (macOS)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testdarwin.txt
-      overwrite: true
+      - name: Copy Test (macOS)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-macos
+          path: testdarwin.txt
+          overwrite: true
 
 # macOS arm64 ----------------------------------------------------------
- jemacosarm:
-  name: JE (macOS arm64)
-  needs: all
-  runs-on: macos-26
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jemacosarm:
+    name: JE (macOS arm64)
+    needs: all
+    runs-on: macos-26
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (macOS arm64)
-     run: |
-      bash script/install-mac.sh
+      - name: Setup Environment (macOS arm64)
+        run: |
+          bash script/install-mac.sh
 
-   - name: Build JE (macOS arm64)
-     env:
-      CC: clang
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh darwin arm64 || exit 1
+      - name: Build JE (macOS arm64)
+        env:
+          CC: clang
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh darwin arm64 || exit 1
 
-   - name: Test JE (macOS arm64)
-     env:
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: 0
-     run: |
-      script/testga.sh darwin arm64 || exit 1
-      rm -rf jlibrary/bin/ios
-      cp jlibrary/bin/* j64 || true
-      rm -f j64/profile.ijs
-      rm -f j64/libopenblas*
-      ls -l j64
-      zip -r m64arm.zip j64
+      - name: Test JE (macOS arm64)
+        env:
+          DEBUGCMD: lldb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: 0
+        run: |
+          script/testga.sh darwin arm64 || exit 1
+          rm -rf jlibrary/bin/ios
+          cp jlibrary/bin/* j64 || true
+          rm -f j64/profile.ijs
+          rm -f j64/libopenblas*
+          ls -l j64
+          zip -r m64arm.zip j64
 
-   - name: Release JE (macOS arm64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "m64arm.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (macOS arm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-macos-arm64
+          path: m64arm.zip
+          overwrite: true
 
-   - name: Copy Test (macOS arm64)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testdarwinarm.txt
-      overwrite: true
+      - name: Copy Test (macOS arm64)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-macos-arm64
+          path: testdarwinarm.txt
+          overwrite: true
 
 # rpi64arm -------------------------------------------------------------
- jerpi64arm:
-  name: JE (Linux arm64)
-  needs: all
-  runs-on: ubuntu-24.04-arm
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jerpi64arm:
+    name: JE (Linux arm64)
+    needs: all
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Linux arm64)
-     run: |
-      script/install-lnx.sh
+      - name: Setup Environment (Linux arm64)
+        run: |
+          script/install-lnx.sh
 
-   - name: Build JE (Linux arm64)
-     env:
-      CC: clang
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh raspberry arm64 || exit 1
+      - name: Build JE (Linux arm64)
+        env:
+          CC: clang
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh raspberry arm64 || exit 1
 
-   - name: Test JE (Linux arm64)
-     env:
-      DEBUGCMD: gdb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh raspberry arm64 || exit 1
-      cp jlibrary/bin/* j64 || true
-      rm -f j64/profile.ijs
-      rm -f j64/libopenblas*
-      ls -l j64
-      zip -r rpi64.zip j64
+      - name: Test JE (Linux arm64)
+        env:
+          DEBUGCMD: gdb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh raspberry arm64 || exit 1
+          cp jlibrary/bin/* j64 || true
+          rm -f j64/profile.ijs
+          rm -f j64/libopenblas*
+          ls -l j64
+          zip -r rpi64.zip j64
 
-   - name: Release JE (Linux arm64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "rpi64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Linux arm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-rpi64
+          path: rpi64.zip
+          overwrite: true
 
-   - name: Copy Test (Linux arm64)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testrpi64.txt
-      overwrite: true
+      - name: Copy Test (Linux arm64)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-rpi64
+          path: testrpi64.txt
+          overwrite: true
 
 # rpi32arm -------------------------------------------------------------
- jerpi32arm:
-  name: JE (Linux arm32)
-  needs: all
-  runs-on: ubuntu-24.04-arm
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jerpi32arm:
+    name: JE (Linux arm32)
+    needs: all
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Linux arm32)
-     run: |
-      script/install-lnx.sh
+      - name: Setup Environment (Linux arm32)
+        run: |
+          script/install-lnx.sh
 
-   - name: Check Native ARM32 Support
-     id: arm32-native
-     run: |
-      printf 'int main(void) { return 0; }\n' > /tmp/arm32-probe.c
-      arm-linux-gnueabihf-gcc -static -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard /tmp/arm32-probe.c -o /tmp/arm32-probe
-      if /tmp/arm32-probe; then
-       echo "supported=true" >> "$GITHUB_OUTPUT"
-      else
-       echo "supported=false" >> "$GITHUB_OUTPUT"
-       echo "Runner cannot execute ARM32 binaries natively; skipping tests"
-      fi
+      - name: Check Native ARM32 Support
+        id: arm32-native
+        run: |
+          printf 'int main(void) { return 0; }\n' > /tmp/arm32-probe.c
+          arm-linux-gnueabihf-gcc -static -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard /tmp/arm32-probe.c -o /tmp/arm32-probe
+          if ! /tmp/arm32-probe; then
+            sudo apt-get install -y qemu-user-static binfmt-support
+            sudo update-binfmts --install qemu-arm /usr/bin/qemu-arm \
+            --magic '\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x28\x00' \
+            --mask '\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff' \
+            --credentials yes --preserve yes --fix-binary yes
+          fi
 
-   - name: Build JE (Linux arm32)
-     env:
-      CC: arm-linux-gnueabihf-gcc
-      USE_SLEEF: 0
-      USE_SLEEFQUAD: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-#      _DEBUG: 3
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-#      OPTLD: -O0
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh raspberry armv6l || exit 1
+      - name: Build JE (Linux arm32)
+        env:
+          CC: arm-linux-gnueabihf-gcc
+          USE_SLEEF: 0
+          USE_SLEEFQUAD: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh raspberry armv6l || exit 1
 
-   - name: Test JE (Linux arm32)
-     if: ${{ steps.arm32-native.outputs.supported == 'true' }}
-     env:
-      DEBUGCMD: gdb-multiarch
-      DEBUGCPU: arm6
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-#      _DEBUG: 3
-     run: |
-      script/testga.sh raspberry armv6l || exit 1
+      - name: Test JE (Linux arm32)
+        env:
+          DEBUGCMD: gdb-multiarch
+          DEBUGCPU: arm6
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh raspberry armv6l || exit 1
 
-   - name: Package JE (Linux arm32)
-     run: |
-      cp jlibrary/bin32/* j32 || true
-      rm -f j32/profile.ijs
-      rm -f j32/libopenblas*
-      ls -l j32
-      zip -r rpi32.zip j32
+      - name: Package JE (Linux arm32)
+        run: |
+          cp jlibrary/bin32/* j32 || true
+          rm -f j32/profile.ijs
+          rm -f j32/libopenblas*
+          ls -l j32
+          zip -r rpi32.zip j32
 
-   - name: Release JE (Linux arm32)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "rpi32.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Linux arm32)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-rpi32
+          path: rpi32.zip
+          overwrite: true
 
-   - name: Copy Test (Linux arm32)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testrpi32.txt
-      overwrite: true
-
-# rpi64 ----------------------------------------------------------------
- jerpi64:
-  name: JE (Raspberry)
-  needs: [all, deprecated]
-  runs-on: ubuntu-22.04    # 24.04 failed
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
-
-   - name: Build, Test JE (Raspberry)
-     uses: pguyot/arm-runner-action@v2
-     with:
-      cpu: cortex-a53
-      cpu_info: cpuinfo/raspberrypi_zero2_w_arm64
-      base_image: raspios_lite_arm64:2023-05-03
-      image_additional_mb: 4096
-      copy_artifact_path: j64
-      commands: |
-       script/install-lnx.sh
-       export DEBUGCMD=gdb
-       export CC=clang
-       export USE_SLEEF=1
-       export USE_OPENMP=${{ env.USE_OPENMP }}
-       export USE_PYXES=${{ env.USE_PYXES }}
-       export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
-       export _DEBUG=0   # qemu-arm gdb not supported
-       export OPTL=${{ env.OPTL }}
-       export OPTLD=${{ env.OPTLD }}
-       export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
-       export _MEMAUDIT=${{ env._MEMAUDIT }}
-       export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
-       script/buildga.sh raspberry arm64 || exit 1
-       script/testga.sh raspberry arm64 || exit 1
-       cp jlibrary/bin/* j64 || true
-       rm -f j64/profile.ijs
-       rm -f j64/libopenblas*
-       zip -r rpi64.zip j64
-       zip rpi64.zip /usr/bin/zip
-       zip rpi64.zip /usr/bin/unzip
-       rm -rf j64
-       mkdir j64
-       mv rpi64.zip j64/.
-       mv testrpi64.txt j64/.
-       find j64 -type d -exec chmod a+rwx {} \;
-       find j64 -type f -exec chmod a+rw {} \;
-
-   - name: Compress Files (Raspberry)
-     run: |
-      ls -l j64
-      mv j64/rpi64.zip rpi64c.zip
-
-   - name: Release JE (Raspberry)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "rpi64c.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
-
-   - name: Copy Test (Raspberry)
-     if: ${{ false }}
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testrpi64.txt
-      overwrite: true
-
-# rpi32 ----------------------------------------------------------------
- jerpi32:
-  name: JE (Raspberry32)
-  needs: [all, deprecated]
-  runs-on: ubuntu-22.04    # 24.04 failed
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
-
-   - name: Build, Test JE (Raspberry 32)
-     uses: pguyot/arm-runner-action@v2
-     with:
-      cpu: arm1176
-      cpu_info: cpuinfo/raspberrypi_zero2_w
-      base_image: raspios_lite:2023-05-03
-      image_additional_mb: 1024
-      copy_artifact_path: j32
-      commands: |
-       script/install-lnx.sh
-       export DEBUGCMD=gdb
-       export CC=gcc
-       export USE_SLEEF=0
-       export USE_SLEEFQUAD=1
-       export USE_OPENMP=${{ env.USE_OPENMP }}
-       export USE_PYXES=0
-       export USE_EMU_AVX=0
-       export _DEBUG=0   # qemu-arm gdb not supported
-       export OPTL=${{ env.OPTL }}
-       export OPTLD=${{ env.OPTLD }}
-       export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
-       export _MEMAUDIT=${{ env._MEMAUDIT }}
-       export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
-       export LIBBACKTRACE=0
-       script/buildga.sh raspberry armv6l || exit 1
-       script/testga.sh raspberry armv6l || exit 1
-       find j32 -type d -exec chmod a+rwx {} \;
-       find j32 -type f -exec chmod a+rw {} \;
-       cp jlibrary/bin32/* j32 || true
-       rm -f j32/profile.ijs
-       rm -f j32/libopenblas*
-       zip -r rpi32.zip j32
-       rm -rf j32
-       mkdir j32
-       mv rpi32.zip j32/.
-       mv testrpi32.txt j32/.
-       find j32 -type d -exec chmod a+rwx {} \;
-       find j32 -type f -exec chmod a+rw {} \;
-
-   - name: Compress Files (Raspberry32)
-     run: |
-      ls -l j32
-      mv j32/rpi32.zip rpi32c.zip
-
-   - name: Release JE (Raspberry32)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "rpi32c.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
-
-   - name: Copy Test (Raspberry)
-     if: ${{ false }}
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testrpi32.txt
-      overwrite: true
+      - name: Copy Test (Linux arm32)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-rpi32
+          path: testrpi32.txt
+          overwrite: true
 
 # openbsd --------------------------------------------------------------
- jeopenbsd:
-  name: JE (OpenBSD cross-platform-actions)
-  needs: all
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jeopenbsd:
+    name: JE (OpenBSD vmactions)
+    needs: all
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Build, Test JE (OpenBSD)
-     uses: cross-platform-actions/action@v1.3.0
-     with:
-      operating_system: openbsd
-      architecture: x86-64
-      version: '7.9'
-      cpu_count: 4
-      shell: bash
+      - name: Build, Test JE (OpenBSD)
+        uses: vmactions/openbsd-vm@v1
+        with:
+          release: '7.9'
+          arch: x86_64
+          cpu: 4
+          prepare: |
+            pkg_add -u
+            pkg_add curl zip gmake nasm pcre2 gdb lldb
+          run: |
+            /sbin/ldconfig -r
+            export DEBUGCMD=lldb
+            export CC=clang
+            export USE_SLEEF=1
+            export USE_OPENMP=${{ env.USE_OPENMP }}
+            export USE_PYXES=${{ env.USE_PYXES }}
+            export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
+            export _DEBUG=${{ env.DEBUGLEVEL }}
+            export OPTL=${{ env.OPTL }}
+            export OPTLD=${{ env.OPTLD }}
+            export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+            export _MEMAUDIT=${{ env._MEMAUDIT }}
+            export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
+            script/buildga.sh openbsd x86_64 || exit 1
+            script/testga.sh openbsd x86_64
+            cp jlibrary/bin/* j64 || true
+            rm -f j64/profile.ijs
+            rm -f j64/libopenblas*
+            ls -l j64
+            zip -r obsd64.zip j64
 
-      run: |
-       sudo pkg_add -u
-       sudo pkg_add curl zip gmake nasm pcre2 gdb lldb
-       /sbin/ldconfig -r
-       export DEBUGCMD=lldb
-       export CC=clang
-       export USE_SLEEF=1
-       export USE_OPENMP=${{ env.USE_OPENMP }}
-       export USE_PYXES=${{ env.USE_PYXES }}
-       export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
-       export _DEBUG=${{ env.DEBUGLEVEL }}
-       export OPTL=${{ env.OPTL }}
-       export OPTLD=${{ env.OPTLD }}
-       export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
-       export _MEMAUDIT=${{ env._MEMAUDIT }}
-       export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
-       script/buildga.sh openbsd x86_64 || exit 1
-       script/testga.sh openbsd x86_64
-       cp jlibrary/bin/* j64 || true
-       rm -f j64/profile.ijs
-       rm -f j64/libopenblas*
-       ls -l j64
-       zip -r obsd64.zip j64
+      - name: Upload Package (OpenBSD)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-openbsd
+          path: obsd64.zip
+          overwrite: true
 
-   - name: Release JE (OpenBSD)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "obsd64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Copy Test (OpenBSD)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-openbsd
+          path: testopenbsd.txt
+          overwrite: true
 
-   - name: Copy Test (OpenBSD)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testopenbsd.txt
-      overwrite: true
+# openbsd arm64 cross-compile ------------------------------------------
+  jeopenbsdarm64-build:
+    name: JE (OpenBSD arm64 cross-build)
+    needs: all
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-# openbsd arm64 --------------------------------------------------------
-# too slow, comment out   script/testga.sh openbsd
- jeopenbsdarm64:
-  name: JE (OpenBSD arm64)
-  needs: [all, slow]
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+      - name: Install newer LLVM/Clang (arm64) & OpenBSD 7.9 arm64 sysroot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget ca-certificates gnupg lsb-release zip curl tar
+          wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+          chmod +x /tmp/llvm.sh
+          sudo /tmp/llvm.sh 23 all
+          mkdir -p /opt/sysroots/openbsd-arm64
+          curl -fsSL https://cdn.openbsd.org/pub/OpenBSD/7.9/arm64/base79.tgz -o /tmp/base79.tgz
+          curl -fsSL https://cdn.openbsd.org/pub/OpenBSD/7.9/arm64/comp79.tgz -o /tmp/comp79.tgz
+          tar -xzf /tmp/base79.tgz -C /opt/sysroots/openbsd-arm64 ./usr/include ./usr/lib
+          tar -xzf /tmp/comp79.tgz -C /opt/sysroots/openbsd-arm64 ./usr/include ./usr/lib
+          ls -la /opt/sysroots/openbsd-arm64/usr/lib/libc*
+          /usr/lib/llvm-23/bin/clang --version
 
-   - name: Build, Test JE (OpenBSD arm64)
-     uses: cross-platform-actions/action@v1.3.0
-     with:
-      operating_system: openbsd
-      architecture: arm64
-      version: '7.9'
-      cpu_count: 4
-      shell: bash
+      - name: Cross-compile JE (OpenBSD arm64)
+        env:
+          PATH: /usr/lib/llvm-23/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          TARGET: aarch64-unknown-openbsd7.9
+          SYSROOT: /opt/sysroots/openbsd-arm64
+          CC: /usr/lib/llvm-23/bin/clang --target=aarch64-unknown-openbsd7.9 --sysroot=/opt/sysroots/openbsd-arm64
+          AR: /usr/lib/llvm-23/bin/llvm-ar
+          LDFLAGS: "-fuse-ld=lld"
+          OPTLD: "-O2 -fuse-ld=lld"
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh openbsd arm64 || exit 1
+          mkdir -p j64
+          cp jlibrary/bin/* j64 || true
+          rm -f j64/profile.ijs j64/libopenblas*
+          ls -la j64
 
-      run: |
-       sudo pkg_add -u
-       sudo pkg_add curl zip gmake gmp pcre2 gdb lldb
-       /sbin/ldconfig -r
-       export DEBUGCMD=lldb
-       export CC=clang
-       export USE_SLEEF=1
-       export USE_OPENMP=${{ env.USE_OPENMP }}
-       export USE_PYXES=${{ env.USE_PYXES }}
-       export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
-       export _DEBUG=${{ env.DEBUGLEVEL }}
-       export OPTL=${{ env.OPTL }}
-       export OPTLD=${{ env.OPTLD }}
-       export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
-       export _MEMAUDIT=${{ env._MEMAUDIT }}
-       export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
-       script/buildga.sh openbsd arm64 || exit 1
-       cp jlibrary/bin/* j64 || true
-       rm -f j64/profile.ijs
-       rm -f j64/libopenblas*
-       ls -l j64
-       zip -r obsdarm64.zip j64
+      - name: Upload OpenBSD arm64 build
+        uses: actions/upload-artifact@v7
+        with:
+          name: obsdarm64-bin
+          path: j64/
+          overwrite: true
 
-   - name: Release JE (OpenBSD arm64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "obsdarm64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+# openbsd arm64 qemu vm test & release ---------------------------------
+  jeopenbsdarm64:
+    name: JE (OpenBSD arm64 QEMU)
+    needs: [jeopenbsdarm64-build, slow]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Copy Test (OpenBSD arm64)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testopenbsdarm64.txt
-      overwrite: true
+      - name: Download OpenBSD arm64 build
+        uses: actions/download-artifact@v7
+        with:
+          name: obsdarm64-bin
+          path: j64
+
+      - name: Run & Test JE in OpenBSD arm64 QEMU VM
+        uses: vmactions/openbsd-vm@v1
+        with:
+          release: '7.9'
+          arch: aarch64
+          cpu: 4
+          prepare: |
+            pkg_add -u
+            pkg_add curl zip gmake gmp pcre2 gdb lldb
+          run: |
+            chmod +x j64/* || true
+            ls -la j64
+            mkdir -p jlibrary/bin
+            cp -f j64/* jlibrary/bin/ || true
+            export DEBUGCMD=lldb
+            export USE_PYXES=${{ env.USE_PYXES }}
+            export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
+            export _DEBUG=${{ env.DEBUGLEVEL }}
+            # too slow, keep commented unless needed:
+            script/testga.sh openbsd arm64
+            # ./j64/jconsole -c 'i.5' || true
+            zip -r obsdarm64.zip j64
+
+      - name: Upload Package (OpenBSD arm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-openbsd-arm64
+          path: obsdarm64.zip
+          overwrite: true
+
+      - name: Copy Test (OpenBSD arm64)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-openbsd-arm64
+          path: testopenbsdarm64.txt
+          overwrite: true
 
 # freebsd --------------------------------------------------------------
- jefreebsd:
-  name: JE (FreeBSD cross-platform-actions)
-  needs: all
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jefreebsd:
+    name: JE (FreeBSD vmactions)
+    needs: all
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Build, Test JE (FreeBSD)
-     uses: cross-platform-actions/action@v1.3.0
-     with:
-      operating_system: freebsd
-      architecture: x86-64
-      version: '15.1'
-      cpu_count: 4
-      shell: bash
+      - name: Build, Test JE (FreeBSD)
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: '15.1'
+          arch: x86_64
+          cpu: 4
+          prepare: |
+            env IGNORE_OSVERSION=yes pkg upgrade -y
+            env IGNORE_OSVERSION=yes pkg install -y curl zip gmake nasm pcre2 gdb
+          run: |
+            export IGNORE_OSVERSION=yes
+            /sbin/ldconfig -r
+            export DEBUGCMD=gdb
+            export CC=clang
+            export USE_SLEEF=1
+            export USE_OPENMP=${{ env.USE_OPENMP }}
+            export USE_PYXES=${{ env.USE_PYXES }}
+            export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
+            export _DEBUG=${{ env.DEBUGLEVEL }}
+            export OPTL=${{ env.OPTL }}
+            export OPTLD=${{ env.OPTLD }}
+            export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+            export _MEMAUDIT=${{ env._MEMAUDIT }}
+            export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
+            script/buildga.sh freebsd x86_64 || exit 1
+            script/testga.sh freebsd x86_64
+            cp jlibrary/bin/* j64 || true
+            rm -f j64/profile.ijs
+            rm -f j64/libopenblas*
+            ls -l j64
+            zip -r fbsd64.zip j64
 
-      run: |
-       export IGNORE_OSVERSION=yes
-       sudo pkg upgrade -y
-       sudo pkg install -y curl zip gmake nasm pcre2 gdb
-       /sbin/ldconfig -r
-       export DEBUGCMD=lldb
-       export CC=clang
-       export USE_SLEEF=1
-       export USE_OPENMP=${{ env.USE_OPENMP }}
-       export USE_PYXES=${{ env.USE_PYXES }}
-       export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
-       export _DEBUG=${{ env.DEBUGLEVEL }}
-       export OPTL=${{ env.OPTL }}
-       export OPTLD=${{ env.OPTLD }}
-       export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
-       export _MEMAUDIT=${{ env._MEMAUDIT }}
-       export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
-       script/buildga.sh freebsd x86_64 || exit 1
-       script/testga.sh freebsd x86_64
-       cp jlibrary/bin/* j64 || true
-       rm -f j64/profile.ijs
-       rm -f j64/libopenblas*
-       ls -l j64
-       zip -r fbsd64.zip j64
+      - name: Upload Package (FreeBSD)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-freebsd
+          path: fbsd64.zip
+          overwrite: true
 
-   - name: Release JE (FreeBSD)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "fbsd64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Copy Test (FreeBSD)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-freebsd
+          path: testfreebsd.txt
+          overwrite: true
 
-   - name: Copy Test (FreeBSD)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testfreebsd.txt
-      overwrite: true
+# freebsdarm64 cross-compile -----------------------------------------
+  jefreebsdarm64-build:
+    name: JE (FreeBSD arm64 cross-build)
+    needs: all
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-# freebsdarm64 --------------------------------------------------------------
- jefreebsdarm64:
-  name: JE (FreeBSD arm64)
-  needs: [all, slow]
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+      - name: Install cross-compile tools & FreeBSD 15.1 arm64 sysroot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld zip curl xz-utils
+          mkdir -p /opt/sysroots/freebsd-arm64
+          curl -fsSL https://download.freebsd.org/releases/arm64/15.1-RELEASE/base.txz -o /tmp/base.txz
+          tar -xJf /tmp/base.txz -C /opt/sysroots/freebsd-arm64 ./usr/include ./usr/lib ./lib
 
-   - name: Build, Test JE (FreeBSD arm64)
-     uses: cross-platform-actions/action@v1.3.0
-     with:
-      operating_system: freebsd
-      architecture: arm64
-      version: '15.1'
-      cpu_count: 4
-      shell: bash
+      - name: Cross-compile JE (FreeBSD arm64)
+        env:
+          TARGET: aarch64-unknown-freebsd15.1
+          SYSROOT: /opt/sysroots/freebsd-arm64
+          CC: clang --target=aarch64-unknown-freebsd15.1 --sysroot=/opt/sysroots/freebsd-arm64
+          LDFLAGS: -fuse-ld=lld
+          OPTLD: -O2 -fuse-ld=lld
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh freebsd arm64 || exit 1
+          mkdir -p j64
+          cp jlibrary/bin/* j64 || true
+          rm -f j64/profile.ijs j64/libopenblas*
+          ls -la j64
 
-      run: |
-       export IGNORE_OSVERSION=yes
-       sudo pkg upgrade -y
-       sudo pkg install -y curl zip gmake nasm pcre2 gdb
-       /sbin/ldconfig -r
-       export DEBUGCMD=lldb
-       export CC=clang
-       export USE_SLEEF=1
-       export USE_OPENMP=${{ env.USE_OPENMP }}
-       export USE_PYXES=${{ env.USE_PYXES }}
-       export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
-       export _DEBUG=${{ env.DEBUGLEVEL }}
-       export OPTL=${{ env.OPTL }}
-       export OPTLD=${{ env.OPTLD }}
-       export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
-       export _MEMAUDIT=${{ env._MEMAUDIT }}
-       export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
-       script/buildga.sh freebsd arm64 || exit 1
-       script/testga.sh freebsd arm64
-       cp jlibrary/bin/* j64 || true
-       rm -f j64/profile.ijs
-       rm -f j64/libopenblas*
-       ls -l j64
-       zip -r fbsdarm64.zip j64
+      - name: Upload FreeBSD arm64 build
+        uses: actions/upload-artifact@v7
+        with:
+          name: fbsdarm64-bin
+          path: j64/
+          overwrite: true
 
-   - name: Release JE (FreeBSD arm64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "fbsdarm64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+# freebsdarm64 qemu vm test & release --------------------------------
+  jefreebsdarm64:
+    name: JE (FreeBSD arm64 QEMU)
+    needs: [jefreebsdarm64-build, slow]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Copy Test (FreeBSD arm64)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testfreebsdarm64.txt
-      overwrite: true
+      - name: Download FreeBSD arm64 build
+        uses: actions/download-artifact@v7
+        with:
+          name: fbsdarm64-bin
+          path: j64
+
+      - name: Run & Test JE in FreeBSD arm64 QEMU VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: '15.1'
+          arch: aarch64
+          cpu: 4
+          prepare: |
+            env IGNORE_OSVERSION=yes pkg upgrade -y
+            env IGNORE_OSVERSION=yes pkg install -y curl zip gmake nasm pcre2 gdb
+          run: |
+            export IGNORE_OSVERSION=yes
+            chmod +x j64/* || true
+            ls -la j64
+            mkdir -p jlibrary/bin
+            cp -f j64/* jlibrary/bin/ || true
+            export DEBUGCMD=gdb
+            export USE_PYXES=${{ env.USE_PYXES }}
+            export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
+            export _DEBUG=${{ env.DEBUGLEVEL }}
+            # too slow, keep commented unless needed:
+            script/testga.sh freebsd arm64
+            # ./j64/jconsole -c 'i.5' || true
+            zip -r fbsdarm64.zip j64
+
+      - name: Upload Package (FreeBSD arm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-freebsd-arm64
+          path: fbsdarm64.zip
+          overwrite: true
+
+      - name: Copy Test (FreeBSD arm64)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-freebsd-arm64
+          path: testfreebsdarm64.txt
+          overwrite: true
 
 # android --------------------------------------------------------------
- jeandroid:
-  name: JE (android)
-  needs: all
-  runs-on: macos-26-intel
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jeandroid:
+    name: JE (android)
+    needs: all
+    runs-on: macos-26-intel
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (android)
-     uses: nttld/setup-ndk@v1
-     with:
-      ndk-version: r28b
-      local-cache: false
+      - name: Setup Environment (android)
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28b
+          local-cache: false
 
-   - name: Build JE (android)
-     env:
-      CC: clang
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh android arm64 || exit 1
+      - name: Build JE (android)
+        env:
+          CC: clang
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh android arm64 || exit 1
+          if [ ! -f androidlibs.zip ] && [ -d androidlibs ]; then
+            zip -r androidlibs.zip androidlibs
+          fi
 
-   - name: Release JE (android)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "androidlibs.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (android)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-android
+          path: androidlibs.zip
+          overwrite: true
 
-#   - name: Copy Test (android)
+# wasm64 ---------------------------------------------------------------
+  jewasm64:
+    name: JE (wasm64)
+    needs: all
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-# wasm64 -----------------------------------------------------------------
- jewasm64:
-  name: JE (wasm64)
-  needs: all
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+      - name: Setup Node.js (wasm64)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
 
-   - name: Setup Node.js (wasm64)
-     uses: actions/setup-node@v7
-     with:
-       node-version: '26'
+      - name: Setup Environment (wasm64)
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 7.0.1
+          actions-cache-folder: emsdk-cache
 
-   - name: Setup Environment (wasm64)
-     uses: emscripten-core/setup-emsdk@v16
-     with:
-       version: 7.0.1
-       actions-cache-folder: emsdk-cache
+      - name: Build, Test JE (wasm64)
+        env:
+          CC: emcc
+          AR: emar
+          USE_WASM: 1
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: 0   # lldb unavailable
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh wasm wasm64 || exit 1
+          script/testga.sh wasm wasm64 || exit 1
+          ls -l j64
+          zip -r wasm64.zip j64
 
-   - name: Build, Test JE (wasm64)
-     env:
-      CC: emcc
-      AR: emar
-      USE_WASM: 1
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: 0   # lldb unavailable
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh wasm wasm64 || exit 1
-      script/testga.sh wasm wasm64 || exit 1
-      ls -l j64
-      zip -r wasm64.zip j64
+      - name: Upload Package (wasm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-wasm64
+          path: wasm64.zip
+          overwrite: true
 
-   - name: Release JE (wasm64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "wasm64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+# wasm32 ---------------------------------------------------------------
+  jewasm32:
+    name: JE (wasm32)
+    needs: all
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-#   - name: Copy Test (wasm64)
+      - name: Setup Node.js (wasm32)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26'
 
-# wasm32 -----------------------------------------------------------------
- jewasm32:
-  name: JE (wasm32)
-  needs: all
-  runs-on: ubuntu-latest
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+      - name: Setup Environment (wasm32)
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 7.0.1
+          actions-cache-folder: emsdk-cache
 
-   - name: Setup Node.js (wasm32)
-     uses: actions/setup-node@v7
-     with:
-       node-version: '26'
+      - name: Build, Test JE (wasm32)
+        env:
+          CC: emcc
+          AR: emar
+          USE_WASM: 1
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: 0   # lldb unavailable
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh wasm wasm32 || exit 1
+          script/testga.sh wasm wasm32 || exit 1
+          ls -l j32
+          zip -r wasm32.zip j32
 
-   - name: Setup Environment (wasm32)
-     uses: emscripten-core/setup-emsdk@v16
-     with:
-       version: 7.0.1
-       actions-cache-folder: emsdk-cache
-
-   - name: Build, Test JE (wasm32)
-     env:
-      CC: emcc
-      AR: emar
-      USE_WASM: 1
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: 0   # lldb unavailable
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh wasm wasm32 || exit 1
-      script/testga.sh wasm wasm32 || exit 1
-      ls -l j32
-      zip -r wasm32.zip j32
-
-   - name: Release JE (wasm32)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "wasm32.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
-
-#   - name: Copy Test (wasm32)
+      - name: Upload Package (wasm32)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-wasm32
+          path: wasm32.zip
+          overwrite: true
 
 # windows --------------------------------------------------------------
- jewin:
-  name: JE (Windows)
-  needs: all
-  runs-on: windows-2022
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jewin:
+    name: JE (Windows)
+    needs: all
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Windows)
-     uses: ilammy/msvc-dev-cmd@v1
-     with:
-      arch: amd64
+      - name: Setup Environment (Windows)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64
 
-   - name: Build JE (Windows)
-     shell: cmd
-     env:
-      NASM: ${{github.workspace}}\openssl-asm\nasm
-      _SSE4_2: 1
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      PTHREADS4WSRC: 1
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script\buildga.cmd x64
+      - name: Build JE (Windows)
+        shell: cmd
+        env:
+          NASM: ${{ github.workspace }}\openssl-asm\nasm
+          _SSE4_2: 1
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          PTHREADS4WSRC: 1
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script\buildga.cmd x64
 
-   - name: Setup Environment (Windows MSYS2 x64 clang)
-     #if: ${{ false }}
-     uses: msys2/setup-msys2@v2
-     with:
-      msystem: CLANG64
-      update: true
-      # Install necessary packages (e.g., your build tools, gcc, make)
-      install: >-
-        mingw-w64-clang-x86_64-lldb
+      - name: Setup Environment (Windows MSYS2 x64 clang)
+        #if: ${{ false }}
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-lldb
 
-   - name: Test JE (Windows MSYS2 x64 clang)
-     #if: ${{ false }}
-     shell: msys2 {0}
-     env:
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh windows x86_64 || exit 1
+      - name: Test JE (Windows MSYS2 x64 clang)
+        #if: ${{ false }}
+        shell: msys2 {0}
+        env:
+          DEBUGCMD: lldb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh windows x86_64 || exit 1
 
-   - name: Test JE (Windows)
-     if: ${{ false }}
-     shell: cmd
-     env:
-      DEBUGCMD: gdb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: 0
-     run: |
-      script\testga.cmd x64
+      - name: Test JE (Windows)
+        if: ${{ false }}
+        shell: cmd
+        env:
+          DEBUGCMD: gdb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: 0
+        run: |
+          script\testga.cmd x64
 
-   - name: Compress Files (Windows)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin/* j64
-      del j64/profile.ijs
-      del j64/libopenblas*.dll
-      Compress-Archive j64 w64.zip
+      - name: Compress Files (Windows)
+        shell: pwsh
+        run: |
+          copy jlibrary/bin/* j64
+          del j64/profile.ijs
+          del j64/libopenblas*.dll
+          Compress-Archive -Force j64 w64.zip
 
-   - name: Release JE (Windows)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "w64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Windows)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-win64
+          path: w64.zip
+          overwrite: true
 
-   - name: Copy Test (Windows)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testwin.txt
-      overwrite: true
+      - name: Copy Test (Windows)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-win64
+          path: testwin.txt
+          overwrite: true
 
 # windows 32bit --------------------------------------------------------
- jewin32:
-  name: JE (Windows 32)
-  needs: all
-  runs-on: windows-2022
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jewin32:
+    name: JE (Windows 32)
+    needs: all
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Windows 32)
-     uses: ilammy/msvc-dev-cmd@v1
-     with:
-      arch: x86
+      - name: Setup Environment (Windows 32)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
 
-   - name: Build JE (Windows 32)
-     shell: cmd
-     env:
-      NASM: ${{github.workspace}}\openssl-asm\nasm
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script\buildga.cmd x86
+      - name: Build JE (Windows 32)
+        shell: cmd
+        env:
+          NASM: ${{ github.workspace }}\openssl-asm\nasm
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script\buildga.cmd x86
 
-   - name: Setup Environment (Windows MSYS2 x86)
-     if: ${{ false }}
-     uses: msys2/setup-msys2@v2
-     with:
-      msystem: MINGW32
-      update: true
-      # Install necessary packages (e.g., your build tools, gcc, make)
-      install: >-
-        mingw-w64-i686-gdb
-        mingw-w64-i686-libgomp
+      - name: Setup Environment (Windows MSYS2 x86)
+        if: ${{ false }}
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: >-
+            mingw-w64-i686-gdb
+            mingw-w64-i686-libgomp
 
-   - name: Test JE (Windows MSYS2 x86)
-     if: ${{ false }}
-     shell: msys2 {0}
-     env:
-      DEBUGCMD: gdb
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh windows i386 || exit 1
+      - name: Test JE (Windows MSYS2 x86)
+        if: ${{ false }}
+        shell: msys2 {0}
+        env:
+          DEBUGCMD: gdb
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh windows i386 || exit 1
 
-   - name: Test JE (Windows 32)
-     #if: ${{ false }}
-     shell: cmd
-     env:
-      DEBUGCMD: lldb
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: 0
-     run: |
-      script\testga.cmd x86
+      - name: Test JE (Windows 32)
+        #if: ${{ false }}
+        shell: cmd
+        env:
+          DEBUGCMD: lldb
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: 0
+        run: |
+          script\testga.cmd x86
 
-   - name: Compress Files (Windows 32)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin32/* j32
-      del j32/profile.ijs
-      del j32/libopenblas*.dll
-      Compress-Archive j32 w32.zip
+      - name: Compress Files (Windows 32)
+        shell: pwsh
+        run: |
+          copy jlibrary/bin32/* j32
+          del j32/profile.ijs
+          del j32/libopenblas*.dll
+          Compress-Archive -Force j32 w32.zip
 
-   - name: Release JE (Windows 32)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "w32.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Windows 32)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-win32
+          path: w32.zip
+          overwrite: true
 
-   - name: Copy Test (Windows 32)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testwin32.txt
-      overwrite: true
-
-# windows arm64 old ----------------------------------------------------
- jewinarm64old:
-  name: JE (Windows arm64 old)
-  needs: [all, deprecated]
-  runs-on: windows-2022
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
-
-   - name: Setup Environment (Windows arm64) old
-     uses: ilammy/msvc-dev-cmd@v1
-     with:
-      arch: amd64_arm64
-
-   - name: Build JE (Windows arm64 old)
-     shell: cmd
-     env:
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      PTHREADS4WSRC: 1
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script\buildga.cmd arm64
-
-   - name: Test JE (Windows arm64 old)
-     if: ${{ false }}
-     # host cpu not arm64
-     shell: cmd
-     env:
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: 0
-     run: |
-      script\testga.cmd arm64
-
-   - name: Compress Files (Windows arm64 old)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin/* j64
-      del j64/profile.ijs
-      del j64/libopenblas*.dll
-      Compress-Archive j64 warm64old.zip
-
-   - name: Release JE (Windows arm64 old)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "warm64old.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
-
-   - name: Copy Test (Windows arm64 old)
-     if: ${{ false }}
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testwinarm64.txt
-      overwrite: true
+      - name: Copy Test (Windows 32)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-win32
+          path: testwin32.txt
+          overwrite: true
 
 # windows arm64 --------------------------------------------------------
- jewinarm64:
-  name: JE (Windows arm64)
-  needs: all
-  runs-on: windows-11-arm
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jewinarm64:
+    name: JE (Windows arm64)
+    needs: all
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Windows arm64)
-     uses: ilammy/msvc-dev-cmd@v1
-     with:
-      arch: amd64_arm64
+      - name: Setup Environment (Windows arm64)
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64_arm64
 
-   - name: Build JE (Windows arm64)
-     shell: cmd
-     env:
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      PTHREADS4WSRC: 1
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script\buildga.cmd arm64
+      - name: Build JE (Windows arm64)
+        shell: cmd
+        env:
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          PTHREADS4WSRC: 1
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script\buildga.cmd arm64
 
-   - name: Setup Environment (Windows MSYS2 arm64)
-     #if: ${{ false }}
-     uses: msys2/setup-msys2@v2
-     with:
-      msystem: CLANGARM64
-      update: true
-      # Install necessary packages (e.g., your build tools, gcc, make)
-      install: >-
-        mingw-w64-clang-aarch64-lldb
+      - name: Setup Environment (Windows MSYS2 arm64)
+        #if: ${{ false }}
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          update: true
+          install: >-
+            mingw-w64-clang-aarch64-lldb
 
-   - name: Test JE (Windows MSYS2 arm64)
-     #if: ${{ false }}
-     shell: msys2 {0}
-     env:
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh windows arm64 || exit 1
+      - name: Test JE (Windows MSYS2 arm64)
+        #if: ${{ false }}
+        shell: msys2 {0}
+        env:
+          DEBUGCMD: lldb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh windows arm64 || exit 1
 
-   - name: Test JE (Windows arm64)
-     if: ${{ false }}
-     shell: cmd
-     env:
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: 0
-     run: |
-      script\testga.cmd arm64
+      - name: Test JE (Windows arm64)
+        if: ${{ false }}
+        shell: cmd
+        env:
+          DEBUGCMD: lldb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: 0
+        run: |
+          script\testga.cmd arm64
 
-   - name: Compress Files (Windows arm64)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin/* j64
-      del j64/profile.ijs
-      del j64/libopenblas*.dll
-      Compress-Archive j64 warm64.zip
+      - name: Compress Files (Windows arm64)
+        shell: pwsh
+        run: |
+          copy jlibrary/bin/* j64
+          del j64/profile.ijs
+          del j64/libopenblas*.dll
+          Compress-Archive -Force j64 warm64.zip
 
-   - name: Release JE (Windows arm64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "warm64.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Windows arm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-winarm64
+          path: warm64.zip
+          overwrite: true
 
-   - name: Copy Test (Windows arm64)
-     uses: actions/upload-artifact@v7
-     with:
-      name: dist
-      path: testwinarm64.txt
-      overwrite: true
-
-      # Name        Prefix       Toolchain  Architecture  C Library C++ Library
-      # MSYS        /usr         gcc        x86_64        cygwin    libstdc++
-      # UCRT64      /ucrt64      gcc        x86_64        ucrt      libstdc++
-      # CLANG64     /clang64     llvm       x86_64        ucrt      libc++
-      # CLANGARM64  /clangarm64  llvm       aarch64       ucrt      libc++
-      # MINGW64     /mingw64     gcc        x86_64        msvcrt    libstdc++
-      # { sys: mingw64, env: x86_64 }
-      # { sys: mingw32, env: i686 }
-      # { sys: ucrt64,  env: ucrt-x86_64 }
-      # { sys: clang64, env: clang-x86_64 }
-      # { sys: clang64arm, env: clang-aarch64 }
+      - name: Copy Test (Windows arm64)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-winarm64
+          path: testwinarm64.txt
+          overwrite: true
 
 # windows msys2 x64 clang ----------------------------------------------
- jewin-msys2-x64-clang:
-  name: JE (Windows MSYS2 x64 clang)
-  needs: all
-  runs-on: windows-2022
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jewin-msys2-x64-clang:
+    name: JE (Windows MSYS2 x64 clang)
+    needs: all
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Windows MSYS2 x64 clang)
-     uses: msys2/setup-msys2@v2
-     with:
-      msystem: CLANG64
-      update: true
-      # Install necessary packages (e.g., your build tools, gcc, make)
-      install: >-
-        mingw-w64-clang-x86_64-clang
-        mingw-w64-clang-x86_64-lldb
-        make
+      - name: Setup Environment (Windows MSYS2 x64 clang)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-lldb
+            make
 
-   - name: Build JE (Windows MSYS2 x64 clang)
-    # Run your build commands within the MSYS2 shell
-     shell: msys2 {0}
-     env:
-      CC: x86_64-w64-mingw32-clang
-      CXX: x86_64-w64-mingw32-clang++
-      WINDRES: windres
-      __MSYS__: 1
-      _SSE4_2: 1
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh windows x86_64 || exit 1
+      - name: Build JE (Windows MSYS2 x64 clang)
+        shell: msys2 {0}
+        env:
+          CC: x86_64-w64-mingw32-clang
+          CXX: x86_64-w64-mingw32-clang++
+          WINDRES: windres
+          __MSYS__: 1
+          _SSE4_2: 1
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh windows x86_64 || exit 1
 
-   - name: Test JE (Windows MSYS2 x64 clang)
-     shell: msys2 {0}
-     env:
-      __MSYS__: 1
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh windows x86_64 || exit 1
+      - name: Test JE (Windows MSYS2 x64 clang)
+        shell: msys2 {0}
+        env:
+          __MSYS__: 1
+          DEBUGCMD: lldb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh windows x86_64 || exit 1
 
-   - name: Compress Files (Windows MSYS2 x64 clang)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin/* j64
-      del j64/profile.ijs
-      del j64/libopenblas*.dll
-      Compress-Archive j64 w64mwc.zip
+      - name: Compress Files (Windows MSYS2 x64 clang)
+        shell: pwsh
+        run: |
+          copy jlibrary/bin/* j64
+          del j64/profile.ijs
+          del j64/libopenblas*.dll
+          Compress-Archive -Force j64 w64mwc.zip
 
-   - name: Release JE (Windows MSYS2 x64 clang)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "w64mwc.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Windows MSYS2 x64 clang)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-win-msys2-x64-clang
+          path: w64mwc.zip
+          overwrite: true
 
 # windows msys2 x64 ----------------------------------------------------
- jewin-msys2-x64:
-  name: JE (Windows MSYS2 x64)
-  needs: all
-  runs-on: windows-2022
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jewin-msys2-x64:
+    name: JE (Windows MSYS2 x64)
+    needs: all
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Windows MSYS2 x64)
-     uses: msys2/setup-msys2@v2
-     with:
-      msystem: MINGW64
-      update: true
-      # Install necessary packages (e.g., your build tools, gcc, make)
-      install: >-
-        mingw-w64-x86_64-gcc
-        mingw-w64-x86_64-gdb
-        mingw-w64-x86_64-libgomp
-        make
+      - name: Setup Environment (Windows MSYS2 x64)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-gdb
+            mingw-w64-x86_64-libgomp
+            make
 
-   - name: Build JE (Windows MSYS2 x64)
-    # Run your build commands within the MSYS2 shell
-     shell: msys2 {0}
-     env:
-      CC: x86_64-w64-mingw32-gcc
-      CXX: x86_64-w64-mingw32-g++
-      WINDRES: windres
-      __MSYS__: 1
-      _SSE4_2: 1
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh windows x86_64 || exit 1
+      - name: Build JE (Windows MSYS2 x64)
+        shell: msys2 {0}
+        env:
+          CC: x86_64-w64-mingw32-gcc
+          CXX: x86_64-w64-mingw32-g++
+          WINDRES: windres
+          __MSYS__: 1
+          _SSE4_2: 1
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh windows x86_64 || exit 1
 
-   - name: Test JE (Windows MSYS2 x64)
-     shell: msys2 {0}
-     env:
-      __MSYS__: 1
-      DEBUGCMD: gdb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh windows x86_64 || exit 1
+      - name: Test JE (Windows MSYS2 x64)
+        shell: msys2 {0}
+        env:
+          __MSYS__: 1
+          DEBUGCMD: gdb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh windows x86_64 || exit 1
 
-   - name: Compress Files (Windows MSYS2 x64)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin/* j64
-      del j64/profile.ijs
-      del j64/libopenblas*.dll
-      Compress-Archive j64 w64mw.zip
+      - name: Compress Files (Windows MSYS2 x64)
+        shell: pwsh
+        run: |
+          copy jlibrary/bin/* j64
+          del j64/profile.ijs
+          del j64/libopenblas*.dll
+          Compress-Archive -Force j64 w64mw.zip
 
-   - name: Release JE (Windows MSYS2 x64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "w64mw.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Windows MSYS2 x64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-win-msys2-x64
+          path: w64mw.zip
+          overwrite: true
 
 # windows msys2 x86 ----------------------------------------------------
- jewin-msys2-x86:
-  name: JE (Windows MSYS2 x86)
-  needs: all
-  runs-on: windows-2022
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jewin-msys2-x86:
+    name: JE (Windows MSYS2 x86)
+    needs: all
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Windows MSYS2 x86)
-     uses: msys2/setup-msys2@v2
-     with:
-      msystem: MINGW32
-      update: true
-      # Install necessary packages (e.g., your build tools, gcc, make)
-      install: >-
-        mingw-w64-i686-gcc
-        mingw-w64-i686-libgomp
-        make
+      - name: Setup Environment (Windows MSYS2 x86)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: >-
+            mingw-w64-i686-gcc
+            mingw-w64-i686-libgomp
+            make
 
-   - name: Build JE (Windows MSYS2 x86)
-    # Run your build commands within the MSYS2 shell
-     shell: msys2 {0}
-     env:
-      CC: i686-w64-mingw32-gcc
-      CXX: i686-w64-mingw32-g++
-      WINDRES: windres
-      __MSYS__: 1
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh windows i386 || exit 1
+      - name: Build JE (Windows MSYS2 x86)
+        shell: msys2 {0}
+        env:
+          CC: i686-w64-mingw32-gcc
+          CXX: i686-w64-mingw32-g++
+          WINDRES: windres
+          __MSYS__: 1
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh windows i386 || exit 1
 
-   - name: Test JE (Windows MSYS2 x86)
-     shell: msys2 {0}
-     env:
-      __MSYS__: 1
-      DEBUGCMD: gdb
-      USE_PYXES: 0
-      USE_EMU_AVX: 0
-      _DEBUG: 0
-     run: |
-      script/testga.sh windows i386 || exit 1
+      - name: Test JE (Windows MSYS2 x86)
+        shell: msys2 {0}
+        env:
+          __MSYS__: 1
+          DEBUGCMD: gdb
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: 0
+        run: |
+          script/testga.sh windows i386 || exit 1
 
-   - name: Compress Files (Windows MSYS2 x86)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin32/* j32
-      del j32/profile.ijs
-      del j32/libopenblas*.dll
-      Compress-Archive j32 w32mw.zip
+      - name: Compress Files (Windows MSYS2 x86)
+        shell: pwsh
+        run: |
+          copy jlibrary/bin32/* j32
+          del j32/profile.ijs
+          del j32/libopenblas*.dll
+          Compress-Archive -Force j32 w32mw.zip
 
-   - name: Release JE (Windows MSYS2 x86)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "w32mw.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Windows MSYS2 x86)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-win-msys2-x86
+          path: w32mw.zip
+          overwrite: true
 
 # windows msys2 arm64 --------------------------------------------------
- jewin-msys2-arm64:
-  name: JE (Windows MSYS2 arm64)
-  needs: all
-  runs-on: windows-11-arm
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  jewin-msys2-arm64:
+    name: JE (Windows MSYS2 arm64)
+    needs: all
+    runs-on: windows-11-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Setup Environment (Windows MSYS2 arm64)
-     uses: msys2/setup-msys2@v2
-     with:
-      msystem: CLANGARM64
-      update: true
-      # Install necessary packages (e.g., your build tools, gcc, make)
-      install: >-
-        mingw-w64-clang-aarch64-clang
-        mingw-w64-clang-aarch64-lldb
-        make
+      - name: Setup Environment (Windows MSYS2 arm64)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANGARM64
+          update: true
+          install: >-
+            mingw-w64-clang-aarch64-clang
+            mingw-w64-clang-aarch64-lldb
+            make
 
-   - name: Build JE (Windows MSYS2 arm64)
-    # Run your build commands within the MSYS2 shell
-     shell: msys2 {0}
-     env:
-      CC: aarch64-w64-mingw32-clang
-      CXX: aarch64-w64-mingw32-clang++
-      WINDRES: windres
-      __MSYS__: 1
-      USE_SLEEF: 1
-      USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-      OPTL: ${{ env.OPTL }}
-      OPTLD: ${{ env.OPTLD }}
-      NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
-      _MEMAUDIT: ${{ env._MEMAUDIT }}
-      AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
-     run: |
-      script/buildga.sh windows arm64 || exit 1
+      - name: Build JE (Windows MSYS2 arm64)
+        shell: msys2 {0}
+        env:
+          CC: aarch64-w64-mingw32-clang
+          CXX: aarch64-w64-mingw32-clang++
+          WINDRES: windres
+          __MSYS__: 1
+          USE_SLEEF: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+        run: |
+          script/buildga.sh windows arm64 || exit 1
 
-   - name: Test JE (Windows MSYS2 arm64)
-     shell: msys2 {0}
-     env:
-      __MSYS__: 1
-      DEBUGCMD: lldb
-      USE_PYXES: ${{ env.USE_PYXES }}
-      USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
-      _DEBUG: ${{ env.DEBUGLEVEL }}
-     run: |
-      script/testga.sh windows arm64 || exit 1
+      - name: Test JE (Windows MSYS2 arm64)
+        shell: msys2 {0}
+        env:
+          __MSYS__: 1
+          DEBUGCMD: lldb
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+        run: |
+          script/testga.sh windows arm64 || exit 1
 
-   - name: Compress Files (Windows MSYS2 arm64)
-     shell: pwsh
-     run: |
-      copy jlibrary/bin/* j64
-      del j64/profile.ijs
-      del j64/libopenblas*.dll
-      Compress-Archive j64 warm64mw.zip
+      - name: Compress Files (Windows MSYS2 arm64)
+        shell: pwsh
+        run: |
+          copy jlibrary/bin/* j64
+          del j64/profile.ijs
+          del j64/libopenblas*.dll
+          Compress-Archive -Force j64 warm64mw.zip
 
-   - name: Release JE (Windows MSYS2 arm64)
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "warm64mw.zip"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Package (Windows MSYS2 arm64)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-win-msys2-arm64
+          path: warm64mw.zip
+          overwrite: true
 
 # get tests ------------------------------------------------------------
- tests:
-  name: Test Results
-  runs-on: ubuntu-latest
-# the needs definition below is also given later in webhook
-# this allows tests to be run that can be ignored for the webhook
-# AFAIK there is no cleaner way to do this
-  needs:
-   - jelinux
-   - jelinux32
-   - jemacos
-   - jemacosarm
-   - jerpi64arm
-   - jerpi32arm
-   - jewin
-   - jewin32
-   - jewinarm64
-   - jeandroid
-   - jewasm64
-   - jewasm32
-   - jefreebsd
-   - jeopenbsd
-   - jewin-msys2-x64-clang
-   - jewin-msys2-x64
-   - jewin-msys2-x86
-   - jewin-msys2-arm64
-  steps:
-   - name: Checkout Git repository
-     uses: actions/checkout@v6
+  tests:
+    name: Test Results
+    if: always()
+    runs-on: ubuntu-latest
+    needs:
+      - jelinux
+      - jelinux32
+      - jemacos
+      - jemacosarm
+      - jerpi64arm
+      - jerpi32arm
+      - jewin
+      - jewin32
+      - jewinarm64
+      - jeandroid
+      - jewasm64
+      - jewasm32
+      - jefreebsd
+      - jeopenbsd
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x64
+      - jewin-msys2-x86
+      - jewin-msys2-arm64
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
 
-   - name: Get Test Results
-     uses: actions/download-artifact@v7
-     with:
-      name: dist
+      - name: Get Test Results
+        uses: actions/download-artifact@v7
+        with:
+          pattern: dist-*
+          merge-multiple: true
 
-   - name: Merge Test Results
-     run: script/testgares.sh
+      - name: Merge Test Results
+        run: script/testgares.sh
 
-   - name: Copy Tests to Build
-     if: ${{ env.RELEASE == 'true' }}
-     uses: ncipollo/release-action@v1
-     with:
-      tag: build
-      artifacts: "tests.txt"
-      token: ${{ secrets.GITHUB_TOKEN }}
-      allowUpdates: true
-      replacesArtifacts: true
+      - name: Upload Merged Test Results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: merged-tests
+          path: tests.txt
+          overwrite: true
 
- webhook:
-  name: Run Webhook
-  runs-on: ubuntu-latest
-# this needs is also in tests above
-# comment out any needs not used by the webhook
-  needs:
-   - jelinux
-   - jelinux32
-   - jemacos
-   - jemacosarm
-   - jerpi64arm
-   - jerpi32arm
-   - jewin
-   - jewin32
-   - jewinarm64
-   - jeandroid
-   - jewasm64
-   - jewasm32
-   - jefreebsd
-   - jeopenbsd
-   - jewin-msys2-x64-clang
-   - jewin-msys2-x64
-   - jewin-msys2-x86
-   - jewin-msys2-arm64
-  steps:
-   - name: update server
-     if: ${{ env.WEBHOOK == 'true' }}
-     uses: distributhor/workflow-webhook@v2
-     env:
-      webhook_url: ${{ secrets.WEBHOOK_URL }}
-      webhook_secret: ${{ secrets.WEBHOOK_SECRET }}
-      data: '{ "id": "jebuild" }'
+# single serialized release job ----------------------------------------
+  release:
+    name: Publish Release
+    if: ${{ vars.RELEASE == 'true' }}
+    runs-on: ubuntu-latest
+    needs:
+      - tests
+      - jelinux
+      - jelinux32
+      - jemacos
+      - jemacosarm
+      - jerpi64arm
+      - jerpi32arm
+      - jewin
+      - jewin32
+      - jewinarm64
+      - jeandroid
+      - jewasm64
+      - jewasm32
+      - jefreebsd
+      - jefreebsdarm64-build
+      - jeopenbsd
+      - jeopenbsdarm64-build
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x64
+      - jewin-msys2-x86
+      - jewin-msys2-arm64
+    steps:
+      - name: Download Packages
+        uses: actions/download-artifact@v7
+        with:
+          pattern: pkg-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Download Metadata
+        uses: actions/download-artifact@v7
+        with:
+          pattern: meta-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Download Merged Tests
+        uses: actions/download-artifact@v7
+        with:
+          name: merged-tests
+          path: release-assets
+
+      - name: Release JE Build
+        uses: ncipollo/release-action@v1
+        with:
+          tag: build
+          artifacts: "release-assets/*"
+          token: ${{ secrets.GITHUB_TOKEN }}
+          allowUpdates: true
+          replacesArtifacts: true
+
+  webhook:
+    name: Run Webhook
+    runs-on: ubuntu-latest
+    needs:
+      - release
+      - jelinux
+      - jelinux32
+      - jemacos
+      - jemacosarm
+      - jerpi64arm
+      - jerpi32arm
+      - jewin
+      - jewin32
+      - jewinarm64
+      - jeandroid
+      - jewasm64
+      - jewasm32
+      - jefreebsd
+      - jefreebsdarm64
+      - jeopenbsd
+      - jeopenbsdarm64
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x64
+      - jewin-msys2-x86
+      - jewin-msys2-arm64
+    steps:
+      - name: update server
+        if: ${{ env.WEBHOOK == 'true' }}
+        uses: distributhor/workflow-webhook@v2
+        env:
+          webhook_url: ${{ secrets.WEBHOOK_URL }}
+          webhook_secret: ${{ secrets.WEBHOOK_SECRET }}
+          data: '{ "id": "jebuild" }'

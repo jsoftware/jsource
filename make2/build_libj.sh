@@ -9,6 +9,7 @@ eval "$(./jplatform64.sh)"
 
 unset TARGET
 unset TARGET_a
+CALLER_LDFLAGS="${LDFLAGS:-}"
 
 NO_UNDEFINED=${NO_UNDEFINED:=0}
 OPTL=${OPTL:="-O2"}
@@ -207,7 +208,7 @@ if [ -z "${compiler##*gcc*}" ] || [ -z "${CC##*gcc*}" ]; then
  $CFLAGS"
 
  GNUC_MAJOR=$(echo __GNUC__ | $CC -E -x c - | tail -n 1)
- GNUC_MINOR=$(echo __GNUC_MINOR__ | $CC -E -x c - | tail -n 1)
+ GNUC_MINOR=$(echo __GNUC__ | $CC -E -x c - | tail -n 1)
  if [ $GNUC_MAJOR -ge 5 ]; then
   common="$common -std=gnu17 -Wno-error=stringop-overflow"
  else
@@ -325,7 +326,7 @@ if [ $USE_PYXES -eq 1 ]; then
    ;;
   openbsd/*)
    common="$common -DPYXES=1"
-   LDTHREAD=" -pthread "
+#   LDTHREAD=" -pthread "
    ;;
   *)
    common="$common -DPYXES=1"
@@ -335,7 +336,8 @@ if [ $USE_PYXES -eq 1 ]; then
 else
  case "$jplatform/$j64x" in
   openbsd/*)
-   LDTHREAD=" -pthread "
+#   LDTHREAD=" -pthread "
+   true
    ;;
   freebsd/*)
    LDTHREAD=" -pthread "
@@ -953,6 +955,10 @@ case "$jplatform/$j64x" in
   ;;
 esac
 
+if [ -n "$CALLER_LDFLAGS" ]; then
+ LDFLAGS="$CALLER_LDFLAGS $LDFLAGS"
+fi
+
 echo "CFLAGS=$CFLAGS"
 
 if [ ! -f ../jsrc/jversion.h ]; then
@@ -980,3 +986,4 @@ $make -f ../make2/makefile-libj all
 retval=$?
 cd -
 exit $retval
+

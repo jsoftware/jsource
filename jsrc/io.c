@@ -890,21 +890,20 @@ void getsopath(HINSTANCE hi, char* path)
 char sopath[PATH_MAX]="";
 
 void getsopath(char* path){
-const char *sym_name = "JGetLocale";
 #if defined(__wasm__)
 //  *path=0;  /* missing dladdr function */
  strcpy(path,"/");
 #else
- void *sym_ptr = dlsym(RTLD_DEFAULT,sym_name);
-// fprintf(stdout,"SYMBOL %s ADDRESS %p\n", sym_name, sym_ptr);
- if (sym_ptr){
-  Dl_info info;
-  if (dladdr(sym_ptr,&info)){ // non-zero is success
-   strcpy(path,info.dli_fname);
-   const char *p1;
-   if((p1=strrchr(info.dli_fname,filesep))){path[p1-info.dli_fname]=0;}
-  } else *path=0;
- } else *path=0;
+ *path=0;  // stays empty if the folder cannot be found
+#if !defined(JAMALGAM)  // if J is linked into a program then leave path empty (dladdr would give argv[0])
+ // find the J library's folder from the file that contains this function
+ Dl_info info; const char *f,*p1;
+ if(dladdr((void*)getsopath,&info)&&(f=info.dli_fname)&&(p1=strrchr(f,filesep))){
+  size_t c=0,n=p1-f;
+  if(*f!=filesep&&getcwd(path,PATH_MAX)){c=strlen(path); path[c++]=filesep;} // f relative, so put the current folder in front
+  if(c+n<PATH_MAX){memcpy(path+c,f,n); path[c+n]=0;}else *path=0;  // append the folder part of f
+ }
+#endif  // !defined(JAMALGAM)
 #endif
 // fprintf(stdout,"sopath: %s\n", path);
 }

@@ -931,7 +931,7 @@ struct jtimespec jmtfclk(void); //'fast clock'; maybe less inaccurate; intended 
 #define xchga(p,n) __atomic_exchange_n(p,n,__ATOMIC_ACQ_REL)
 
 #ifndef SUPPORT_AFFINITY   // 1 iff the OS supports the pthreads call sched_setaffinity() and sched_getaffinity()
-#if PYXES && !defined(__OpenBSD__)
+#if PYXES && !defined(__OpenBSD__) && !(defined(__linux__) && !defined(__GLIBC__) && !defined(ANDROID))  // not musl, which has no pthread_attr_setaffinity_np
 #if (defined(_WIN32) && defined(PTHREADS4WSRC)) || !(defined(_WIN32) && defined(__MINGW32__))
 #define SUPPORT_AFFINITY 1
 #else

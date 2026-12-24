@@ -185,7 +185,8 @@ typedef union u_DI8_tag { I8 i; D d; } DI8;
 
 // d is #decimal places, y is |value|.  Return value rounded to d places
 static D jtroundID(J jt,I d,D y){D f,q,c,h;DI8 f8,q8,c8;
- q=pnpwrs[d][0]*y; if(q<1) h=2; else h=0; q+=h;  // shift significance to left of decimal point.  h is extra significance: set to 2 if no other significance so subsequent compares are tolerant
+ q=pnpwrs[d][0]*y; if(q>=9007199254740992.)R y;  // if q>=2^53 then rounding to d places can't change y (avoid overflow or changing y's low bits)
+ if(q<1) h=2; else h=0; q+=h;  // shift significance to left of decimal point.  h is extra significance: set to 2 if no other significance so subsequent compares are tolerant
  f=jfloor(q); c=-jfloor(-q);  // take floor and ceil of q
  if(f==c) R (c-h)/pnpwrs[d][0];   // if they are the same, they are the rounded result
  ASSERTSYS(f<=q&&q<=c, "roundID: fqc");
@@ -193,12 +194,12 @@ static D jtroundID(J jt,I d,D y){D f,q,c,h;DI8 f8,q8,c8;
  ASSERTSYS(0<=f8.i&&0<=q8.i&&0<=c8.i, "roundID: sign");  // ?? signs?? y is always positive or +0
  if(q8.i-f8.i >= c8.i-q8.i-1) R (c-h)/pnpwrs[d][0];  // if floor & ceil differ, return the closer
  else                         R (f-h)/pnpwrs[d][0];
-} /* round a number in not in exponential notation */
+} /* round a number not in exponential notation */
 
 static D jtafzrndID(J jt,I dp,D y){R SGN(y)*roundID(dp,ABS(y));}
          /* round-to-nearest, solve ties by rounding Away From Zero */
 
-static D jtexprndID(J jt, I d, D y){I e,s;D f,q,c,x1,x2;DI8 f8,y8,c8;
+static D jtexprndID(J jt, I d, D y){I e,s;D f,q,c,x1,x2;DI8 y8;
  s=SGN(y); e=-(I)jfloor(log10(y=ABS(y)));  // s=sign, e=-1-#digits above decimal point
  // we want to multiply y by 10^-log(y), but that power may overflow.  So we split
  // the power into two halves, and multiply one at a time
@@ -207,11 +208,10 @@ static D jtexprndID(J jt, I d, D y){I e,s;D f,q,c,x1,x2;DI8 f8,y8,c8;
  q*=x1; /* avoid overflow to Infinity */
  f=jfloor( q)/x1; f/=x2;
  c=(-jfloor(-q))/x1; c/=x2;
-
- if(f==c) R s*c;
- /*ASSERTSYS(f<=y && y<=c, "exprndID: fyc");*/ /* why does this fail? */
- f8.d=f; y8.d=y; c8.d=c;
- if(y8.i-f8.i >= c8.i-y8.i-1) R s*c; else R s*f;
+ if(unlikely(c==inf))R s*y;  // y next to the largest float and rounding goes to infinity
+ if(f==c) R s*c;  // q was whole number, so y has no more digits than are shown
+ y8.d=y; ++y8.i;  // the float after y.  y8.d-y is an ulp of y
+ if(y-f >= c-y-(y8.d-y)) R s*c; else R s*f;  // choose the nearer candidate by distance
 } /* afzrnd for numbers in exponential notation */
 
 // format absolute value of integer iw into the LAST columns of *x which has length m.  dp is number of reserved decimal digits
@@ -228,6 +228,7 @@ static B jtsprintfnD(J jt, C *x, I m, I dp, D dw, C *subs) {I nd;int decpt, sign
  if(dw==0) { mvc( m,x,1,iotavec-IOTAVECBEGIN+'0'); if(dp) x[1]=SUBd; R 1; }
  if(ABS(dw) < 1) nd=dp; else nd=m-!!dp;
  RZ(ecvt(dw,nd,&decpt,&sign,x));
+ if(decpt<0){int d0=decpt; RZ(ecvt(dw,dp+d0,&decpt,&sign,x)); if(decpt>d0)x[dp+d0]='0';}
  if(decpt > 0) {
   memmove(x+decpt+1, x+decpt, dp);
   if(dp) x[decpt]=SUBd;
@@ -249,6 +250,25 @@ static B jtsprintfeD(J jt, C *x, I m, I dp, D dw, C *subs) {I y,y0;int decpt,sig
  y =decpt/10 ; if(y||y0) *x++='0'+(C)y ; decpt%=10;
  y =decpt    ;           *x++='0'+(C)y ; 
  R 1;
+}
+
+// # characters sprintfeD writes for the exponent of y (nonzero & finite) with dp decimal places: sign and digits.
+static I jtepwidth(J jt, I dp, D y){int decpt,sign; C b[20];
+ RZ(ecvt(exprndID(dp,y),1+dp,&decpt,&sign,b)); I e=decpt-1;
+ R (e<0)+(ABS(e)>=100?3:ABS(e)>=10?2:1);
+}
+
+// nonzero integer *iw (INT or XNUM if t is XNUM) as a float, from its decimal digits rounded half up to nd significant digits
+static D jtexpI(J jt, I t, I *iw, I nd){C b[24],*s; B neg;
+ if(t&INT){UI u=ABSUI(*iw); neg=*iw<0; s=b+sizeof(b); *--s=0; do{*--s='0'+(C)(u%10); u/=10;}while(u);}
+ else{X x=*(X*)iw; ASSERT(XLIMBLEN(x)<=(1088>>LGBW),EVLIMIT)  // 2^1088 or more is past the float range: don't convert all its digits
+  s=SgetX(x); neg=*s=='-'; s+=neg;}
+ I n=strlen(s); D m=0; DO(MIN(n,nd), m=10*m+(s[i]-'0'););  // the first nd digits, as an integer
+ m+=n>nd&&s[nd]>='5';  // rounded half up
+ D z=n>nd?m*pow(10.,(D)(n-nd)):m;
+ if(unlikely(z==inf)&&n==309&&strncmp(s,"17976931355",11)<0)z=1.7976931348623157e308;  // rounded to 10 digits it overflows, but the largest float shows those same digits, so use it
+ ASSERT(z<inf,EVLIMIT);
+ R neg?-z:z;
 }
 
 /* the output of jtfmtprecomp looks like this                                */
@@ -298,13 +318,12 @@ static F2(jtfmtprecomp) {F12IP;A*as,base,fb,len,strs,*u,z;B*bits,*bw;D dtmp,*dw;
    /* BITS_, BITS__, and BITS_d are 0 */
    if(wt&INT){
     if(!*iw){*bits|=BITSz; *iv=0;    // set BITSz if value 0, and clear field len
-    }else if(d==-1){if(ABS((D)*iw)>2000000000.){*bits|=BITSe; *iv=dpone(*bits,(D)*iw);}else *iv=0;}  // if exponent form allowed, switch to it (by setting BITSe) if |value|>2e9, & save #dps needed as exp form
+    }else if(d==-1){if(ABS((D)*iw)>2000000000.){*bits|=BITSe; *iv=dpone(*bits,jtexpI(jt,wt,iw,17));}else *iv=0;}  // if exponent form allowed, switch to it (by setting BITSe) if |value|>2e9, & save #dps needed as exp form
    }else{X XN=*(X*)iw;  // must be XNUM.  the value, as X
-    if(ISX0(XN))*bits|=BITSz;    // set BITSz if value 0
+    if(ISX0(XN)){*bits|=BITSz; *iv=0;}    // set BITSz if value 0 and clear field len (as for INT)
     else if(d==-1){   // exponent form possible, which would give us decimal places
-     ASSERT(ABS(AS(XN)[0])<=(1023>>LGBW),EVLIMIT)  // GMP crashes if value exceeds float range
-     mpX(XN); D h=jmpz_get_d(mpXN);   // high & low parts as D
-     if(ABS(h)>2000000000.){*bits|=BITSe; *iv=dpone(*bits,h);}  // if exponent form allowed, switch to it (by setting BITSe) if |value|>2e9, & save #dps needed as exp form
+     D h; RZ(h=jtexpI(jt,wt,iw,17)); // h is the value as a float
+     if(ABS(h)>2000000000.){*bits|=BITSe; *iv=dpone(*bits,h);}else *iv=0;  // if exponent form allowed, switch to it (by setting BITSe) if |value|>2e9, & save #dps needed as exp form
     }
    }
    bits++; iw++; iv++;
@@ -381,29 +400,28 @@ static F2(jtfmtprecomp) {F12IP;A*as,base,fb,len,strs,*u,z;B*bits,*bw;D dtmp,*dw;
    }
   } else if(mI && wt&INT && *iw==IMIN){*iv=nI;  // if we recognize NUL, do so regardless of output precision
   } else if(*bits&BITSe) {  // exponent form
-   if(FL&wt) {D ad=ABS(*dw);  // value
-    I ep=1+3; ep=ad>=1e-99?1+2:ep; ep=ad>=1?1:ep; ep=ad>=1e10?2:ep; ep=ad>=1e100?3:ep;  // # exponent places needed
+   if(FL&wt) {
+    I ep; RZ(ep=jtepwidth(jt,d,*dw));  // # exponent places needed
     *iv=2+!!d+d+ep;  // store total # columns needed
     if(*dw < 0) { if(mMN) (*iv)+=nMN; else (*iv)++; }
     else if(mPQ) (*iv)+=nPQ;
-   } else {D ad, dv;  // exponent form originating from integer (possibly XNUM).  ad is value converted to float
-    if(wt&INT)ad=ABS(dv=(D)*iw);
-    else{X XN=*(X*)iw;  // must be XNUM.  the value, as X
-     ASSERT(ABS(AS(XN)[0])<=(1023>>LGBW),EVLIMIT)  // GMP crashes if value exceeds float range
-     mpX(XN); ad=ABS(jmpz_get_d(mpXN));   // as D
-    }
-    I ep=1+3; ep=ad>=1e-99?1+2:ep; ep=ad>=1?1:ep; ep=ad>=1e10?2:ep; ep=ad>=1e100?3:ep;  // # exponent places needed
+   } else {D dv; RZ(dv=jtexpI(jt,wt,iw,10));  // exponent form originating from integer (possibly XNUM).  dv is value as a float, rounded to the digits shown
+    I ep; RZ(ep=jtepwidth(jt,d,dv));  // # exponent places needed
     *iv=2+!!d+d+ep;  // store total # columns needed
     if(dv < 0) { if(mMN) (*iv)+=nMN; else (*iv)++; }
     else if(mPQ) (*iv) += nPQ;
    }
   } else {  // must be B01/FL/INT/XNUM type but not exponent form, count number of significant digits
-   if(B01&wt) *iv=1+!!d+d;
+   if(B01&wt){*iv=1+!!d+d; if(mPQ) (*iv)+=nPQ;}  // room for p<xx> q<xx>, as for 0 and INT
    else {   // INT/FL/XNUM
     B dneg;  // set if value < 0
     if(!(wt&XNUM)){  // INT/FL
-     if(INT&wt) dtmp=(D)*iw; else dtmp=*dw;
-     *iv=(I)jfloor(log10(roundID(d,MAX(ABS(dtmp),1))));  // number of digits needed minus 1
+     if(INT&wt){dtmp=(D)*iw; UI u=ABSUI(*iw); I k=0; while(u>=10){u/=10; ++k;} *iv=k;  // #digits-1 counted exactly
+     }else{dtmp=*dw; D r=roundID(d,MAX(ABS(dtmp),1)), l=log10(r); I k=(I)jfloor(l);  // #digits-1 before the decimal point, after rounding to d places
+      // if r is close to a power of 10, log10 may be off by one digit (1e23 is stored as 99999999999999991611392), so count the real digits
+      if(unlikely(l-k<1e-9||l-k>1-1e-9)){int dpt,sg; C buf[400]; RZ(ecvt(r,k+2+d,&dpt,&sg,buf)); k=dpt-1;}  // dpt=#digits before the point
+      *iv=k;
+     }
      dneg=dtmp<0;
     }else{   // XNUM
      C*s=SgetX(*(A*)iw); // base 10 representation
@@ -516,8 +534,8 @@ static A jtfmtallcol(J jt, A a, A w, I mode) {A *a1v,base,fb,len,strs,*u,v,x;
      RZ(sprintfI(cv+nP,*il-nP-nQ,d,0,subs));  // format 0 into the field, skipping p/q
     }
    } else if(mI && t&INT && *iv==IMIN){MC(cv, cI, nI);  // if we are checking for NULL, that overrides exponential
-   } else if(*bits&BITSe) {  // is nonzero to be displayed in exponential notation?  (must be INT or FL)
-    dtmp=t&FL?*dv:(D)*iv;  // get value, as a float
+   } else if(*bits&BITSe) {  // is nonzero to be displayed in exponential notation?  (INT, XNUM or FL)
+    if(t&FL)dtmp=*dv; else RZ(dtmp=jtexpI(jt,t,iv,10));  // get value, as a float
     y=dtmp < 0; g=0;    // y will be length of sign prefix; init to 1 if negative.  g is length of sign suffix9
     if(dtmp < 0 && mMN) { y=nM; g=nN; }   // if value is negative and m<xx> or n<xx> given, set pref/suff length from m/n
     else if(dtmp>=0 && mPQ) { y=nP; g=nQ; }   // if value is nonnegative and p<xx> or q<xx> given, set pref/suff length from p/q
@@ -533,7 +551,7 @@ static A jtfmtallcol(J jt, A a, A w, I mode) {A *a1v,base,fb,len,strs,*u,v,x;
      else if(sgniv>=0 && mPQ) { y=nP; g=nQ; }  // pref/suff length as above
      m=*il-y-g; if(mC) m=m-((m-!!d-d)>>2);  // m=length left for value after pref/suff, and any added commas
      if(t&INT){RZ(sprintfI(cv+y, m, d, sgniv, subs))  // format as integer
-     }else{C *s=SgetX(*(A*)iv); s+=SGNTO0(sgniv); I sl=strlen(s); MC(cv+y+m-sl,s,sl); }  // format XNUM as integer, skip sign, copy to END of field
+     }else{C *s=SgetX(*(A*)iv); s+=SGNTO0(sgniv); I sl=strlen(s); C *e=cv+y+m; DQ(d, *--e='0';); if(d)*--e=SUBd; MC(e-sl,s,sl); }  // format XNUM as integer, skip sign, copy to END of field, followed by point and d zeros if d>0
      if(mC) RZ(fmtcomma(cv+y, *il-y-g, d, subs));  // insert commas if called for
      if     (sgniv < 0 && mMN) { MC(cv, cM, nM); MC(cv+*il-nN, cN, nN); }  // install pref/suff as above
      else if(sgniv < 0       ) { *cv=SUBm;                              }

@@ -9,6 +9,7 @@ eval "$(./jplatform64.sh)"
 
 OPTL=${OPTL:="-O2"}
 OPTLD=${OPTLD:="-O2"}
+CALLER_LDFLAGS="${LDFLAGS:-}"
 
 if [ "" = "$CFLAGS" ]; then
  # OPTLEVEL will be merged back into CFLAGS, further down
@@ -244,6 +245,10 @@ if [ $USE_PYXES -eq 1 ]; then
     common="$common -DPTHREADS4WSRC=1"
    fi
    ;;
+  openbsd/*|freebsd/*)
+   common="$common -DPYXES=1"
+   LDTHREAD=" -pthread "
+   ;;
   *)
    common="$common -DPYXES=1"
    ;;
@@ -390,6 +395,10 @@ case "$jplatform/$j64x" in
   ;;
 esac
 
+if [ -n "$CALLER_LDFLAGS" ]; then
+ LDFLAGS="$CALLER_LDFLAGS $LDFLAGS"
+fi
+
 echo "CFLAGS=$CFLAGS"
 
 if [ ! -f ../jsrc/jversion.h ]; then
@@ -417,3 +426,4 @@ $make -f ../make2/makefile-jconsole all
 retval=$?
 cd -
 exit $retval
+

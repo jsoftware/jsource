@@ -18,23 +18,7 @@
 #endif
 #include <sys/types.h>
 #include <unistd.h>
-#if !defined(__wasm__)
-#include <fts.h>
-#endif
 #define filesep '/'
-#ifdef ANDROID
-/*
- * Strictly these functions were available before Lollipop/21, but there was an accidental ABI
- * breakage in 21 that means you can't write code that runs on current devices and pre-21 devices,
- * so we break the tie in favor of current and future devices.
- */
-
-FTSENT* fts_children(FTS* __fts, int __options);
-int fts_close(FTS* __fts);
-FTS* fts_open(char* const* __path, int __options, int (*__comparator)(const FTSENT** __lhs, const FTSENT** __rhs));
-FTSENT* fts_read(FTS* __fts);
-int fts_set(FTS* __fts, FTSENT* __entry, int __options);
-#endif
 #endif
 
 #include "j.h"
@@ -47,13 +31,11 @@ int fts_set(FTS* __fts, FTSENT* __entry, int __options);
 #if (SYS & SYS_UNIX)
 #include <stdlib.h>
 typedef long long INT64;
-static int rmdir2(const char *dir);
 #endif
 
 #if SY_WIN32 && !SY_WINCE
 #include <direct.h>
 #include <io.h>
-static int rmdir2(J jt, const wchar_t *dir);
 #endif
 
 
@@ -395,82 +377,3 @@ char p[_MAX_PATH]; extern C sopath[];
  if(strlen(p)&&(filesep==p[strlen(p)-1])) p[strlen(p)-1]=0;
  R cstr(p);
 }
-
-#if (SYS & SYS_UNIX) && !defined(__wasm__)
-int rmdir2(const char *dir)
-{
- int ret=0;
- FTS *ftsp=NULL;
- FTSENT *curr;
-
- char *files[]={ (char *) dir, NULL };
-
- // FTS_NOCHDIR  - Avoid changing cwd, which could cause unexpected behavior
- //                in multithreaded programs
- // FTS_PHYSICAL - Don't follow symlinks. Prevents deletion of files outside
- //                of the specified directory
- // FTS_XDEV     - Don't cross filesystem boundaries
- ftsp=fts_open(files, FTS_NOCHDIR | FTS_PHYSICAL | FTS_XDEV, NULL);
- if (!ftsp) {
-//  fprintf(stderr, "%s: fts_open failed: %s\n", dir, strerror(errno));
-  ret=-1;
-  goto finish;
- }
-
- while ((curr=fts_read(ftsp))) {
-  switch (curr->fts_info) {
-  case FTS_NS:
-  case FTS_DNR:
-  case FTS_ERR:
-//   fprintf(stderr, "%s: fts_read error: %s\n", curr->fts_accpath, strerror(curr->fts_errno));
-  break;
-
-  case FTS_DC:
-  case FTS_DOT:
-  case FTS_NSOK:
-  // Not reached unless FTS_LOGICAL, FTS_SEEDOT, or FTS_NOSTAT were
-  // passed to fts_open()
-  break;
-
-  case FTS_D:
-  // Do nothing. Need depth-first search, so directories are deleted
-  // in FTS_DP
-  break;
-
-  case FTS_DP:
-  case FTS_F:
-  case FTS_SL:
-  case FTS_SLNONE:
-  case FTS_DEFAULT:
-   if (remove(curr->fts_accpath) < 0) {
-//    fprintf(stderr, "%s: Failed to remove: %s\n", curr->fts_path, strerror(errno));
-    ret=-1;
-   }
-   break;
-  }
- }
-
-finish:
- if (ftsp) {
-  fts_close(ftsp);
- }
-
- return ret;
-}
-#endif
-#if SY_WIN32 && !SY_WINCE
-int rmdir2(J jt, const wchar_t *dir){A z;US*zv;
- SHFILEOPSTRUCTW sh;
- GATV0(z,C2T,wcslen(dir)+2,1); zv=USAV1(z);
- MC(zv,dir,wcslen(dir)*sizeof(wchar_t));
- zv[1+wcslen(dir)]=zv[wcslen(dir)]=0;  // doubly null terminated string
- sh.hwnd   = NULL;
- sh.wFunc  = FO_DELETE;
- sh.pFrom  = zv;
- sh.pTo    = NULL;
- sh.fFlags = FOF_NOCONFIRMATION | FOF_SILENT;
- sh.hNameMappings = 0;
- sh.lpszProgressTitle = NULL;
- R SHFileOperationW (&sh);
-}
-#endif

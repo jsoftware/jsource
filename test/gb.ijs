@@ -244,10 +244,20 @@ NB. removed for Structural Under ((":/:p),'&({ )') -: p&{ b. _1 [ p=:?~13
 
 '^.' -: ^ b. _1
 
+(,';') -: <;.({.8$1) b. _1
+(i.3) -: <;.({.8$1)^:_1 <"0 i.3
+a -: b&(<;.({.8$1))^:_1 b <;.1 a =: i.3 4 [ b =: 1 0 1 ; 1 0 1 0
+
 '0 $~ }.@$' -: +     b. 1
 '0. $~ }.@$' -: *&.^  b. 1
 '1 $~ }.@$' -: *     b. 1
 '1. $~ }.@$' -: +&.^. b. 1
+'domain error' -: $&.r. b. etx 1
+'domain error' -: $&.r./ etx i. 0
+'domain error' -: 6 8 b. b. etx 1
+'domain error' -: 6 8 b./ etx i.0
+'domain error' -: (,6) b./ etx i.0
+0 -: (,22) b./ i.0
 
 _ _ _ -: asdfnotexist b. 0
 
@@ -277,6 +287,12 @@ x -: ]&.(28 b.&12345) x
 'domain error' -: ex '26 b.&12345   b. _1'
 'domain error' -: ex '12345&(19 b.) b. _1'
 'domain error' -: ex '12345&(28 b.) b. _1'
+'domain error' -: ex '1&((0$0) b.) b. _1'
+'domain error' -: + b. b. etx 1
+'domain error' -: ex '1&(+ b.) b. _1'
+'valence error' -: + b./\. etx 1 2 3
+'valence error' -: 3 + b./\ etx 1 2 3 4 5
+'domain error' -: + b.&.(a.&i.) etx 'ab'
 
 
 

@@ -174,6 +174,7 @@ ledit:
  write_history=(WRITE_HISTORY)GETPROCADDRESS(hreadline,"write_history");
  readline=(PREADLINE)GETPROCADDRESS(hreadline,"readline");
  using_history=(USING_HISTORY)GETPROCADDRESS(hreadline,"using_history");
+ if(!add_history||!read_history||!write_history||!readline||!using_history) return 0;
  return 1;
 }
 #else
@@ -351,6 +352,7 @@ int __attribute__((used)) main(int argc, char* argv[])    /* EMSCRIPTEN_KEEPALIV
 #endif
   if(!norl&&_isatty(_fileno(stdin))){
    breadline=readlineinit();
+   if(!breadline) norl=1;
 #if !defined(_WIN32) && !defined(__wasm__)
    dlerror(); //clear error
 #endif
@@ -420,3 +422,4 @@ int __attribute__((used)) main(int argc, char* argv[])    /* EMSCRIPTEN_KEEPALIV
 #endif
  return r;
 }
+

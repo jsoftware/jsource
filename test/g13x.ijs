@@ -549,6 +549,8 @@ f =: 1:`(-:  ". eftx)@.(3 = 4!:0 <'eformat_j_')  NB. check verbose msgs only if 
 '|domain error in f, executing dyad $|x has invalid value (_1) at position 1|   2 _1    $$0' f '2 _1 $ $0'
 
 '|index error in f, executing dyad {|x is 4; too long for y, whose length is only 3|   (2+2)    {i.3' f '(2 + 2) { i. 3'
+'|index error in f, executing dyad \:|   1    \:2 1' f '1 \: 2 1'
+'|index error in f, executing dyad /:"1|   (i.3)    /:"1 i.2 4' f '(i. 3) /:"1 i. 2 4'
 
 '|domain error in f, assembling results for monad 3 : ..."0|First results were numeric, but result for cell (1 3) was character|       {{(9|y) {:: (<"0 i. 7) , <''a''}}"0 i.3 4' f '{{ (9|y) {:: (<"0 i. 7) , <''a'' }}"0 i. 3 4'
 
@@ -568,6 +570,19 @@ NB. monadic shorthands
 '|domain error in f, executing monad %|y is boxed|       %a:' f '% a:'
 '|domain error in f, executing monad -:|y is boxed|       -:a:' f '-: a:'
 '|domain error in f, executing monad o.|y is boxed|       o.a:' f 'o. a:'
+
+NB. assembly
+f =: {{
+ if. 3 = 4!:0 <'eformat_j_' do. 1 e. x E. ". eftx y
+ else. 1
+ end.
+}}
+'First results were numeric, but result for cell 1 was boxed' f '<^:] S:0 ] 0;1'
+'First results were numeric, but result for cell 1 was boxed' f ']`<\. 1 2 3'
+'First results were numeric, but result for cell 1 was boxed' f '1 ]`<\. 1 2 3'
+'First results were numeric, but result for cell 1 was boxed' f ']`<`:0 ] 1'
+'First results were character, but result for cell 2 was numeric' f '] F:. {{ (x=3) {:: ''a'';1 }} i. 99'
+'First results were numeric, but result for cell 94 was character' f '] F:: {{ (x=3) {:: 1;''a'' }} i. 99'
 
 NB. 11!:n
 NB. The only thing we can test is error, since gconsole doesn't support it

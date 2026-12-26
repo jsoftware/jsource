@@ -125,6 +125,12 @@ testb=: 3 : 0
 
 testb"0 ] 22 25
 testb"0 ] 16 17 19 21 23 31
+testb"0 ] 32 33 34
+
+3072 12 0 -: _3 (34 b.)/\. _3 5 0 7 _9 12 3
+3072 12 0 -: _3 (34 b.)/\. _3 5 0 7 _9 12 3x
+1 3 6 -: 2 (17 b.)/\. 7 6 5 3.
+1 3 6 -: 2 (17 b.)/\. 7 6 5 3x
 
 testb=: 3 : 0
 NB. y is a virtual atom.  Check to make sure other compounds realize it.  To be effective, This require raonly to crash if it sees virtual

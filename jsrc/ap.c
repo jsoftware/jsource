@@ -914,9 +914,8 @@ static DF2(jtmovfslash){DF12IP;A x,z;B b;C id,*wv,*zv;I d,m,m0,p,t,wk,wt,zi,zk,z
  if(m==1)R AR(w)?w:ravel(w);  // 1 f/\ w is always w, except on an atom
  if((SGNIF((m0==2)&FAV(self)->flag,VFSCANIRSX)&SGNIFDENSE(wt)&(1-p))<0)R jtinfix2(jt,w,self);  // if  2 u/\ y supports IRS, go do (}: u }.) y - faster than cells - if >1 cell and dense  uses VFSCANIRSX=0
  if((((2^m)-1)|(m-1)|(p-m))<0)R jtinfixprefix2(jt,a,w,self);  // If m is 0 or 2, or if there is just 1 infix, go to general case
- x=FAV(self)->fgh[0]; x=FAV(x)->fgh[0]; id=FAV(x)->id; 
+ x=FAV(self)->fgh[0]; x=FAV(x)->fgh[0]; id=IDBW(FAV(x));
  if(wt&B01){id=id==CMIN?CSTARDOT:id; id=id==CMAX?CPLUSDOT:id;}
- if(id==CBDOT&&(x=FAV(x)->fgh[1],INT&AT(x)&&!AR(x)))id=(C)AV(x)[0];
  switch(AR(w)&&BETWEENC(m0,0,AS(w)[0])?id:0){
  case CPLUS:    if(wt&B01+INT+FL)R movsumavg(m,w,self,0); break;
  case CMIN:     if(wt&INT+FL)R movminmax(m,w,self,0); break;

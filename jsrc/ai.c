@@ -214,6 +214,7 @@ xco:
   }
   break;
  case CBDOT:   // b.
+  if(!FAV(h)->fgh[1]||!AN(FAV(h)->fgh[1]))break;  // no m to read in u b. or (0$0) b.
   n=rei0(x);
   switch(IAV(FAV(h)->fgh[1])[0]){
   case 22: case 25:          R fampg?fampg:amp(f,g);
@@ -229,7 +230,7 @@ xco:
   }
   break;
  case CCUT:;   // <;.[12]
-  if(nf&&FAV(FAV(g)->fgh[0])->id==CBOX&&BETWEENC(IAV(FAV(g)->fgh[1])[0],1,2))R fdef(0,CPOWOP,VERB, jtbminv,jtvalenceerr, fampg,num(-1), 0L,VNOLOCCHG+VNONAME+VNOSELF, RMAX,RMAX,RMAX);
+  if(nf&&FAV(FAV(g)->fgh[0])->id==CBOX&&BETWEENC(BIV0(FAV(g)->fgh[1]),1,2))R fdef(0,CPOWOP,VERB, jtbminv,jtvalenceerr, fampg,num(-1), 0L,VNOLOCCHG+VNONAME+VNOSELF, RMAX,RMAX,RMAX);
   break;
  }
  ASSERT(0,EVDOMAIN);
@@ -290,15 +291,16 @@ xco:
  case CUNDER:   R under(invrecur(f),g);
  case CFORK:    R invfork(w);
  case CAMP:     if(nf!=ng){R jtinvamp(jt,f,g,w);}  // fall through if not m&v or u&n
- case CAT:      if(vf&&vg)R atop(invrecur(g),invrecur(f));   break;
+ case CAT:      if(vf&&vg)R atop(invrecur(g),invrecur(f)); break;
  case CAMPCO:
- case CATCO:    if(vf&&vg)R atco(invrecur(g),invrecur(f));   break;
- case CSLASH:   if(CSTAR==IDD(f))R ds(CQCO);                  break;
- case CQQ:      if(vf)R qq(invrecur(f),g);                   break;
- case COBVERSE: if(vf&&vg)R obverse(g,f);                    break;  // if defined obverse, return it
- case CFIT:     if(CXCO==IDD(f))goto xco; //_1 x:!.n y is the same as _1 x: y, and n was already verified to be valid, so treat this the same as plain x:
-  // otherwise fall through to...
- case CPOWOP:   
+ case CATCO:    if(vf&&vg)R atco(invrecur(g),invrecur(f)); break;
+ case CSLASH:   if(CSTAR==IDD(f))R ds(CQCO);               break;
+ case CQQ:      if(vf)R qq(invrecur(f),g);                 break;
+ case COBVERSE: if(vf&&vg)R obverse(g,f);                  break;  // if defined obverse, return it
+ case CFIT:
+  if(CXCO==IDD(f))goto xco;  // _1 x:!.n y is the same as _1 x: y, and n was already verified to be valid, so treat this the same as plain x:
+  break;
+ case CPOWOP:
   if(vf&&ng){p=rei0(g); R -1==p?f:1==p?invrecur(f):powop(0>p?f:invrecur(f),sc(ABS(p)),0);}  // u^:n; inverse is (uinv)[^:_n if n is not -1]
   break;
  case CTILDE:
@@ -328,7 +330,7 @@ xco:
   }
   break;
  case CCUT:   // <;.[12]
-  if(CBOX==IDD(f)&&ng&&(p=IAV(g)[0],((p-1)&~1)==0))R ds(CRAZE);
+  if(CBOX==IDD(f)&&ng&&(p=BIV0(g),((p-1)&~1)==0))R ds(CRAZE);  // n of ;. is INT or B01
   break;
  case CIBEAM:   // inverse of 3!:1/3 is 3!:2; inverse of 3!:2 is 3!:1
   if(FAV(w)->localuse.lu1.foreignmn[0]==3 && BETWEENC(FAV(w)->localuse.lu1.foreignmn[1],1,3))R foreign(num(3),num((FAV(w)->localuse.lu1.foreignmn[1]&1)+1));  // 1 2 3 -> 2 1 2
@@ -382,7 +384,7 @@ F1(jtiden){F12IP;A f,g,x=0;V*u,*v;
                 x=num(1); break;
  case CMAX:    x=scf(infm); break;
  case CMIN:    x=ainf; break;
- case CUNDER:  ; A t; dfv1(x,dfv1(t,mtv,iden(f)),inv(g)); break;
+ case CUNDER:  ; A t; RZ(dfv1(t,mtv,iden(f))); dfv1(x,t,inv(g)); break;  // stop if u has no identity
  case CAT:
   if(CAMP==FAV(f)->id&&(u=FAV(f),NOUN&AT(u->fgh[0])&&!AR(u->fgh[0])&&CSTILE==FAV(u->fgh[1])->id))
    switch(IDD(g)){
@@ -390,11 +392,13 @@ F1(jtiden){F12IP;A f,g,x=0;V*u,*v;
    case CPLUS:            x=num(0);
    }
   break;
- case CBDOT: ;  // canned inverses for (bt b.)
-  I bt=IAV(g)[0];
-#define INVM1 BIT(25)
+ case CBDOT: ;  // canned identities for (bt b.)
+  if(!g||!AN(g))break;  // no m to read in u b. or (0$0) b.
+  I bt=IAV(g)[0]; bt+=REPSGN(bt)&16;  // _16 to _1 b. are 0 to 15 b.
+  if(AR(g)&&bt<16)break;
+#define INVM1 (BIT(17)+BIT(25)+BIT(27)+BIT(29))  // _1 (all bits set)
 #define INV0 (BIT(2)+BIT(4)+BIT(5)+BIT(6)+BIT(7)+BIT(18)+BIT(20)+BIT(21)+BIT(22)+BIT(23))
-#define INV1 (BIT(1)+BIT(9)+BIT(11)+BIT(13)+BIT(17)+BIT(27)+BIT(29))
+#define INV1 (BIT(1)+BIT(9)+BIT(11)+BIT(13))
   if(bt<32&&SHMSK(INVM1|INV0|INV1,bt,1)){I bi;
    bi=-1; bi=SHMSK(INV0,bt,1)?0:bi; bi=SHMSK(INV1,bt,1)?1:bi;
    x=num(bi);

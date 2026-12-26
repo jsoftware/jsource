@@ -638,8 +638,8 @@ static INLINE B jtgetslots(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT vi
  i=n-1; UI4 *curslot=(UI4*)&hashtbl[(((UI8)(UI4)s[n-1]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]; // convert hash to slot# and then to byte offset;then read it
  if(unlikely(n==1))goto skipunroll;  // if the first iteration is also the last, skip the unroll
  while(1){
-  UI4 *curslotn=(UI4*)&hashtbl[(((UI8)(UI4)s[i-1]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]; PREFETCH(*curslotn);  // We unroll this computation once, in case the key is distant and compares slowly.  Start reading from the hash
-skipunroll: // here for the last iteration, where we don't look ahead
+  UI4 *curslotn=(UI4*)&hashtbl[(((UI8)(UI4)s[i-1]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]; PREFETCH(curslotn);  // We unroll this computation once, in case the key is distant and compares slowly.  Start reading from the hash
+skipunroll:; // here for the last iteration, where we don't look ahead
   I hval;  // the value read from the hash table
   k=(void*)((I)k-(kib>>32));  // back up to next key
   while(1){

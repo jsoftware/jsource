@@ -528,16 +528,22 @@ static inline omp_int_t omp_get_num_threads() { return 1;}
 #define RESTRICTF __declspec(restrict)
 #define PREFETCH(x) _mm_prefetch((x),_MM_HINT_T0)
 #define PREFETCH2(x) _mm_prefetch((x),_MM_HINT_T1)   // prefetch into L2 cache but not L1
+#define PREFETCHW(x) PREFETCH(x) 
+#define PREFETCHNTA(x) _mm_prefetch((x),_MM_HINT_NTA)
 #elif defined(__GNUC__)
 #define RESTRICT __restrict
 #define RESTRICTF __attribute__((malloc))
-#define PREFETCH(x) __builtin_prefetch(x)
+#define PREFETCH(x) __builtin_prefetch(x,0,3)
 #define PREFETCH2(x) __builtin_prefetch((x),0,2)   // prefetch into L2 cache but not L1
+#define PREFETCHW(x) __builtin_prefetch(x,1,3)   // przefetch for write
+#define PREFETCHNTA(x) __builtin_prefetch(x,0,0)  // non-temporal prefetch
 #else
 #define RESTRICT
 #define RESTRICTF
 #define PREFETCH(x)
 #define PREFETCH2(x)
+#define PREFETCHW(x)
+#define PREFETCHNTA(x)
 #endif
 
 #ifdef __MINGW32__

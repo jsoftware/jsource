@@ -18,6 +18,12 @@ TAOGRADE(taoc,UC,PREFLT,PREFNE) TAOGRADE(taoi,I,PREFLT,PREFNE) TAOGRADE(taou,US,
 TAOGRADE(taof,D,PREFLT,PREFNE) TAOGRADE(taoz,Z,PREFLTZ,PREFNEZ) TAOGRADE(taoe,E,PREFLTE,PREFNEE)
 #define TAOGRADEC(nm,T,t) I nm(I n, T *a, T *b, J jt){I comp=0; if(a!=b)DO(n, if(comp=t(a[i],b[i]))break;) R comp;}
 TAOGRADEC(taor,A,compare) TAOGRADEC(taox,A,xcompare) TAOGRADEC(taoq,Q,QCOMP)
+// for dictionary internal compare functions for hashing, all we need is equality.  This allows a faster compare for integer/character
+I taocdic(I n,UC*a,UC*b){I i=0,r; while(1){r=*(I*)(a+i)^*(I*)(b+i); i+=SZI; if(i-n>=0)break; if(r!=0)R r;} R r&(~(UI)0>>((i-n)<<LGBB));}  // words as possible, then low-order parts
+I taoidic(I n, I *a, I *b){I i=n,r; while(1){r=a[i-1]^b[i-1];if(--i==0||r!=0)R r;}}
+// if the keys are fairly short we should avoid all misbranches by running the compare to its end
+I taocdicf(I n,UC*a,UC*b){I i=0,r,s=0; while(1){r=*(I*)(a+i)^*(I*)(b+i); i+=SZI; if(i-n>=0)break; s|=r;} R s|(r&(~(UI)0>>((i-n)<<LGBB)));}  // words as possible, then low-order parts
+I taoidicf(I n, I *a, I *b){I i=n,r=0; while(1){r|=a[i-1]^b[i-1];if(--i==0)R r;}}
 
 I (*taocomproutine[])()=   // routines for different datatypes. index is [precisionx]
 {[B01X]=taoc, [LITX]=taoc, [INTX]=taoi, [FLX]=taof,

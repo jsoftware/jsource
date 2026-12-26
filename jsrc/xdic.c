@@ -265,12 +265,14 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
 
   // Now that we know the key type (in t) & map type (in flags), set up its comparison function. l has the byte length of the key
   // If the map is hashed, the comparison is only against equality.  In that case we don't care about the atom size and can just compare in bulk.
-  I (*fn3)()=l&(SZI-1)?(I (*)())taoc:(I (*)())taoi; fn3=(t&XNUM)?taox:fn3; fn3=(t&RAT)?taoq:fn3; fn3=(t&CMPX+FL+QP)?taof:fn3; fn3=(t&BOX)?taor:fn3;
+#define FIXEDCOMPARELEN (4*SZI)  // if length of key compare is no more than this, we use a fixed compare that always compares to the end of the key to avoid misbranch
+  I (*fn3)()=l&(SZI-1)?(I (*)())taocdic:(I (*)())taoidic; fn3=(t&XNUM)?taox:fn3; fn3=(t&RAT)?taoq:fn3; fn3=(t&CMPX+FL+QP)?taof:fn3; fn3=(t&BOX)?taor:fn3;
   I lsh=l&(SZI-1)?0:LGSZI; lsh=(t&RAT)?(LGSZI+1):lsh; lsh=(t&CMPX+FL+QP)?LGSZD:lsh;  // 
   if(flags&DICFRB){
    // for ordered maps we need ordering, and we must break up the values into cells scanned bigendian
-   fn3=(t&B01+LIT)?(I (*)())taoc:fn3; lsh=(t&B01+LIT)?0:lsh; fn3=(t&INT2)?taos:fn3; fn3=(t&C2T)?taou:fn3; lsh=(t&INT2+C2T)?1:lsh; fn3=(t&INT4)?taol:fn3; fn3=(t&C4T)?taot:fn3; lsh=(t&INT4+C4T)?2:lsh; 
-  }
+   fn3=fn3==taocdic?(I (*)())taoc:fn3; fn3=fn3==taoidic?(I (*)())taoi:fn3; fn3=(t&B01+LIT)?(I (*)())taoc:fn3;  // switch from dic to ordered, and make 1-byte forms use 1-byte loop
+   lsh=(t&B01+LIT)?0:lsh; fn3=(t&INT2)?taos:fn3; fn3=(t&C2T)?taou:fn3; lsh=(t&INT2+C2T)?1:lsh; fn3=(t&INT4)?taol:fn3; fn3=(t&C4T)?taot:fn3; lsh=(t&INT4+C4T)?2:lsh; 
+  }else{if(l<=FIXEDCOMPARELEN){fn3=fn3==taocdic?(I (*)())taocdicf:fn3; fn3=fn3==taoidic?(I (*)())taoidicf:fn3;}}  // make dic compared fixed if short enough
   fn3=flags&DICFICF?fn3:(I (*)())FAV(a)->valencefns[1]; ((DIC*)z)->bloc.compfn=fn3; ((DIC*)z)->bloc.kitemlen=l>>lsh; // save int/ext comp function; length to use for internal hash/comp
  }else{  // resize
   flags=((DIC*)a)->bloc.flags;  // preserve flags over hashsiz write
@@ -318,13 +320,14 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
  ((DIC*)z)->bloc.maxeles=maxeles;  // save the actual size for eventual destroy
  ((DIC*)z)->bloc.emptyn=0; ((DIC*)z)->bloc.hash=box;   // save tree/hash, and set root of empty chain as unbiased 0
  I t=((DIC*)z)->bloc.ktype; A sa=((DIC*)z)->bloc.kshape;   // key type & shape
- GA0(box,t,maxeles*((DIC*)z)->bloc.kaii,AN(sa)+1) AFLAG(box)=(t&RECURSIBLE); INCORPNV(box) AN(box)=AS(box)[0]=0; MCISH(AS(box)+1,IAV1(sa),AN(sa)) ((DIC*)z)->bloc.keys=box;   // allocate array of keys, recursive and undisplayable if indirect because of empty chain
- void *ev=voidAVn(AN(sa)+1,box); DO(maxeles-1, *(UI4*)ev=i+1; ev=(void *)((I)ev+((DIC*)z)->bloc.kbytelen);)   // chain keys on empty list
+ GA0(box,t,maxeles*((DIC*)z)->bloc.kaii+(CACHELINESIZE>>bplg(t))-1,AN(sa)+1) AK(box)=(AK(box)+CACHELINESIZE-1)&-CACHELINESIZE; AFLAG(box)=(t&RECURSIBLE); INCORPNV(box) AN(box)=AS(box)[0]=0; MCISH(AS(box)+1,IAV1(sa),AN(sa)) ((DIC*)z)->bloc.keys=box;
+   // allocate array of keys, recursive with AN=AS=0  to avoid display.  Align start of data on cacheline boundary, which is the best we can do
+ void *ev=voidAV(box); DO(maxeles-1, *(UI4*)ev=i+1; ev=(void *)((I)ev+((DIC*)z)->bloc.kbytelen);)   // chain keys on empty list
  *(UI4*)ev=maxeles-1; // install end of chain loopback.  overstore OK
  // values.  We clear AN/AS[0] to 0 so that the block is harmless for display etc.
  if(likely((t=((DIC*)z)->bloc.vtype)!=0)){   // if normal non-symbols case...
   sa=((DIC*)z)->bloc.vshape;   // value type & shape
-  GA0(box,t,maxeles*((DIC*)z)->bloc.vaii,AN(sa)+1) AFLAG(box)=(t&RECURSIBLE); INCORPNV(box) AN(box)=AS(box)[0]=0; MCISH(AS(box)+1,IAV1(sa),AN(sa)) ((DIC*)z)->bloc.vals=box;   // allocate array of vals, recursive
+  GA0(box,t,maxeles*((DIC*)z)->bloc.vaii+(CACHELINESIZE>>bplg(t))-1,AN(sa)+1) AK(box)=(AK(box)+CACHELINESIZE-1)&-CACHELINESIZE; AFLAG(box)=(t&RECURSIBLE); INCORPNV(box) AN(box)=AS(box)[0]=0; MCISH(AS(box)+1,IAV1(sa),AN(sa)) ((DIC*)z)->bloc.vals=box;   // allocate array of vals, recursive
  }else ((DIC*)z)->bloc.vals=mtvi;  // if symbols, there is no values block (even though we set the shape/type of INT for the value).
  ((DIC*)z)->bloc.cardinality=0;  // init the dic is empty
  ra0(z); INCORP(z); AM(z)=0;  // make z recursive, protecting descendants; INCORP and clear the lock
@@ -548,7 +551,7 @@ A self;   //
 #define DELKV(s,n,ind) {if(ind){A *sv=(A*)(s); A sa=sv[0]; DO((n)>>LGSZI, A sa1=sv[i+1]; fa(sa) sv[i]=0; sa=sa1;)}}   // deleting old kv.  We clear the old to 0; perhaps better done in 16!:_5
 
 // k is A for keys, n is #keys, s is place for slot#s.  Hash each key, store, prefetch (possibly using wrong hash)
-// if s is 0, we are using a user hash; use uits return area as s
+// if s is 0, we are using a user hash; use its return area as s
 // result is 0 on error
 static INLINE I8* jtkeyprep(DIC *dic, void *k, I n, I8 *s,J jt,A ka){I i;
  UI8 hsz=dic->bloc.hashsiz; UI8 kib=dic->bloc.klens; UI4 (*hf)(void*,I,J)=dic->bloc.hashfn; C *hashtbl=CAV1(dic->bloc.hash);  // elesiz/hashsiz kbytelen/kitemlen
@@ -557,7 +560,7 @@ static INLINE I8* jtkeyprep(DIC *dic, void *k, I n, I8 *s,J jt,A ka){I i;
   k=(void*)((I)k+n*(kib>>32));  // move to end+1 key to save a reg by counting down.  This puts prefetches in the right order for get, wrong for put.  Pity.
   for(i=n;--i>=0;){
    k=(void*)((I)k-(kib>>32));  // back up to next key
-   s[i]=HPOLISH((I8)(*hf)(k,(UI4)kib,jt)); PREFETCH(&hashtbl[(((UI8)s[i]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]);
+   s[i]=HPOLISH((I8)(*hf)(k,(UI4)kib,jt)); PREFETCH(&hashtbl[(((UI8)s[i]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]);   // start prefetch for the hash slot, which we try to keep in L2
   }
  }else{
   // user hash.  Call their function
@@ -574,7 +577,7 @@ static INLINE I8* jtkeyprep(DIC *dic, void *k, I n, I8 *s,J jt,A ka){I i;
 // Do the work for just 1 get. z is 0 for has
 static INLINE A jtget1(DIC *dic,void *k,A z,J jt,A adyad){
  UI8 hsz=dic->bloc.hashsiz; UI8 kib=dic->bloc.klens; UI4 (*hf)(void*,I,J)=dic->bloc.hashfn;  // elesiz/hashsiz kbytelen/kitemlen hash function
- UI4 hsh=HPOLISH((*hf)(k,(UI4)kib,jt)); PREFETCH(&CAV1(dic->bloc.hash)[(((UI8)hsh*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]);
+ UI4 hsh=HPOLISH((*hf)(k,(UI4)kib,jt)); PREFETCH(&CAV1(dic->bloc.hash)[(((UI8)hsh*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]);   // start prefetch for the hash slot, which we try to keep in L2
  UI lv; DICLKRDRQ(dic,lv,dic->bloc.flags&DICFSINGLETHREADED);   // request read lock
  I (*cf)(I,void*,void*)=dic->bloc.compfn; I vn=dic->bloc.vbytelen;   // more nonresizable: kbytelen/kitemlen   compare fn   size of a value in bytes 
  DICLKRDWTK(dic,lv)   // wait for read lock to be granted.  The DIC may have been resized during the wait, so pointers and limits must be refreshed after the lock
@@ -626,22 +629,34 @@ static INLINE B jtgetslots(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT vi
  UI8 hsz=dic->bloc.hashsiz; C *hashtbl=CAV1(dic->bloc.hash);  // elesiz/hashsiz  prototype required to get arg converted to I
  C *kbase=CAV(dic->bloc.keys);  // address of first stored key.  Hashvalues 0-3 are empty/tombstone/birthstone and do not take space in the key array
  C *vbase=unlikely(dic->bloc.vtype==0)?0:CAV(dic->bloc.vals);  // address of first stored value.  Hashvalues 0-3 are empty/tombstone/birthstone and do not take space in the value array. if symbols, set vbase=0
+ vn=a==(A)1?0:vn; vn=vbase==0?0:vn;  // If we are processing has, or this is a symbols dict, we do not need to fetch values.  Set vn=0 to flag that
 
  if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)
 
- // convert the hash slot#s to index into kvs.  Prefetch each value to get a leg up on moving the data.  We don't prefetch more to avoid needless bus bandwidth; perhaps we should check the length scaf
+ // convert the hash slot#s to index into kvs.  Prefetch each value to get a leg up on moving the data, using NTA to reduce cache thrashing.
     // the only advantage of the prefetch is that the value reads will clear earlier, allowing the fence when we end our lock to finish earlier
- for(i=n;--i>=0;){
+ i=n-1; UI4 *curslot=(UI4*)&hashtbl[(((UI8)(UI4)s[n-1]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]; // convert hash to slot# and then to byte offset;then read it
+ if(unlikely(n==1))goto skipunroll;  // if the first iteration is also the last, skip the unroll
+ while(1){
+  UI4 *curslotn=(UI4*)&hashtbl[(((UI8)(UI4)s[i-1]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE)]; PREFETCH(*curslotn);  // We unroll this computation once, in case the key is distant and compares slowly.  Start reading from the hash
+skipunroll: // here for the last iteration, where we don't look ahead
+  I hval;  // the value read from the hash table
   k=(void*)((I)k-(kib>>32));  // back up to next key
-  I curslot=(((UI8)(UI4)s[i]*(UI4)hsz)>>32)*(hsz>>HSIZHASHELE); I hval; // convert hash to slot# and then to byte offset;  place where biased kv slot# is read into
   while(1){
-   s[i]=hval=_bzhi_u64(*(UI4*)&hashtbl[curslot],(hsz>>HSIZHASHELEB))-HASHNRES;   // point to field beginning with hash value, clear higher bits. remember the unbiased hash value, which will be the index of the kv
-   if(withprob(hval>=0,0.6)){if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,k,hsz&(DICFICF<<DICFBASE),virt,exitkeyvals)==0,0.7)){if(vbase)PREFETCH(vbase+s[i]*vn); break;}}  // if we hit a non-tombstone that matches the key, exit found.  No prefetch if symbols read
-   else if(withprob(hval<HASHTSTN-HASHNRES,0.3))break;   // if we hit an empty (incl birthstone empty but not a tombstone), that ends the search (not found)
+   s[i]=hval=_bzhi_u64(*curslot,(hsz>>HSIZHASHELEB))-HASHNRES;   // point to field beginning with hash value, clear higher bits. remember the unbiased hash value, which will be the index of the kv
+   if(withprob(hval>=0,0.6)){if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,k,hsz&(DICFICF<<DICFBASE),virt,exitkeyvals)==0,0.7)){
+    // we hit a non-tombstone that matches the key, exit found.  Prefetch the value, unless it's a symbols dict.  We bring the value as NTA to reduce cache thrashing
+    if(likely(vn!=0)){C *pp1=vbase+s[i]*vn, *ppn=pp1+vn-1; while(1){PREFETCHNTA(pp1); if((((I)pp1^(I)ppn)&-CACHELINESIZE)==0)break; pp1+=CACHELINESIZE;}}  // prefetch every cacheline of result.  This might be too much if batches are huge
+    break;
+    }
+   }else if(withprob(hval<HASHTSTN-HASHNRES,0.3))break;   // if we hit an empty (incl birthstone empty but not a tombstone), that ends the search (not found)
    // here not found
-   if(unlikely((curslot-=(hsz>>HSIZHASHELE))<0))curslot+=(UI4)hsz*(hsz>>HSIZHASHELE);  // move to next hash slot, wrap to end if we hit 0
+   if(unlikely((C*)curslot==hashtbl))curslot=(UI4*)((I)curslot+(UI4)hsz*(hsz>>HSIZHASHELE)); curslot=(UI4*)((I)curslot-(hsz>>HSIZHASHELE));  // move to next hash slot, wrap to end if we hit 0
   }
- }
+  // that completes one lookup
+  curslot=curslotn;  // move to unrolled slot.
+  if(--i>0)continue; if(i==0)goto skipunroll; break;
+ };
  // copy using the kv indexes we calculated.  Copy in ascending order so we can overstore
  if(a==(A)1){DICLKRDRELKV(dic,lv) DO(n, ((C*)zv)[i]=s[i]>=0;)   // if processing has, just copy found status, then release lock
  }else if(vbase==0){DICLKRDRELKV(dic,lv) DO(n, ((I*)zv)[i]=s[i]>=0?s[i]:-1;)  // if symbol, copy just the slot#s, _1 if missing

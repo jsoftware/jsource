@@ -27,7 +27,7 @@ static A jteverysp(J jt,A w,A fs){A*wv,x,z,*zv;P*wp,*zp;
 // NOTE: internal calls to every/every2 use a skeletal fs created by the EVERYFS macro.  It fills in only
 // AK, valencefns, and flag.  If these routines use other fields, EVERYFS will need to fill them in
 DF1(jteveryself){DF12IP;R jtevery(jtfg,w,FAV(self)->fgh[0]);}   // replace u&.> with u and process.  Pass inplaceability through
-// u&.>, but w may be a gerund, which makes the result a list of functions masquerading as an aray of boxes
+// u&.>, but w may be a gerund, which makes the result a list of functions masquerading as an array of boxes
 A jtevery(J jtfg, A wfg, A fs){A * RESTRICT wv,x,z,* RESTRICT zv;
  IARG1 F12IP;  // we claim to support IRS1 but really there's nothing to do for it since the operation is guaranteed atomic
  I wt=AT(w), wflag=AFLAG(w), wr=AR(w);
@@ -144,12 +144,13 @@ A jtevery(J jtfg, A wfg, A fs){A * RESTRICT wv,x,z,* RESTRICT zv;
 }
 
 // u&.> called from user level
-DF2(jtevery2self){DF12IP;
- ARGCHK2(a,w);
- I ar=AR(a); I wr=AR(w);
- I cf=ar; cf=ar<wr?cf:wr;
- R jtevery2(jtfg,a,w,FAV(self)->fgh[0]);  // replace u&.> with u and process
-} 
+// obsolete DF2(jtevery2self){DF12IP;
+// obsolete  ARGCHK2(a,w);
+// obsolete  I ar=AR(a); I wr=AR(w);
+// obsolete  I cf=ar; cf=ar<wr?cf:wr;
+// obsolete  R jtevery2(jtfg,a,w,FAV(self)->fgh[0]);  // replace u&.> with u and process
+// obsolete } 
+DF2(jtevery2self){DF12IP; ARGCHK2(a,w); R jtevery2(jtfg,a,w,FAV(self)->fgh[0]);}  // replace u&.> with u and process
 // u&.>, but w may be a gerund, which makes the result a list of functions masquerading as an array of boxes
 // This routine is called internally from many places without agreement checks
 // We could use a flag in jt to indicate agreement already checked

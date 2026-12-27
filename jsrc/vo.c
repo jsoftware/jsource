@@ -139,7 +139,7 @@ ARGCHK2(a,w);
  I aband=SGNTO0(AC(w))&((I)jtfg>>JTINPLACEWX);  // 1 if w is abandoned, 0 otherwise.
  if(unlikely(a==w))aband=0;   // Must not accept a==w as it could lead to w containing itself
  if((unboxempty|((AN(w)|AR(w))-2))<0){A neww;   // unboxed/empty or force-boxed w, or AN(w)<2 and AR(w)<2
-  // Here to start building the right-to-left result area.  We can do this is w is a singleton box or w must be boxed here
+  // Here to start building the right-to-left result area.  We can do this if w is a singleton box or w must be boxed here
   // if w is unboxed/empty or is a singleton rank<2, allocate a  vector of 8 boxes, point AK to the next-last, and put w there as the new w.  Vector is recursive unless WILLBEOPENED
   GAT0(neww,BOX,8,1);  // allocate 8 boxes
   AN(neww)=AS(neww)[0]=1; AFLAGORLOCAL(neww,~optype&BOX); AK(neww)+=6*SZI;   // Make neww a singleton list, recursive unless WILLBEOPENED, with AK pointing to the next-last atom

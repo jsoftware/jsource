@@ -196,7 +196,7 @@ enum{  // pyx state is low byte of seqstate.  High 3 bytes are the wakeup sequen
 // w is an A holding a pyx or gerund value.  If gerund, convert to AR and return that value.  If pyx, return its value when it has been resolved, or 0 if error, with error code set.
 // EVTIME if timeout
 A jtpyxgerval(J jt,A pyx){UI4 state;PYXBLOK *blok=(PYXBLOK*)AAV0(pyx);
- if(unlikely(AT(pyx)&VERB))R aro(pyx);  // gerund - convert to AR & return converted noun value
+ if(unlikely(AT(pyx)&VERB)){A z; RZ(z=aro(pyx)) ACIPNO(z) R z;}  // gerund - convert to AR & return converted noun value.  Some important code (every e. g.) knows that contents cannot be inplaceable, so we honor that here
 #if PYXES
  if(PYXFULL==(state=lda((C*)&blok->seqstate)))goto done; // if pyx already full, return result
  {C dummy=PYXEMPTY;casa(state!=PYXEMPTY?&dummy:(C*)&blok->seqstate,&dummy,PYXWAIT);}  // if pyx is EMPTY, move it to WAIT.  Avoid excess contention on hot pyxes

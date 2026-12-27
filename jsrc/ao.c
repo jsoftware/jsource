@@ -526,7 +526,7 @@ A jtkeyct(J jtfg,A a,A w,A self,D toler){F12IP;PROLOG(0009);A ai,z=0;I nitems;
  
  // wperm is always inplaceable.  If u is inplaceable, make the call to cut inplaceable
  // Transfer pristinity of w to wperm so we can see if it went away, but only if w is pristine inplaceable.  We want to leave
- // wperm pristine so it can be used, but it's pristine only is w is zombie.  We sacrifice pristinity to inplaceability
+ // wperm pristine so it can be used, but it's pristine only if w is zombie.  We sacrifice pristinity to inplaceability
  // the AM field of wperm is destroyed but that's OK because it never becomes a result
  I wprist=AFLAG(w)&AFPRISTINE;
  I wpprist=wprist&REPSGN(AC(w)&SGNIF(jtfg,JTINPLACEWX));  // original pristinity of wperm

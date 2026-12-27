@@ -20,7 +20,8 @@ e =: `(<  (<,'3') , <,'0';'+:';'-')
 
 NB. Can't append in place - could be adverbial hook   20000 > 7!:2 '(16000#''a'')`(20#''b'')`(30#''c'')'  NB. append in place
 
-
+(,. 0 1 0 1) -: $ S:0 'a' ;&.> +`-  NB. failed when AR returned inplaceable with memory corruption
+(,. 0 1 0 1) -: $ S:0 'a' ;&.> +`-
 
 epilog''
 

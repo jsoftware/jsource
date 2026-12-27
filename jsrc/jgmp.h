@@ -465,7 +465,7 @@ extern void jfree4gmp(void*, size_t);
 #define ISX1(x) ({X x1= x; CHECKZAP(x1); 1==XSGN(x1) && 1==XLIMB0(x1);}) // x is 1
 #define ISX_1(x) ({X x1= x; CHECKZAP(x1); -1==XSGN(x1) && 1==XLIMB0(x1);}) // x is -1
 
-// 2|x where is x is type X (may segfault if x is 0)
+// 2|x where x is type X (may segfault if x is 0)
 #define XODDnz(x) ({X nz= x; CHECKZAP(nz); XSGN(nz)==0?0:1&XLIMB0(nz);})
 
 #define QSGN(q) XSGN((q).n)   // sign of type Q

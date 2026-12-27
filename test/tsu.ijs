@@ -130,9 +130,10 @@ if. 9!:56'pyxes' do.
 end.
 EMPTY
 )
+rnglog=: {{ y [ (y , LF , 'RNG=' , , ,&LF"1 (3!:3) (9!:44)'') 1!:3 <'rnglog' }}  NB. append RNG state to file.  y is script name and is also the result
 delth=: {{ if. 9!:56'pyxes' do. while. 1 T. '' do. 55 T. '' end. end. EMPTY }}  NB. delete all worker threads
 NB. prolog is run after the optional typing of testcase name.  y is './testcasename.ijs'
-prolog=: {{ 1: 1 (9!:56) 'cblas' [ xyziniloc__ =: x [ delth'' [ (dbr bind Debug)@:(9!:19)2^_44[techo^:ECHOFILENAME RUNFILE=:y[RUNTIME=:6!:1'' }}~ currlocals_p38s4jf7_
+prolog=: {{ 1: 1 (9!:56) 'cblas' [ xyziniloc__ =: x [ delth'' [ (dbr bind Debug)@:(9!:19)2^_44[techo^:ECHOFILENAME rnglog^:LOGRNG RUNFILE=:y[RUNTIME=:6!:1'' }}~ currlocals_p38s4jf7_
 NB. epilog'' is run as the last line of each testcase
 epilog=: 3 :  0 @: (4!:55) @: (currlocals_p38s4jf7_ -. ".@'xyziniloc__')  NB. Erase locals defined since prolog
 delth''
@@ -281,6 +282,7 @@ end.
 PRINTMSG=: 0       NB. print diagnosis message
 RUNTIME=: 0        NB. time for running each test script
 Debug=: 0
+LOGRNG=: 0   NB. When set, append RNG info to file 'rnglog'
 RUNFILE=: ''       NB. dummy
 PRINTMSG0=: PRINTMSG [ QKTEST0=: QKTEST [ ECHOFILENAME0=: ECHOFILENAME
 

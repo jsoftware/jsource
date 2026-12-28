@@ -377,10 +377,13 @@ static A nameundco(J jtfg, A name, A y){F12IP;
  WRITEUNLOCK(ALOCK(locfound))
  // The name has been deleted.  The value is still protected by the ra() made in syrd or before we were called.
  // convert here (notionally) to QCFAOWED semantics, with the knowledge that every block has had a ra() at this point.  We explicitly set FAOWED status here
- if(likely(QCSENTTYPE(y)!=VALTYPESPARSE)&&likely(AC(QCWORD(y))==ACUC1)){
+ if(likely(QCSENTTYPE(y)!=VALTYPESPARSE)&&likely(AC(QCWORD(y))==ACUC1)&&likely(!(AFLAG(QCWORD(y))&AFRO))){
   // The usecount has gone down to 1 (including the ra from syrd): the block can become inplaceable again.  We have to give it a valid zaploc in case anyone wants to use it.
-  // In this case the tpush undoes the ra() from syrd and we do not set FAOWED.
-  ACSET(QCWORD(y),ACINPLACE+ACUC1); AZAPLOC(QCWORD(y))=jt->tnextpushp; tpushna(QCWORD(y)); R CLRFAOWED(y);
+  // This path does something that no other path does: give inplaceable status to a block that may never have been inplaceable before.  It has to do that, because that's the only way to achieve its memory-saving purpose.
+  // This has ramifications in 2 ways: (1) we have to make sure that we don't make inplaceable a block that must never be modified, i. e. a readonly or permanent block; (2) more subtly, we have to remove the
+  // NAMED attribute because protectlocals() expects named values never to be inplaceable
+  // In this case the tpush undoes the ra() from syrd and we do not set FAOWED; and we clear NAMED.
+  ACSET(QCWORD(y),ACINPLACE+ACUC1); AZAPLOC(QCWORD(y))=jt->tnextpushp; tpushna(QCWORD(y)); R CLRNAMED(CLRFAOWED(y));
  }
  R SETFAOWED(y);  // if we don't tpush, we need to tell the caller that fa is owed
 }

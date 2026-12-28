@@ -948,6 +948,7 @@ typedef DST* DC;
 #define SETFAOWED(w) (A)((I)(w)|QCFAOWED)
 #define CLRFAOWED(w) (A)((I)(w)&~QCFAOWED)
 #define ISFAOWED(w) ((I)(w)&QCFAOWED)  // is fa() required?
+#define CLRNAMED(w) (A)((I)(w)&~QCNAMED)
 #define SETNAMEDFAOWED(w) (A)((I)(w)|QCFAOWED|QCNAMED)
 #define SYMVALTOFAOWED(w) (w)  // convert SYMVAL semantics of syrd() result to QCFAOWED: FAOWED if GLOBAL
 // When the value is pushed onto the parser stack, we use STKNAMED semantics: STKNAMED is set in any named ref and

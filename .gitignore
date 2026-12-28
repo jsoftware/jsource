@@ -78,3 +78,5 @@ jlibrary/
 jsrc/toc.txt
 makemsvc/jdll/*.asm
 makemsvc/jamalgam/*.asm
+
+/makevs/jdll/rnglog

@@ -363,7 +363,7 @@ static A virthook(J jtip, A f, A g, A z){
 #define jthook virthook
 #endif
 
-// name_: delete the symbol name but not deleting the value.  The value has been ra()d.  Undo the pending fa: If usecount goes to 1, make it abandoned inplaceable and tpush
+// name_: delete the symbol name but not freeing the value.  The value has been ra()d.  Undo the pending fa: If usecount goes to 1, make it abandoned inplaceable and tpush
 // Incoming y is the value attached to the symbol & has QCFAOWED semantics, result is same value with QCFAOWED semantics.
 // result is the value, possibly with FAOWED set
 static A nameundco(J jtfg, A name, A y){F12IP;
@@ -701,7 +701,8 @@ rdglob: ;   // here we could not use buckets or lookaside.  Resort to full searc
         if(unlikely((pt0ecam&(NAMEABANDON>>(NAMEBYVALUEX-NAMEFLAGSX))))){  // is name_:?
          // if name_:, go delete the name, leaving the value to be deleted later.
          // If the value is local, we must ra it if it is on the stack (being local, it can't appear in higher stack frames)
-         if(!ISFAOWED(y)&&!ACISPERM(AC(QCWORD(y)))&&!(AFLAG(QCWORD(y))&AFSENTENCEWORD)){  // if the name has been raised already, all stacked copies have been protected.  If PERMANENT or from the executing sentence, needs no protecting
+         if(!ISFAOWED(y)&&!ACISPERM(AC(QCWORD(y)))){  // if the name has been raised already, all stacked copies have been protected.  If PERMANENT, needs no protecting
+// obsolete &&!(AFLAG(QCWORD(y))&AFSENTENCEWORD)
           rapos(QCWORD(y),y);  // ra() the new value first so that all args to undco have been ra()d
           I ui; forcetomemory(&ui);  // index into touch all stack entries.  make sure this loop doesn't displace any important variables from registers
           // scan the stack to see if the new value is at large in the stack, setting FAOWED when it is.  We don't call protectlocals because we need to protect just the one value and speed might matter
@@ -1210,7 +1211,7 @@ finlocal1:;
      // the very likely case of a local name.  This value needs no protection because there is nothing more to happen in the sentence and the local symbol table is sufficient protection.  Skip the ra and the tpush
      I svt=QCTYPE(sv); sv=QCWORD(sv);  // type of stored value
      if(likely(svt&QCNOUN)||unlikely(yflags&QCNAMEBYVALUE)){   // if noun or special name, use value
-      if(unlikely(yflags&QCNAMEABANDON))rapos(sv,sv);  // if abandoned, it loses the symbol-table protection and we have to protect it with ra.  Since the value is local, we must ra it because undco() expects it (questionable)
+      if(unlikely(yflags&QCNAMEABANDON)){rapos(sv,sv); sv=nameundco(jtfg, y, sv); if(ISFAOWED(sv))fa(QCWORD(sv)) sv=QCWORD(sv);} // if abandoned, it will lose the symbol-table protection and we have to protect it with ra, as undco expects.  returned sv has QCFAOWED semantics
       y=sv; // we will use the value we read
      }else{y=QCWORD(namerefacv(y,sv));}   // Replace other acv with reference.  Could fail.  Flags in sv=s->val=0 to prevent fa() and ensure flags=0 in return value
      goto gotlocalval1;   // y has the unprotected value read.  We can use that.

@@ -566,7 +566,7 @@ _Static_assert(C2TX+1==C4TX,"LIT4 and LIT2 bits must be contiguous");
 #define NAMEBYVALUEX    MARKX     // set if the name is one of u v u. v. that is always passed by value, never by reference
 #define NAMEBYVALUE     ((I)1L<<NAMEBYVALUEX)
 #define NAMEABANDONX SYMBX
-#define NAMEABANDON            ((I)1L<<NAMEABANDONX)     // name is name::, which will be deassigned after the value is stacked.  NAMEBYVALUE must also be set
+#define NAMEABANDON            ((I)1L<<NAMEABANDONX)     // name is name_:, which will be deassigned after the value is stacked.  NAMEBYVALUE must also be set
 // ** BOX type can have the following informational flags set
 #define BOXMULTIASSIGN  ((I)1L<<MARKX)     // set for the target of a direct multiple assignment (i. e. 'x y' =.), which is stored as a boxed list whose contents are NAMEs    aliases with MARK
 // Restriction: CONW must be reserved for use as ASGNTONAME because of how parser tests for it

@@ -464,11 +464,7 @@ jobs:
           printf 'int main(void) { return 0; }\n' > /tmp/arm32-probe.c
           arm-linux-gnueabihf-gcc -static -march=armv7-a -mfpu=vfpv3-d16 -mfloat-abi=hard /tmp/arm32-probe.c -o /tmp/arm32-probe
           if ! /tmp/arm32-probe; then
-            sudo apt-get install -y qemu-user-static binfmt-support
-            sudo update-binfmts --install qemu-arm /usr/bin/qemu-arm \
-            --magic '\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x28\x00' \
-            --mask '\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff' \
-            --credentials yes --preserve yes --fix-binary yes
+            echo "RUNQEMU=qemu-arm" >> "$GITHUB_ENV"
           fi
 
       - name: Build JE (Linux arm32)

@@ -403,6 +403,14 @@ neg p
 
 1: ?~ 6  NB. deal random #s.  Change if we hit a bad spot
 
+30.5 20.5 10.5 -: {{ a =. 10 20 30 + y
+'a b c' =. a   NB. used to prematurely free a
+c , b , a }} 0.5
+
+'defabc' -: {{ a =. ;: y
+'a b' =. a   NB. used to prematurely free a
+b , a }} 'abc def'
+
 4!:55 ;:'a fa'
 
 

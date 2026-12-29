@@ -476,20 +476,23 @@ I infererrtok(J jt){I errtok;
 // Go through the stack issuing ra() for each name that has not been ra()d already.  We do this when we are about to do something that might delete a local name that is in execution, to wit
 // (1) expunging a name; (2) executing ".; (3) assigning a name (with a non-final assignment) when the stack has more than just the value being assigned
 // This must be called before pushing the new stack frame.  ofst tells how many leading stack entries to skip; if 0, we assume that we are executing a verb from lines 1-3.
-// If we raise a value that is an argument to the current verb running from parse (which may be a large tacit function), we have to tell parse about it so that it can
-// flag tpopa/tpopw to fa the value when it leaves execution.  We do so by marking the verb in the top entry of the execution stack.
-// parserstkend1 is the end+1 of the current stack, which makes it the beginning of the stack for the calling sentence.  We scan there till we hit the back mark for that sentence
+// We cannot look at NAMED, because a value might be protected only by a local name that has passed out of execution (ex: +: a_: (] ]) 3 {:: a  where a =. <"0 i. 6).  If a
+// were global, it would have been ra()'d and not fa()'d yet, but being local that is not guaranteed.
 void protectlocals(J jt, I ofst){PSTK *stk=jt->parserstackframe.parserstkend1; A y=0;  // pointer to execution stack, possibly the null one we start out with
  I verbpos=(stk[2].pt==PTNOUN)?1:2, ranoun=0; verbpos=ofst?-1:verbpos; // verb is in slot 1 if x V N, 2 if x N V N or x V V N; but -1 (no verb) for assignments; flag that we changed tpop[aw]
  for(;stk[ofst].pt!=PTMARKBACK;++ofst){
-  if(((I)stk[ofst].a&STKNAMED+STKFAOWED)==STKNAMED&&stk[ofst].pt!=PTMARKFRONT){   // if named and not FAOWED - but .a is garbage in a front mark, so not then
-   if(!ACISPERM(AC(QCWORD(stk[ofst].a)))&&!(AFLAG(QCWORD(stk[ofst].a))&AFSENTENCEWORD)){   // leave PERMANENT or SENTENCEWORD block always showing NAMED+~FAOWED which will suppress frees quickly
+// obsolete   if(((I)stk[ofst].a&STKNAMED+STKFAOWED)==STKNAMED&&stk[ofst].pt!=PTMARKFRONT){   // if named and not FAOWED - but .a is garbage in a front mark, so not then
+  if(!((I)stk[ofst].a&STKFAOWED)&&stk[ofst].pt!=PTMARKFRONT){   // if named and not FAOWED - but .a is garbage in a front mark, so not then
+   if(!ACISPERM(AC(QCWORD(stk[ofst].a)))&&(AC(QCWORD(stk[ofst].a))>=0)&&!(AFLAG(QCWORD(stk[ofst].a))&AFSENTENCEWORD)){   // leave PERMANENT or SENTENCEWORD block always showing NAMED+~FAOWED which will suppress frees quickly; inplaceable cannot need protecting since cannot be contents
          // to speed parse we mark known-untouchable blocks with NAMED+~FAOWED, with the knowledge that we will not treat them as NAMED here
     rapos(QCWORD(stk[ofst].a),y); stk[ofst].a=SETSTKFAOWED(stk[ofst].a); // if named & unprotected, protect & mark
     ranoun|=BETWEENC(ofst,1,verbpos+1)&&(stk[ofst].pt==PTNOUN);  // remember if we are protecting a noun argument 
    }
   }
  }
+ // If we raise a value that is an argument to the current verb running from parse (which may be a large tacit function), we have to tell parse about it so that it can
+ // flag tpopa/tpopw to fa the value when it leaves execution.  We do so by marking the verb in the top entry of the execution stack.
+ // parserstkend1 is the end+1 of the current stack, which makes it the beginning of the stack for the calling sentence.  We scan there till we hit the back mark for that sentence
  if(verbpos>0&&ranoun)stk[verbpos].a=SETSTKREFRESHRQD(stk[verbpos].a);  // if this is a line 1-3 exec and we modified tpop[aw], set flag to indicate that
 }
 
@@ -957,7 +960,7 @@ RECURSIVERESULTSCHECK
       // We mustn't free VIRTUAL blocks because they have to be zapped differently.  When we work that out, we will free them here too
       // NOTE that AZAPLOC may be invalid now, if the block was raised and then lowered for a period.  But if the arg is now abandoned,
       // and it was abandoned on input, and it wasn't returned, it must be safe to zap it using the zaploc from BEFORE the call
-      // (2) if any of args/fs is FAOWED, the value is now out of execution and must be fa()d, ESCEPT that if the arg id the return value y, it remains in execution and we inherit the
+      // (2) if any of args/fs is FAOWED, the value is now out of execution and must be fa()d, EXCEPT that if the arg is the return value y, it remains in execution and we inherit the
       // FAOWED status into y (but only once per value, because the first such inheritance modifies y). 
       // first the w arg
       // compiler note: putting these 2 blocks into a loop made the compiler lose its register allocation
@@ -1047,7 +1050,10 @@ RECURSIVERESULTSCHECK
          FPZ(rc)  // rc=0 is error
         }
        }else{
-        if(unlikely(stack[3].pt!=PTMARKBACK))protectlocals(jt,3);  // protect stack as noted above
+        // complex assignment, to a variable or a list of names.  This has an error case not present in single assignment: if the value is backed by a name (perhaps through boxing levels), the value may be fa()'d if the
+        // backing name is one of the assigned names, fouling later names.  To prevent this we protect the assignand also
+// obsolete         if(unlikely(stack[3].pt!=PTMARKBACK))
+        protectlocals(jt,2);  // protect stack as noted above, also protecting the value to be assigned
         rc=jtis((J)((I)jt+(((US)pt0ecam==0)<<JTFINALASGNX)),QCWORD(stack[0].a),assignand,symtab);  // unknown or multiple name, process
         FPZ(rc)  // rc=0 is error
        }

@@ -335,7 +335,7 @@ DFI2(jtpoly2){A c,za;I b;D*ad,d,p,*x,u,*z;I an,at,j,t,n,wt;Z*az,e,q,*wz,y,*zz;
  // if we are going to use the fast loop here, allocate space for it.  Inplace if possible
  b=b?3:b;  // now b=3 means BOX i. e. mplr/roots form
  if(likely(((j-1)&SGNIFDENSE(t)&-(t&FL+CMPX))<0)){  // j==0 (=no inf) & not sparse and FL/CMPX
-  if(ASGNINPLACESGN(SGNIF(jtfg,JTINPLACEWX),w))za=w;else{GA(za,t,AN(w),AR(w),AS(w));}
+  if(ASGNINPLACESGN(SGNIF(jtfg,JTINPLACEWX),w)&&likely((AFLAG(a)&AFVIRTUAL?ABACK(a):a)!=(AFLAG(w)&AFVIRTUAL?ABACK(w):w)))za=w;else{GA(za,t,AN(w),AR(w),AS(w));}  // not inplace if a and w are in the same block
   if(n==0){RETF(za);}  // don't run the copy loop if 0 atoms in result
   z=DAV(za); zz=ZAV(za);
   b+=PEXT0(t,FLX,3); // must be FL/CMPX, add 1 or 2

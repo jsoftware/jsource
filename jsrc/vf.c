@@ -359,13 +359,13 @@ FI2(jtreitem){A y,z;I an,r,*v;
 // x $[!.n]!.v"r y or x ($,)[!.n]!.v"r y which uses fn v if needed to resolve _ in x
 DFI2(jtreshapeblankfn){I r;
  IARG2CR F12IP;
- if((I )(1<acr)|(I )(acr<ar)){A z=rank2ex(a,w,DUMMYSELF,MIN(acr,1),wcr,acr,wcr,jtreshapeblankfn); PRISTCLRF(w) RETF(z);}  // multiple cells - must lose pristinity
+ if((I )(1<acr)|(I )(acr<ar)){A z=rank2ex(a,w,self,MIN(acr,1),wcr,acr,wcr,jtreshapeblankfn); PRISTCLRF(w) RETF(z);}  // multiple cells - must lose pristinity
  A fs=FAV(self)->fgh[0]; AF reshapefn=FAV(fs)->valencefns[1];  // next routine to call, $ ($,) or !.n
  if(likely(AT(a)&FL)){  // if there might be _, check for it
   I nlens=FAV(self)->localuse.lu1.fittype?1:wcr; nlens=wcr<nlens?wcr:nlens;  // # axes to use for counting result cells: the w-cell, or 1 item thereof
   RZ(a=jtreshapeblank(jt,a,w,FAV(self)->fgh[1],nlens,wcr))  // replace the blank, applying function in g
  }
- RETF((*reshapefn)(jtfg,a,w,fs))   // do the reshape, with _ replaced
+ RETF(IRS2((*reshapefn),jtfg,a,acr,w,wcr,fs))  // do the reshape with _ replaced.  IARG2CR removed the ranks, so put them back
 }
 
 #define EXPAND(T)  \

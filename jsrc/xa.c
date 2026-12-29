@@ -112,11 +112,12 @@ F1(jtevms){F12IP;A t,*tv,*wv;
  R mtv;
 }
 
-// 5!:0, return ((>u)~)f.
+// 5!:0, return (>u) (which is an AR) converted to A block
 F1(jtfxx){F12IP;
  ARGCHK1(w);
  ASSERT(AT(w)&LIT+BOX,EVDOMAIN);
  ASSERT(1>=AR(w),EVRANK);
+ if(AT(w)&BOX){ASSERT(AN(w)==1,EVDOMAIN) if(AT(AAV(w)[0])&CONJ+ADV+VERB)R AAV(w)[0];}  // if boxed CAV, use it directly
  R fx(ope(w));
 }
 

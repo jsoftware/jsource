@@ -112,13 +112,13 @@ F1(jtevms){F12IP;A t,*tv,*wv;
  R mtv;
 }
 
-// 5!:0, return (>u) (which is an AR) converted to A block
+// 5!:0, return (>u) (which is an AR) converted to A block.  If >u is literal, look up the name and use its value
 F1(jtfxx){F12IP;
  ARGCHK1(w);
  ASSERT(AT(w)&LIT+BOX,EVDOMAIN);
  ASSERT(1>=AR(w),EVRANK);
  if(AT(w)&BOX){ASSERT(AN(w)==1,EVDOMAIN) if(AT(AAV(w)[0])&CONJ+ADV+VERB)R AAV(w)[0];}  // if boxed CAV, use it directly
- R fx(ope(w));
+ R fx(ope(w));  // open the AR and convert it to A
 }
 
 // 9!:28, immex flag  bit 0 = immex requested, bit 1 = immex running

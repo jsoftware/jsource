@@ -799,7 +799,7 @@ F2(jtintdiv){F12IP;A z;B b,flr;I an,ar,*as,*av,c,d,j,k,m,n,r,*s,wn,wr,*ws,*wv,*z
    if(flr){ MOREW(_MM_FROUND_TO_NEG_INF,INTDIVF); }
    else{    MOREW(_MM_FROUND_TO_POS_INF,INTDIVC); }
 #undef MOREW
-   if(FE_DIVBYZERO&_clearfp())z=0; //did we divide by any zeroes along the way?
+   if(FE_DIVBYZERO&jclearfp())z=0; //did we divide by any zeroes along the way?
    resexend:
    _MM_SET_EXCEPTION_MASK(exmask);}
 #else //C_AVX512

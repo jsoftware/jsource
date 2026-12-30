@@ -485,7 +485,7 @@ void protectlocals(J jt, I ofst){PSTK *stk=jt->parserstackframe.parserstkend1; A
   if(!((I)stk[ofst].a&STKFAOWED)&&stk[ofst].pt!=PTMARKFRONT){   // if named and not FAOWED - but .a is garbage in a front mark, so not then
    if(!ACISPERM(AC(QCWORD(stk[ofst].a)))&&(AC(QCWORD(stk[ofst].a))>=0)&&!(AFLAG(QCWORD(stk[ofst].a))&AFSENTENCEWORD)){   // leave PERMANENT or SENTENCEWORD block always showing NAMED+~FAOWED which will suppress frees quickly; inplaceable cannot need protecting since cannot be contents
          // to speed parse we mark known-untouchable blocks with NAMED+~FAOWED, with the knowledge that we will not treat them as NAMED here
-    rapos(QCWORD(stk[ofst].a),y); stk[ofst].a=SETSTKFAOWED(stk[ofst].a); // if named & unprotected, protect & mark
+    rapos(QCWORD(stk[ofst].a),y); stk[ofst].a=SETSTKNAMEDFAOWED(stk[ofst].a); // if unprotected, protect & mark
     ranoun|=BETWEENC(ofst,1,verbpos+1)&&(stk[ofst].pt==PTNOUN);  // remember if we are protecting a noun argument 
    }
   }

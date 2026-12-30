@@ -315,8 +315,10 @@ NB. end-of-buffer garbage is masked out
 1: = +~ 96 }. 97 {. 1. (i. 97)} 100 $ _2 (3!:5) 2 0 0 0 0 0 240 255 { a.  NB. signaling NaN
 1: = +~ 96 }. 96 {. 1. (i. 96)} 100 $ _2 (3!:5) 2 0 0 0 0 0 240 255 { a.  NB. signaling NaN
 
-
-
+NB. NaN check must be cheap for short rows.  Integers have no NaN check
+p =: 1000 3 ?@$ 0
+i =: 1000 3 ?@$ 100
+THRESHOLD +. (1000 (6!:2) 'p -"1 (1.5 2.5 3.5)') < 3 * 1000 (6!:2) 'i -"1 (1 2 3)'
 
 
 epilog''

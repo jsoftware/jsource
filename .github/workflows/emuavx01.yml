@@ -29,8 +29,8 @@ jobs:
 # for selected jobs, disable all and disable the selected needs
 
   all:
-    if: false
-    #if: true
+    #if: false
+    if: true
     runs-on: ubuntu-latest
     steps:
       - run: echo "Run all jobs"
@@ -391,7 +391,7 @@ jobs:
   jerpi64arm:
     name: JE (Linux arm64)
     needs: all
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-22.04-arm
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
@@ -449,7 +449,7 @@ jobs:
   jerpi32arm:
     name: JE (Linux arm32)
     needs: all
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-22.04-arm
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
@@ -576,7 +576,7 @@ jobs:
   jeopenbsdarm64-build:
     name: JE (OpenBSD arm64 cross-build)
     needs: all
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-22.04-arm
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
@@ -741,7 +741,7 @@ jobs:
   jefreebsdarm64-build:
     name: JE (FreeBSD arm64 cross-build)
     needs: all
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-22.04-arm
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6

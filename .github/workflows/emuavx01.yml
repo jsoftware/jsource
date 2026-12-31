@@ -448,6 +448,7 @@ jobs:
 # rpi32arm -------------------------------------------------------------
   jerpi32arm:
     name: JE (Linux arm32)
+    if: ${{ false }}
     needs: all
     runs-on: ubuntu-22.04-arm
     steps:
@@ -510,6 +511,189 @@ jobs:
           overwrite: true
 
       - name: Copy Test (Linux arm32)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-rpi32
+          path: testrpi32.txt
+          overwrite: true
+
+# rpi32 raspbian/bookworm (official 32-bit armhf image, build & test inside chroot)
+  jerpi32raspbian:
+    name: JE (Raspberry Pi OS Bookworm 32-bit)
+    needs: all
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
+
+      - name: Prepare Host Image Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xz-utils qemu-user-static binfmt-support parted e2fsprogs file ca-certificates curl zip
+
+      - name: Fetch Official Raspberry Pi OS Bookworm (32-bit Lite) Image
+        run: |
+          mkdir -p /tmp/rpi-bookworm
+          curl -fsSL -L "https://downloads.raspberrypi.com/raspios_lite_armhf/images/raspios_lite_armhf-2024-11-19/2024-11-19-raspios-bookworm-armhf-lite.img.xz" -o /tmp/rpi-bookworm/raspios-bookworm-armhf-lite.img.xz
+          file /tmp/rpi-bookworm/raspios-bookworm-armhf-lite.img.xz
+          xz -dk /tmp/rpi-bookworm/raspios-bookworm-armhf-lite.img.xz
+          ls -lh /tmp/rpi-bookworm/
+          file /tmp/rpi-bookworm/raspios-bookworm-armhf-lite.img
+
+      - name: Build & Test JE Inside Bookworm armhf chroot
+        env:
+          DEBUGLEVEL: ${{ env.DEBUGLEVEL }}
+          RELEASE: ${{ env.RELEASE }}
+          WEBHOOK: ${{ env.WEBHOOK }}
+          USE_SLEEF: 0
+          USE_SLEEFQUAD: 1
+          USE_OPENMP: ${{ env.USE_OPENMP }}
+          USE_PYXES: 0
+          USE_EMU_AVX: 0
+          _DEBUG: ${{ env.DEBUGLEVEL }}
+          OPTL: ${{ env.OPTL }}
+          OPTLD: ${{ env.OPTLD }}
+          NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+          _MEMAUDIT: ${{ env._MEMAUDIT }}
+          AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
+          DEBUGCMD: gdb
+          DEBUGCPU: arm6
+        run: |
+          IMG="/tmp/rpi-bookworm/raspios-bookworm-armhf-lite.img"
+          MNT="/tmp/rpi-bookworm/mnt"
+          mkdir -p "$MNT"
+
+          LOOP_DEV=""
+          cleanup() {
+            set +e
+            sudo chown -R "$(id -u):$(id -g)" "$PWD" 2>/dev/null || true
+            sudo umount -l "$MNT/work" "$MNT/run" "$MNT/dev/pts" "$MNT/dev" "$MNT/proc" "$MNT/sys" "$MNT" 2>/dev/null || true
+            if [ -n "$LOOP_DEV" ]; then
+              sudo losetup -d "$LOOP_DEV" 2>/dev/null || true
+            fi
+          }
+          trap cleanup EXIT
+
+          # Check existing binfmt_misc state without fragile manual register writes
+          mount | grep binfmt || true
+          sudo update-binfmts --display 2>/dev/null || true
+
+          # Expand image and partition 2 so apt-get + build have plenty of room
+          truncate -s +3G "$IMG"
+          parted -s "$IMG" resizepart 2 100%
+
+          LOOP_DEV=$(sudo losetup -P -f --show "$IMG")
+          echo "Attached loop device: $LOOP_DEV"
+          sudo udevadm settle 2>/dev/null || sleep 1
+
+          PART_DEV=""
+          for cand in "${LOOP_DEV}p2" "${LOOP_DEV}p1"; do
+            if [ -b "$cand" ]; then
+              FSTYPE=$(sudo blkid -o value -s TYPE "$cand" 2>/dev/null || true)
+              echo "Candidate $cand fstype=$FSTYPE"
+              if [ "$FSTYPE" = "ext4" ]; then
+                PART_DEV="$cand"
+                break
+              fi
+            fi
+          done
+
+          if [ -z "$PART_DEV" ]; then
+            echo "Could not find ext4 rootfs partition on $LOOP_DEV" >&2
+            ls -la "${LOOP_DEV}"* >&2 || true
+            sudo blkid "${LOOP_DEV}"* >&2 || true
+            exit 1
+          fi
+
+          sudo e2fsck -fy "$PART_DEV" || true
+          sudo resize2fs "$PART_DEV"
+
+          sudo mount -t ext4 "$PART_DEV" "$MNT"
+          df -h "$MNT"
+
+          QEMU_BIN="$(command -v qemu-arm-static || echo /usr/bin/qemu-arm-static)"
+          if [ ! -x "$QEMU_BIN" ]; then
+            echo "qemu-arm-static not found" >&2
+            exit 1
+          fi
+          sudo cp "$QEMU_BIN" "$MNT/usr/bin/qemu-arm-static"
+
+          if [ -L "$MNT/etc/resolv.conf" ] || [ ! -e "$MNT/etc/resolv.conf" ]; then
+            sudo rm -f "$MNT/etc/resolv.conf"
+          fi
+          sudo cp -L /etc/resolv.conf "$MNT/etc/resolv.conf"
+
+          sudo mount --bind /proc "$MNT/proc"
+          sudo mount --bind /sys "$MNT/sys"
+          sudo mount --bind /dev "$MNT/dev"
+          sudo mount --bind /dev/pts "$MNT/dev/pts"
+          sudo mount --bind /run "$MNT/run"
+          sudo mkdir -p "$MNT/work"
+          sudo mount --bind "$PWD" "$MNT/work"
+
+          sudo env \
+            DEBIAN_FRONTEND=noninteractive \
+            GITHUB_ACTIONS=true \
+            GITHUB_SHA="${GITHUB_SHA:-}" \
+            GITHUB_ACTOR="${GITHUB_ACTOR:-}" \
+            GITHUB_REF="${GITHUB_REF:-}" \
+            GITHUB_WORKFLOW="${GITHUB_WORKFLOW:-}" \
+            GITHUB_RUN_ID="${GITHUB_RUN_ID:-}" \
+            RUNNER_OS="${RUNNER_OS:-}" \
+            RUNNER_ARCH="${RUNNER_ARCH:-}" \
+            DEBUGLEVEL="${DEBUGLEVEL:-}" \
+            RELEASE="${RELEASE:-}" \
+            WEBHOOK="${WEBHOOK:-}" \
+            CC=gcc \
+            USE_SLEEF="${USE_SLEEF:-0}" \
+            USE_SLEEFQUAD="${USE_SLEEFQUAD:-1}" \
+            USE_OPENMP="${USE_OPENMP:-0}" \
+            USE_PYXES="${USE_PYXES:-0}" \
+            USE_EMU_AVX="${USE_EMU_AVX:-0}" \
+            _DEBUG="${_DEBUG:-0}" \
+            OPTL="${OPTL:--O2}" \
+            OPTLD="${OPTLD:--O2}" \
+            NO_UNDEFINED="${NO_UNDEFINED:-1}" \
+            _MEMAUDIT="${_MEMAUDIT:-0}" \
+            AUDITEXECRESULTS="${AUDITEXECRESULTS:-0}" \
+            DEBUGCMD="${DEBUGCMD:-gdb}" \
+            DEBUGCPU="${DEBUGCPU:-arm6}" \
+            chroot "$MNT" /usr/bin/qemu-arm-static /bin/bash -lc '
+              set -e
+              id
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential clang make cmake pkg-config libpcre2-dev libgmp-dev gdb curl zip ca-certificates
+
+              cd /work
+              script/buildga.sh raspberry armv6l || exit 1
+              script/testga.sh raspberry armv6l || exit 1
+            '
+
+          sudo chown -R "$(id -u):$(id -g)" "$PWD"
+          ls -la test*.txt res*.txt jlibrary/bin32 2>/dev/null || true
+
+      - name: Package JE (Raspberry Pi OS Bookworm 32-bit)
+        run: |
+          rm -rf j32
+          mkdir -p j32
+          ls -la jlibrary/bin32
+          cp -f jlibrary/bin32/* j32/
+          rm -f j32/profile.ijs j32/libopenblas*
+          ls -la j32
+          zip -r rpi32.zip j32
+          unzip -l rpi32.zip
+
+      - name: Upload Package (Raspberry Pi OS Bookworm 32-bit)
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-rpi32
+          path: rpi32.zip
+          overwrite: true
+
+      - name: Copy Test (Raspberry Pi OS Bookworm 32-bit)
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -1496,24 +1680,24 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     needs:
+      - jeandroid
+      - jefreebsd
       - jelinux
       - jelinux32
       - jemacos
       - jemacosarm
+      - jeopenbsd
+      - jerpi32raspbian
       - jerpi64arm
-      - jerpi32arm
+      - jewasm32
+      - jewasm64
       - jewin
+      - jewin-msys2-arm64
+      - jewin-msys2-x64
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x86
       - jewin32
       - jewinarm64
-      - jeandroid
-      - jewasm64
-      - jewasm32
-      - jefreebsd
-      - jeopenbsd
-      - jewin-msys2-x64-clang
-      - jewin-msys2-x64
-      - jewin-msys2-x86
-      - jewin-msys2-arm64
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
@@ -1541,27 +1725,27 @@ jobs:
     if: ${{ vars.RELEASE == 'true' }}
     runs-on: ubuntu-latest
     needs:
-      - tests
+      - jeandroid
+      - jefreebsd
+      - jefreebsdarm64-build
       - jelinux
       - jelinux32
       - jemacos
       - jemacosarm
-      - jerpi64arm
-      - jerpi32arm
-      - jewin
-      - jewin32
-      - jewinarm64
-      - jeandroid
-      - jewasm64
-      - jewasm32
-      - jefreebsd
-      - jefreebsdarm64-build
       - jeopenbsd
       - jeopenbsdarm64-build
-      - jewin-msys2-x64-clang
-      - jewin-msys2-x64
-      - jewin-msys2-x86
+      - jerpi32raspbian
+      - jerpi64arm
+      - jewasm32
+      - jewasm64
+      - jewin
       - jewin-msys2-arm64
+      - jewin-msys2-x64
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x86
+      - jewin32
+      - jewinarm64
+      - tests
     steps:
       - name: Download Packages
         uses: actions/download-artifact@v7
@@ -1596,27 +1780,27 @@ jobs:
     name: Run Webhook
     runs-on: ubuntu-latest
     needs:
-      - release
+      - jeandroid
+      - jefreebsd
+      - jefreebsdarm64
       - jelinux
       - jelinux32
       - jemacos
       - jemacosarm
-      - jerpi64arm
-      - jerpi32arm
-      - jewin
-      - jewin32
-      - jewinarm64
-      - jeandroid
-      - jewasm64
-      - jewasm32
-      - jefreebsd
-      - jefreebsdarm64
       - jeopenbsd
       - jeopenbsdarm64
-      - jewin-msys2-x64-clang
-      - jewin-msys2-x64
-      - jewin-msys2-x86
+      - jerpi32raspbian
+      - jerpi64arm
+      - jewasm32
+      - jewasm64
+      - jewin
       - jewin-msys2-arm64
+      - jewin-msys2-x64
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x86
+      - jewin32
+      - jewinarm64
+      - release
     steps:
       - name: update server
         if: ${{ env.WEBHOOK == 'true' }}

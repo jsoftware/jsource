@@ -1680,24 +1680,24 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     needs:
+      - jeandroid
+      - jefreebsd
       - jelinux
       - jelinux32
       - jemacos
       - jemacosarm
-      - jerpi64arm
+      - jeopenbsd
       - jerpi32raspbian
+      - jerpi64arm
+      - jewasm32
+      - jewasm64
       - jewin
+      - jewin-msys2-arm64
+      - jewin-msys2-x64
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x86
       - jewin32
       - jewinarm64
-      - jeandroid
-      - jewasm64
-      - jewasm32
-      - jefreebsd
-      - jeopenbsd
-      - jewin-msys2-x64-clang
-      - jewin-msys2-x64
-      - jewin-msys2-x86
-      - jewin-msys2-arm64
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
@@ -1725,27 +1725,27 @@ jobs:
     if: ${{ vars.RELEASE == 'true' }}
     runs-on: ubuntu-latest
     needs:
-      - tests
+      - jeandroid
+      - jefreebsd
+      - jefreebsdarm64-build
       - jelinux
       - jelinux32
       - jemacos
       - jemacosarm
-      - jerpi64arm
-      - jerpi32raspbian
-      - jewin
-      - jewin32
-      - jewinarm64
-      - jeandroid
-      - jewasm64
-      - jewasm32
-      - jefreebsd
-      - jefreebsdarm64-build
       - jeopenbsd
       - jeopenbsdarm64-build
-      - jewin-msys2-x64-clang
-      - jewin-msys2-x64
-      - jewin-msys2-x86
+      - jerpi32raspbian
+      - jerpi64arm
+      - jewasm32
+      - jewasm64
+      - jewin
       - jewin-msys2-arm64
+      - jewin-msys2-x64
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x86
+      - jewin32
+      - jewinarm64
+      - tests
     steps:
       - name: Download Packages
         uses: actions/download-artifact@v7
@@ -1780,27 +1780,27 @@ jobs:
     name: Run Webhook
     runs-on: ubuntu-latest
     needs:
-      - release
+      - jeandroid
+      - jefreebsd
+      - jefreebsdarm64
       - jelinux
       - jelinux32
       - jemacos
       - jemacosarm
-      - jerpi64arm
-      - jerpi32raspbian
-      - jewin
-      - jewin32
-      - jewinarm64
-      - jeandroid
-      - jewasm64
-      - jewasm32
-      - jefreebsd
-      - jefreebsdarm64
       - jeopenbsd
       - jeopenbsdarm64
-      - jewin-msys2-x64-clang
-      - jewin-msys2-x64
-      - jewin-msys2-x86
+      - jerpi32raspbian
+      - jerpi64arm
+      - jewasm32
+      - jewasm64
+      - jewin
       - jewin-msys2-arm64
+      - jewin-msys2-x64
+      - jewin-msys2-x64-clang
+      - jewin-msys2-x86
+      - jewin32
+      - jewinarm64
+      - release
     steps:
       - name: update server
         if: ${{ env.WEBHOOK == 'true' }}

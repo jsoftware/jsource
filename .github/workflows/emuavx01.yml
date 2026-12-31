@@ -533,7 +533,7 @@ jobs:
           arch: x86_64
           cpu: 4
           prepare: |
-            pkg_add -u
+            pkg_info -Q curl
             pkg_add curl zip gmake nasm pcre2 gdb lldb
           run: |
             /sbin/ldconfig -r
@@ -650,7 +650,7 @@ jobs:
           arch: aarch64
           cpu: 4
           prepare: |
-            pkg_add -u
+            pkg_info -Q curl
             pkg_add curl zip gmake gmp pcre2 gdb lldb
           run: |
             chmod +x j64/* || true
@@ -697,7 +697,7 @@ jobs:
           arch: x86_64
           cpu: 4
           prepare: |
-            env IGNORE_OSVERSION=yes pkg upgrade -y
+            env IGNORE_OSVERSION=yes pkg update
             env IGNORE_OSVERSION=yes pkg install -y curl zip gmake nasm pcre2 gdb
           run: |
             export IGNORE_OSVERSION=yes
@@ -806,7 +806,7 @@ jobs:
           arch: aarch64
           cpu: 4
           prepare: |
-            env IGNORE_OSVERSION=yes pkg upgrade -y
+            env IGNORE_OSVERSION=yes pkg update
             env IGNORE_OSVERSION=yes pkg install -y curl zip gmake nasm pcre2 gdb
           run: |
             export IGNORE_OSVERSION=yes

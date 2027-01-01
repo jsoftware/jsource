@@ -1809,22 +1809,22 @@ static __emu_inline __emu__m256d _MM256_FMADD_PD(__emu__m256d a, __emu__m256d b,
 #elif defined(__SSE2__)
 #define MUL_ACC(addend,mplr1,mplr2) _mm_add_pd(addend , _mm_mul_pd(mplr1,mplr2))
 #endif
-#define NAN0            (_clearfp())
+#define NAN0            (jclearfp())
 #if (defined(__MSYS__) || (defined(MMSC_VER) && _MSC_VER==1800)) && !SY_64 // bug in some versions of VS 2013
-#define NAN1            {if(_SW_INVALID&_statusfp()){_clearfp();jsignal(EVNAN); R 0;}}
-#define NAN1V           {if(_SW_INVALID&_statusfp()){_clearfp();jsignal(EVNAN); R  ;}}
+#define NAN1            {if(_SW_INVALID&_statusfp()){jclearfp();jsignal(EVNAN); R 0;}}
+#define NAN1V           {if(_SW_INVALID&_statusfp()){jclearfp();jsignal(EVNAN); R  ;}}
 #define NANTEST         (_SW_INVALID&_statusfp())
 #else
-#define NAN1            {if(unlikely(_SW_INVALID&_clearfp())){jsignal(EVNAN); R 0;}}
-#define NAN1V           {if(unlikely(_SW_INVALID&_clearfp())){jsignal(EVNAN); R  ;}}
-#define NANTEST         (_SW_INVALID&_clearfp())
+#define NAN1            {if(unlikely(_SW_INVALID&jclearfp())){jsignal(EVNAN); R 0;}}
+#define NAN1V           {if(unlikely(_SW_INVALID&jclearfp())){jsignal(EVNAN); R  ;}}
+#define NANTEST         (_SW_INVALID&jclearfp())
 
 // for debug only
 #ifdef _NAN
 #undef NAN1
 #undef NAN1V
-#define NAN1            {if(_SW_INVALID&_clearfp()){fprintf(stderr,"nan error: file %s line %d\n",__FILE__,__LINE__);jsignal(EVNAN); R 0;}}
-#define NAN1V           {if(_SW_INVALID&_clearfp()){fprintf(stderr,"nan error: file %s line %d\n",__FILE__,__LINE__);jsignal(EVNAN); R  ;}}
+#define NAN1            {if(_SW_INVALID&jclearfp()){fprintf(stderr,"nan error: file %s line %d\n",__FILE__,__LINE__);jsignal(EVNAN); R 0;}}
+#define NAN1V           {if(_SW_INVALID&jclearfp()){fprintf(stderr,"nan error: file %s line %d\n",__FILE__,__LINE__);jsignal(EVNAN); R  ;}}
 #endif
 #endif
 
@@ -2694,10 +2694,26 @@ extern JS gjt; // global for JPF (procs without jt)
 #define _isnan       isnan
 #endif
 #define _SW_INVALID  FE_INVALID
+#endif
 
-static inline UINT _clearfp(void){int r=fetestexcept(FE_ALL_EXCEPT);
- feclearexcept(FE_ALL_EXCEPT); return r;
+// Return the FP exception flags INVALID and DIVBYZERO and clear them
+#if defined(__x86_64__)
+static inline UINT jclearfp(void){__asm__ volatile("":::"memory"); UINT c=_mm_getcsr();
+ if(unlikely(c&(_MM_EXCEPT_INVALID|_MM_EXCEPT_DIV_ZERO)))_mm_setcsr(c&~(UINT)_MM_EXCEPT_MASK);
+ return (c&_MM_EXCEPT_INVALID?_SW_INVALID:0)+(c&_MM_EXCEPT_DIV_ZERO?FE_DIVBYZERO:0);
 }
+#elif defined(__aarch64__)
+static inline UINT jclearfp(void){UI8 c; __asm__ volatile("mrs %0, fpsr":"=r"(c)::"memory");
+ if(unlikely(c&3))__asm__ volatile("msr fpsr, %0"::"r"(c&~(UI8)0x1f):"memory");
+ return (c&1?_SW_INVALID:0)+(c&2?FE_DIVBYZERO:0);
+}
+#elif SYS & SYS_UNIX
+static inline UINT jclearfp(void){UINT c=fetestexcept(FE_INVALID|FE_DIVBYZERO);
+ if(unlikely(c))feclearexcept(FE_ALL_EXCEPT);
+ return c;
+}
+#else
+static inline UINT jclearfp(void){return _clearfp();}  // 32-bit Windows
 #endif
 
 // Define integer multiply, *z=x*y but do something else if integer overflow.

@@ -14,6 +14,9 @@ ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
   LOCAL_CFLAGS := -fPIC -Os -fvisibility=hidden -fwrapv -Werror -fno-strict-aliasing -mfloat-abi=softfp -mfpu=vfpv3-d16 -march=armv7-a
   LOCAL_ARM_MODE := arm
 endif
+ifeq ($(TARGET_ARCH),x86_64)
+  LOCAL_CFLAGS := -fPIC -Os -fvisibility=hidden -fwrapv -Werror -fno-strict-aliasing -fno-stack-protector
+endif
 
 LOCAL_SRC_FILES :=  tsdll.c
 LOCAL_LDLIBS := -lm

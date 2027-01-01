@@ -19,9 +19,14 @@ ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
   LOCAL_CFLAGS += -fopenmp
   LOCAL_LDFLAGS += -fopenmp -static-openmp
 endif
+ifeq ($(TARGET_ARCH),x86_64)
+  LOCAL_CFLAGS := -DSLEEF=0 -DSLEEFQUAD=1 -fPIC -Os -fvisibility=hidden -fwrapv -Werror -Wno-unknown-warning-option -Wno-braced-scalar-init -Wno-string-plus-int -Wno-empty-body -Wno-parentheses -Wno-pointer-sign -Wno-pointer-to-int-cast -Wno-incompatible-function-pointer-types -Wno-logical-op-parentheses -Wno-unused-value -Wno-null-dereference -Wno-type-limits -Wno-pass-failed -D_FORTIFY_SOURCE=2 -Werror=fortify-source -fno-strict-aliasing -fno-stack-protector -Wno-sign-compare -Wno-deprecated-non-prototype
+  LOCAL_CFLAGS += -fopenmp
+  LOCAL_LDFLAGS += -fopenmp -static-openmp
+endif
+LOCAL_CFLAGS += -DJAMALGAM
 LOCAL_LDLIBS := -ldl -llog
 LOCAL_LDFLAGS += -Wl,-z,noexecstack
-LOCAL_CFLAGS += -DJAMALGAM
 
 LOCAL_CFLAGS += -fPIE
 LOCAL_LDFLAGS += -fPIE -pie

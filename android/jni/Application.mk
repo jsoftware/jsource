@@ -7,7 +7,7 @@ APP_MODULES := jconsole libj libja jnative libtsdll netdefs hostdefs jamalgam
 # use ndk r14 gcc-4.9 to build armeabi and armeabi-v7a
 # APP_ABI := armeabi
 # APP_ABI := armeabi-v7a x86 x86_64 arm64-v8a
-APP_ABI := armeabi-v7a arm64-v8a
+APP_ABI := armeabi-v7a x86_64 arm64-v8a
 # will be enable inside Jconsole.mk, it is easier to enable than disable
 APP_PIE := false
 # android 10   api level 29 suppress warning on Phone API 36

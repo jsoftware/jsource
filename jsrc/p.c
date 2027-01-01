@@ -827,7 +827,7 @@ endname: ;
          // to calculate fsa.  To prevent this we split the calculation by the label reexec012, so that compiler just uses
          // the mask operation coded.
       pt0ecam+=(pmask012<<=FLGPMSKX);  // save pmask in pt0ecam, which must have been cleared by the stacker; shift pmask<<
-reexec012:;  // enter here with fs, fs1, and pmask set when we know which line will be used for an execution
+reexec012:;  // enter here with fs, fs1, pmask, and pmask-in-pt0ecam set when we know which line will be used for an execution
       // Get the branch-to address.  It comes from the appropriate valence of the appropriate stack element.  Stack element is 2 except for line 0; valence is monadic for lines 0 1 4
       L *symorigin=SYMORIGIN;   // while we are waiting for pmask/fs to settle (3+ clocks at least), read something that will be useful if we are on an assignment
       jt->parserstackframe.sf=fs;  // set new recursion point for $:
@@ -852,14 +852,14 @@ reexec012:;  // enter here with fs, fs1, and pmask set when we know which line w
         // Here we have an assignment to check.  We will call subroutines, thus losing all volatile registers
         if(likely(TESTSTACK0PT(PTASGNLOCALX))){   // only sentences from explicit defns have ASGNLOCAL set
          // local assignment.  First check for primary symbol.  We expect this to succeed.  We fetch the unflagged address of the value
-         if(likely((I)(pt0ecam&(ARLCLONED<<LOCSYMFLGX))<QCPTYPE(zval))){   //   (Is cloned local table) < symbol given? 
+         if(likely((I)(pt0ecam&(ARLCLONED<<LOCSYMFLGX))<QCPTYPE(zval))){   //   (Is cloned local table) < symbol given (i. e. symbol given & !(cloned local table) )
           zval=QCWORD(zval);  // get value of symbol in primary table.  There may be no value; that's OK
          }else{zval=unlikely((pt0ecam&((ARLCLONED+JTFROMEXEC)<<LOCSYMFLGX)))?QCWORD(jtprobelocal(symorigin,QCWORD(y),jt->locsyms)):0;}  // look up the name if it is in a cloned table or from ". .  The normal case of undefined name in an uncloned
             // table is an unassigned name, but it could also come from (". 'name =. ') or (7!:2 'name =.') or a line in a script.  We judge that the value of supporting inplacing in those cases, considerable though it may be,
             // does not justify a name lookup for every initial assignment in every script; but we go ahead and look up in ". because the test is free.
          // local names have not been ra()d, so they may be on the stack in execution, e. g. (a =. a + 1) , a   To prevent inplace on the assignment, we have to check all the names on the stack to see if
-         // they match zval.  As discussed above, the only things executable from the stack are tridents (and some errors), so we do not need to check the stack if the assignment is final
-         if(unlikely((US)pt0ecam!=0)){I i; for(i=4-PEXT0(pt0ecam,FLGPMSKX,1);stack[i].pt!=PTMARKBACK;++i)if(unlikely(zval==QCWORD(stack[i].a))){zval=0; goto abortzomb;}}   // abort if local name on stack matches the assignand
+         // they match zval.  As discussed above, the only things executable from the stack are tridents (and some errors), so we do not need to check the stack if the assignment is final (=. in word 1)
+         if(unlikely((US)pt0ecam>1)){I i; for(i=4-PEXT0(pt0ecam,FLGPMSKX,1);stack[i].pt!=PTMARKBACK;++i)if(unlikely(zval==QCWORD(stack[i].a))){zval=0; goto abortzomb;}}   // if not final assignment, abort if local name on stack matches the assignand
          targc=ACUC1;  // since local values are not ra()d, they will have AC=1 if inplaceable.  This will miss sparse values (which have been ra()d) which is OK
          zval=zval?zval:AFLAG0;  // if no zval, point to benign flags
         }else{
@@ -999,7 +999,7 @@ RECURSIVERESULTSCHECK
       // Each of these tests saves considerable work
       // (*) The abnormal case is where there is a conjunction following the executable part, such as +: 2 &  or (+: 2 & ).  To handle these we branch straight back to reexecute if this is not a final exec.
       // the withprobs below are needed to tip the compiler into keeping queue in a register.  That way the NEXTY is 1 fetch instead of 2.
-      if(withprob(GETSTACK0PT&PEXT0(pt0ecam,FLGPMSKX+1,1),0.1)){fs=fs1=QCWORD(stack[1].a); pt0ecam&=~FLGPMSK; pmask012=0<<FLGPMSKX; fsa=0; goto reexec012;}  // reexecutable line 1: go do it
+      if(withprob(GETSTACK0PT&PEXT0(pt0ecam,FLGPMSKX+1,1),0.1)){fs=fs1=QCWORD(stack[1].a); pt0ecam&=~FLGPMSK; pt0ecam|=pmask012=1<<FLGPMSKX; fsa=0; goto reexec012;}  // reexecutable line 1: go do it (new runs as line 0)
       if(unlikely(endstkpt!=(PTRPAR>>16))){jt=(J)(((I)jt+3^2)-1); continue;}   // if not final exec check for reexec
           // On its own the compiler makes a couple of bad optimization decisions, both involving jt, that don't improve the code but hoist some invariants outside the loop.
           // To avoid calculating these invariants we razzle-dazzle the compiler into not relying on constant jt. 

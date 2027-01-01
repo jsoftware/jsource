@@ -91,7 +91,7 @@ PT cases[] = {
  EDGE+AVN,  VERB+NOUN, ADV,  ANY,       0,  jtvadv,   1,2,1,  // 3
  EDGE+AVN,  VERB+NOUN, CONJ, VERB+NOUN, 0,  jtvconj,  1,3,1,  // 4
  EDGE+AVN,  VERB+NOUN, VERB, VERB,      0,  jtvfolk,  1,3,1,  // 5
- EDGE,      CAVN,      CAVN, ANY,       0,  jtvhook,  1,2,1,  // 6
+ EDGE,      CAVN,      CAVN, ANY,       0,  jtvhook,  1,2,1,  // 6 the ANY is allowed as part of the execution
  NAME+NOUN, ASGN,      CAVN, ANY,       0,  jtvis,    0,2,1,  // 7
  LPAR,      CAVN,      RPAR, ANY,       0,  jtvpunc,  0,2,0,  // 8
 };
@@ -839,7 +839,9 @@ reexec012:;  // enter here with fs, fs1, and pmask set when we know which line w
       // Consider the case name =. name , 3 + +
       // the name =. name , 3 will come to execution.  Can it inplace?  Yes, because the modified value of name will be on the stack after
       // execution.  That will then execute as (name' + +) creating a fork that will assign to name.  So we can inplace any execution, because
-      // it always produces a noun and the only things executable from the stack are tridents
+      // it always produces a noun and the only things executable from the stack are non-verbs: because
+      // we have name =: [NV] V N ...   and we know that N ... was not executable.   the stack will EDGE [V] N ... and then EDGE N ... which will be executable only if ...makes a trident NVC NCA NCC or the bident NC.  None of these
+      // has an N on the stack that could be damaged.
       I jtlsbs;  // will be LSB flags in jt
       if(withprob(!PTISNOTASGNNAME,0.1)){I targc;  //  Is this an assignment to a single name? targc is # refs in the assigned symbol that is allowed for inplaceables (depends on public/private).
        A zval=__atomic_load_n(&QCWORD(y)->mback.lookaside,__ATOMIC_RELAXED);  // fetch lookaside: (1) 0 for value error/unallocated (name_:)/synthetic; (2) 0x40 if unallocated but bucketed (i. e. positive bucketx), usually global; (3) local value
@@ -855,6 +857,9 @@ reexec012:;  // enter here with fs, fs1, and pmask set when we know which line w
          }else{zval=unlikely((pt0ecam&((ARLCLONED+JTFROMEXEC)<<LOCSYMFLGX)))?QCWORD(jtprobelocal(symorigin,QCWORD(y),jt->locsyms)):0;}  // look up the name if it is in a cloned table or from ". .  The normal case of undefined name in an uncloned
             // table is an unassigned name, but it could also come from (". 'name =. ') or (7!:2 'name =.') or a line in a script.  We judge that the value of supporting inplacing in those cases, considerable though it may be,
             // does not justify a name lookup for every initial assignment in every script; but we go ahead and look up in ". because the test is free.
+         // local names have not been ra()d, so they may be on the stack in execution, e. g. (a =. a + 1) , a   To prevent inplace on the assignment, we have to check all the names on the stack to see if
+         // they match zval.  As discussed above, the only things executable from the stack are tridents (and some errors), so we do not need to check the stack if the assignment is final
+         if(unlikely((US)pt0ecam!=0)){I i; for(i=4-PEXT0(pt0ecam,FLGPMSKX,1);stack[i].pt!=PTMARKBACK;++i)if(unlikely(zval==QCWORD(stack[i].a))){zval=0; goto abortzomb;}}   // abort if local name on stack matches the assignand
          targc=ACUC1;  // since local values are not ra()d, they will have AC=1 if inplaceable.  This will miss sparse values (which have been ra()d) which is OK
          zval=zval?zval:AFLAG0;  // if no zval, point to benign flags
         }else{
@@ -875,7 +880,8 @@ reexec012:;  // enter here with fs, fs1, and pmask set when we know which line w
         // not settle for 10 clocks.  We very much want to keep executing during the settlement so we don't want to risk a misprediction.  We should be executing
         // well into tpop* before zval settles.
         if(unlikely(AFLAG(zval)&AFVIRTUAL+AFRO+AFNJA)){zval=AFLAG(zval)&AFVIRTUAL+AFRO?0:zval;} else zval=AC(zval)==targc?zval:0;  // never if r/o or virtual; always if NJA; otherwise if AC right
-anchoredip:;  // here when we have detected that an anchored name is inplaceable
+anchoredip:;  // here when we have detected that an anchored name is inplaceable.  We always inplace it
+abortzomb:;  // here when we have to give up on inplacing
         jt->zombieval=zval;
        }
        jtlsbs=~(pt0ecam>>(FLGPMSKX+1-JTWILLBEREALIZEDX))&JTWILLBEREALIZED;  // set 'don't realize' on any line-0 or line-2 exec that is to be assigned, since the result would be realized right away

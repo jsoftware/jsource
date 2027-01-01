@@ -341,7 +341,8 @@ static F1X(jtlcolon){F12JT;A*v,x,y;C*s,*s0;I m,n;
     if(n==0){RZ(y=ds(CACE))  // if definition empty, give a box that we can amend into
     }else if(n==1){hdr[hdrl++]=':'; hdr[hdrl++]=' ';}else{hdr[hdrl++]=CLF;}  // Append :SP for oneliners, LF for others
   }else hdr[hdrl++]=' ';  // ordinary DD: {{SP
-  R raze(over(dfv2(z,box(str(hdrl,hdr)),ravel(stitch(box(scc(CLF)),y)),amend(num(0))),box(str(2,"}}"))));  //  ; ((<hdr) 0} , (<LF) ,. y) ,  <tlr
+  RZ(z=wordil(ope(tail(y)))) I trailcomment=AM(z)<AS(z)[0];  // 1 iff the last line has a comment
+  R raze(over(dfv2(z,box(str(hdrl,hdr)),ravel(stitch(box(scc(CLF)),y)),amend(num(0))),box(str(2+trailcomment,"\n}}"+1-trailcomment))));  //  ; ((<hdr) 0} , (<LF) ,. y) ,  <tlr  tlr is \n}} if last line has comment, }} otherwise
  }
  if(!((I)jtfg&JTEXPVALENCEOFF)&&(2>n||2==n&&1==AN(v[0])&&':'==CAV(C(v[0]))[0])){  // if all valences requested, and only one line, or monadic valence empty (i. e. first line is ':')
   // return one-line definition m : 'string'.  m will come from x

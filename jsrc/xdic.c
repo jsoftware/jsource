@@ -105,12 +105,12 @@ typedef struct ADic {
 #define DICFRESIZE (I8)32  // set if we are running out & will have to resize
 #define DICFSINGLETHREADED (I8)64  // set if we should bypass locking, assuming the user doesn't do put/get simultaneously
 // NOTE bit 7 of flags must be 0, used as LSB of a length
-#define HSIZEMPTY (6*BB)  // hsz>>this gives empty size in b`ytes
+#define HSIZEMPTY (6*BB)  // hsz>>this gives empty size in bytes
     C emptysiz;  // length in bytes of the chain field in the empty chain - never exceeding length of key  Top 3 bits always 0, used as LSBs of hashelesiz
 #define HSIZHASHELE (7*BB)  // hsz>>this gives hash-element size in bytes
 #define HSIZHASHELEB (HSIZHASHELE-LGBB)  // hsz>>this gives hash-element size in bits
-#define HSIZHSHBITS ((8*BB)-3)  // hsz>>this gives number of LSBs of hashvalue that are LSBs from the hash function
     C hashelesiz;  // number of bytes in a hash slot, 1-5 (we support only 4)
+#define HSIZHSHBITS ((8*BB)-3)  // hsz>>this gives number of LSBs of hashvalue that are LSBs from the hash function
    };
    UI8 hashsiz;  //  number of elements in hash table.  We leave space for 40 bits but we don't support more than 32
   } ;
@@ -287,15 +287,20 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
  I redblack=!!(flags&DICFRB);  // if only min,max, that's a red/black tree
  UI hashsiz=((DIC*)z)->bloc.hashsiz=redblack?0:IAV(box)[2];   // move hashsiz, which overwrites flags/lgminsiz/hashelesiz; 0 if not hash
  ((DIC*)z)->bloc.lgminsiz=CTLZI(UIAV(box)[0]|1); UI maxeles=IAV(box)[1]; ASSERT((I)maxeles>0,EVDOMAIN)   // save min size, get max# kvs
- UI hashelesiz;   // length of a kv index, in the hashtable or tree: max slot#, plus reserved (empty/tombstone/birthstone).  Subtract 1 for max code point.  top bit#+1 is #bits we need; round that up to #bytes
+ UI hashelesiz;   // length of a kv index in bytes, in the hashtable or tree: max slot#, plus reserved (empty/tombstone/birthstone).  Subtract 1 for max code point.  top bit#+1 is #bits we need; round that up to #bytes
  if(redblack){
   // red/black.  LSB of indexes is reserved for color
   hashelesiz=((DIC*)z)->bloc.hashelesiz=(CTLZI(maxeles+TREENRES-1)+1+1+(BB-1))>>LGBB;
   ASSERT(((DIC*)z)->bloc.hashelesiz!=0,EVDOMAIN)  // red/black trees don't support symbols
- }else{   // hash, nothing reserved in index
+ }else{   // hash: LSBs of index may be reserved for hash bits, to reduce number of key comparisons
   ASSERT((I)hashsiz>=0,EVDOMAIN)  // negative size would pass the next test as a huge unsigned number
   ASSERT(hashsiz>(maxeles+(maxeles>>4)),EVDEADLOCK)  // min, max, hash sizes.  Hash at least 6% spare
-  hashelesiz=((DIC*)z)->bloc.hashelesiz=(CTLZI(maxeles+HASHNRES-1)+1+(BB-1))>>LGBB;
+  // The hash element is an even # bytes, while maxeles may be shorter.  This leaves unused bits in the hash element.  We put them to good use, holding low-order bits of the hash for the key.  We can compare
+  // against these bits before making a key compare, and thus obviate the need for most key miscompares.  The hash bits are LSBs of the hash.  The number of saved hash bits can be from 0 to 6 to ensure that we can turn on a tombstone
+  // with a single byte write.  Saving key-accesses is most important for large maps that overflow D2$.
+  I maxkeybits=CTLZI(maxeles+HASHNRES-1)+1;   // number of bits needed to hold the hash index
+  hashelesiz=(maxkeybits+1+(BB-1))>>LGBB;  // add minimum of 1 for the hash bits, round up to even # bytes.  This is the size of the hash element
+  ((DIC*)z)->bloc.hashelesiz=(MIN((hashelesiz<<LGBB)-maxkeybits,5)<<(HSIZHSHBITS-HSIZHASHELE))+hashelesiz;
  }
  ((DIC*)z)->bloc.flags=flags;   // restore flags
  // Because we chain the empty keyslots on the empty chain, we must ensure that the length of that chain field
@@ -566,7 +571,7 @@ static INLINE I8* jtkeyprep(DIC *dic, void *k, I n, I8 *s,J jt,A ka){I i;
  }else{
   // user hash.  Call their function
   A h; RZ(h=((A (*)(J,A,A,A))*hf)(jt,ka,dic->bloc.hashcompself,dic->bloc.hashcompself))  // hash everything at once to avoid call overhead
-  RZ(h=mkwris(h)) ASSERT(AN(h)==n,EVLENGTH) if(unlikely(!(AT(h)&INT)))RZ(h=ccvt(INT,h,0)) s=(I8*)IAV(h);  // set s to writable block
+  RZ(h=mkwris(h)) ASSERT(AN(h)==n,EVLENGTH) if(unlikely(!(AT(h)&INT)))RZ(h=ccvt(INT,h,0)) s=(I8*)IAV(h);  // set s to writable block.  We could perhaps prefetch here
   if(!SY_64){A x; GATV0(x,FL,n,1) DO(n, I8AV1(x)[i]=((UI*)s)[i];) s=I8AV1(x);}  // s must be I8s
  }
  R s;
@@ -576,7 +581,7 @@ static INLINE I8* jtkeyprep(DIC *dic, void *k, I n, I8 *s,J jt,A ka){I i;
 // ********************************** get/has **********************************
 
 // Do the work for just 1 get. z is 0 for has
-static INLINE A jtget1(DIC *dic,void *k,A z,J jt,A adyad){
+static NOINLINE A jtget1(DIC *dic,void *k,A z,J jt,A adyad){  // scaf
  UI8 hsz=dic->bloc.hashsiz; UI8 kib=dic->bloc.klens; UI4 (*hf)(void*,I,J)=dic->bloc.hashfn;  // elesiz/hashsiz kbytelen/kitemlen hash function
  UI4 hsh=HPOLISH((*hf)(k,(UI4)kib,jt)); PREFETCH(&CAV1(dic->bloc.hash)[(((UI8)hsh*(UI4)hsz)>>32)*((hsz>>HSIZHASHELE)&0x7)]);   // start prefetch for the hash slot, which we try to keep in L2
  UI lv; DICLKRDRQ(dic,lv,dic->bloc.flags&DICFSINGLETHREADED);   // request read lock
@@ -620,7 +625,7 @@ exiterr:; z=0; goto retz;
 // resolve each key in the hash and copy the value (or default) to the result
 // a is default if given, 0 if not; or 1 if has
 // We take a read lock on the table and return with it
-static INLINE B jtgetslots(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT virt){I i;
+static NOINLINE B jtgetslots(DIC *dic,void *k,I n,I8 *s,void *zv,J jt,A a, VIRT virt){I i;  // scaf
  UI lv; DICLKRDRQ(dic,lv,dic->bloc.flags&DICFSINGLETHREADED);   // request read lock
  if(unlikely(!(dic->bloc.flags&DICFICF))){initvirt((A)virt.u,dic); initvirt((A)virt.h,dic); virt.self=dic->bloc.hashcompself; }   // fill in nonresizable info
  UI8 kib=dic->bloc.klens; I (*cf)(I,void*,void*)=dic->bloc.compfn; I vn=dic->bloc.vbytelen;   // more nonresizable: kbytelen/kitemlen   compare fn   size of a value in bytes 
@@ -662,7 +667,7 @@ skipunroll:; // here for the last iteration, where we don't look ahead
  };
  // copy using the kv indexes we calculated.  Copy in ascending order so we can overstore
  if(a==(A)1){DICLKRDRELKV(dic,lv) DO(n, ((C*)zv)[i]=s[i]>=0;)   // if processing has, just copy found status, then release lock
- }else if(vbase==0){DICLKRDRELKV(dic,lv) DO(n, ((I*)zv)[i]=s[i]>=0?s[i]:-1;)  // if symbol, copy just the slot#s, _1 if missing
+ }else if(vbase==0){DICLKRDRELKV(dic,lv) DO(n, ((I*)zv)[i]=s[i]>=0?s[i]>>(hsz>>HSIZHSHBITS):-1;)  // if symbols, copy just the slot#s, _1 if missing
  }else{
   DICLKRDWTV(dic,lv) DICLKRDRELK(dic,lv) // We have finished our use of the keys, but we must wait till the values are safe to copy
   JMCDECL(endmask) JMCSETMASK(endmask,vn,0)  // declare & set length of copy - with overstore
@@ -749,7 +754,7 @@ static DF2(jtdicget){DF12IP;A z;
 
 // put fast case: one key, no user hash or compare function.  We enter having requested a pre-write lock.
 // Result is the current lv with DICLMSKOKRET set and DICLMSKRESIZEREQ set if resize is needed.  Error is impossible
-static INLINE UI8 jtput1(DIC *dic,void *k,void *v,UI8 lv,J jt){
+static NOINLINE UI8 jtput1(DIC *dic,void *k,void *v,UI8 lv,J jt){  // scaf
  UI8 hsz=dic->bloc.hashsiz; UI8 kib=dic->bloc.klens; UI4 (*hf)(void*,I,J)=dic->bloc.hashfn; C *hashtbl=CAV1(dic->bloc.hash);  // elesiz/hashsiz kbytelen/kitemlen
  UI4 hsh=HPOLISH((*hf)(k,(UI4)kib,jt)); PREFETCH(&hashtbl[(((UI8)hsh*(UI4)hsz)>>32)*((hsz>>HSIZHASHELE)&0x7)]);
  // hash the key and prefetch from the hashtable
@@ -804,7 +809,7 @@ resize:;  // resize required.  We already have a write lock
 // resolve each key in the hash and copy new kvs
 // We have requested a prewrite lock; we may even have a full write lock on the keys and value
 // return holding a write lock on this dic; return value of lv (to make release faster in caller), with RET bits set to indicate error or resize request
-static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,VIRT virt){I i;
+static NOINLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,VIRT virt){I i;   // scaf
  if(unlikely(!(dic->bloc.flags&DICFICF))){initvirt((A)virt.u,dic); initvirt((A)virt.h,dic); virt.self=dic->bloc.hashcompself; }   // fill in nonresizable info
  UI8 kib=dic->bloc.klens; I (*cf)(I,void*,void*)=dic->bloc.compfn;   // kbytelen/kitemlen  compare func unchanged by resize
  DICLKRWWT(dic,lv)  // wait for pre-write lock to be granted (NOP if we already have a write lock).  The DIC may have been resized during the wait, so pointers and limits must be refreshed after the lock
@@ -821,18 +826,23 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
  // We search all the way to a hole so that if there is match we will find it before we take the write lock.  This has the benefit of speeding up the conflict search
  // We have to go in ascending order because later keys must overwrite earlier ones
  for(i=0;i<n;++i){
-  I8 tomb1=~0; I curslot=(((UI8)(UI4)s[i]*(UI4)hsz)>>32); I hval; // first tombstone (init none); convert hash to slot#;  place to read biased kv slot# into
+  I8 tomb1=~0; I curslot=(((UI8)(UI4)s[i]*(UI4)hsz)>>32); I hval; // first tombstone (init none); convert hash to slot#;  place to put unbiased kv slot# into
   while(1){
    I bhval=_bzhi_u64(*(UI4*)&hashtbl[curslot*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB));   // point to field beginning with hash value, clear higher bits. this is the (biased) hashndx
-   if(withprob((hval=bhval-HASHNRES)<0,0.3)){   // unbiased slot addr, in case found.  If hole or tombstone
-    I8 hc=((I8)bhval<<32)+curslot; tomb1=tomb1==~0?hc:tomb1;  // remember first spot we can store into, empty or tombstone, and its type
-    if(withprob(bhval<HASHTSTN,0.8)){hval=tomb1>>32; tomb1=(UI4)tomb1; hashtbl[tomb1*((hsz>>HSIZHASHELE)&0x7)]=hval|HASHBSTN; s[i]=((I8)0x100000000<<hval)+tomb1; break;}  // if we hit empty, we're done: mark first hole is birthstone; save its status before mark.  1 byte store for atomicity
-   }else{s[i]=hval; if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0,0.7))break;}  // if key match, we're done: we have saved the hashslot in s[] with high 32 bits 0
+   if(withprob((hval=bhval-(HASHNRES<<(hsz>>HSIZHSHBITS)))<0,0.3)){   // unbiased slot addr, in case found.  If hole or tombstone...
+    I8 hc=((I8)bhval<<32)+curslot; tomb1=tomb1==~0?hc:tomb1;  // remember (value tombstone/empty, only 1 byte needed)\(first spot we can store into, empty or tombstone, not incl hash bits)
+    if(withprob(bhval<(HASHTSTN<<(hsz>>HSIZHSHBITS)),0.8)){   // if empty...
+     bhval=tomb1>>32; tomb1=(UI4)tomb1;  // extract bhval and curslot at the first tombstone/empty
+     hashtbl[tomb1*((hsz>>HSIZHASHELE)&0x7)]=bhval|(HASHBSTN<<(hsz>>HSIZHSHBITS));  // turn on 1 bit indicating birthstone. 1 byte store for atomicity.  Does not need to rorce updates in other caches
+     s[i]=((I8)0x100000000<<(bhval>>(hsz>>HSIZHSHBITS)))+(tomb1<<(hsz>>HSIZHSHBITS))+((UI4)s[i]&(((I)1<<(hsz>>HSIZHSHBITS))-1));  // save hole type mask\hole hashslot#\hash of value
+     break;
+    }  // if we hit empty, we're done: mark first hole is birthstone; save its status before mark. 
+   }else if(withprob(((s[i]^hval)&(((I)1<<(hsz>>HSIZHSHBITS))-1))==0,0.6)&&(hval>>=(hsz>>HSIZHSHBITS),withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0,0.9))){s[i]=hval; break;}  // if key match, we're done: we have saved the hashslot in s[] with high 32 bits 0
    // no match.  try next hashslot
    if(unlikely(--curslot<0))curslot+=(UI4)hsz;  // move to next hash slot, wrap to end if we hit 0
   }
  }
- // new|conflict: s[i]=hole mask\hole hashndx (type is 1<<hole value)   old: s[i]=0\unbiased kv index of matching key   
+ // new|conflict: s[i]=hole type mask (1<<hole value)\hole hashndx\low hash   old: s[i]=0\unbiased kv index of matching key (no hash)
 
  if(unlikely(!(hsz&(DICFICF<<DICFBASE))))unbiasforcomp(virt)
  // pass slot# back to front, putting them into 3 chains: new kvs, old keys, conflict keys (each in front-to-back order).  Conflict keys are assumed vary rare (usually repeated keys)
@@ -844,14 +854,15 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
  if(unlikely(dic->bloc.cardinality+nnew>=(UI)dic->bloc.maxeles))goto lockforresize;  // if this would fill the last key, resize
  dic->bloc.cardinality+=nnew;  // account for the new keys
 
+ // s[i] is now chain\hole hashndx\low hash for new|conflict, chain\unbiased kv index of matching key\low hash for old
  // Now we move the new kvs into empty slots.  This wipes out the chain fields in the empties, so we have to create a separate list of where the empties were
- UI4 empty64[64][2]; UI4 (*empties)[][2]=(UI4 (*)[][2])empty64; if((UI)nnew>sizeof(empty64)/sizeof(empty64[0])){A ea; GATV0E(ea,FL,nnew,0,goto errexit) empties=(UI4 (*)[][2])DAV0(ea);}    // holding area for our empty list
+ UI4 empty64[64][2]; UI4 (*empties)[][2]=(UI4 (*)[][2])empty64; if((UI)nnew>sizeof(empty64)/sizeof(empty64[0])){A ea; GATV0E(ea,FL,nnew,0,goto errexit) empties=(UI4 (*)[][2])DAV0(ea);}    // holding area for our empty list, preferably on stack
 
- // chase the new kvs, taking an empty slot for each and copying the k and v into the tables. s[] holds chain\hashslot
- I vb=dic->bloc.vbytelen; UI emptyx=dic->bloc.emptyn; I cur;  // empty area & current pointer into it.  Length of a element is hsz>>HSIZHASHELE
+ // chase the new kvs, taking an empty slot for each and copying the k and v into the tables. s[] holds chain\hashslot\hash
+ I vb=dic->bloc.vbytelen; UI emptyx=dic->bloc.emptyn; I cur;  // empty area & current pointer into it.  Length of a element is hsz>>HSIZHASHELE.  cur is index of kv inthe input list
  for(nnew=0,cur=nroot;cur>=0;){
   I nxt=((I4*)(&s[cur]))[1];  // unroll the fetch once
-  (*empties)[nnew][0]=((I4*)(&s[cur]))[0]; (*empties)[nnew][1]=emptyx; ++nnew;  // save (hashslot we are about to use),(kv index to put into the hashslot)
+  (*empties)[nnew][0]=((I4*)(&s[cur]))[0]; (*empties)[nnew][1]=emptyx; ++nnew;  // save (hashslot we are about to use)\(kv index/hash to put into the hashslot)
   UI emptynxt=_bzhi_u64(*(UI4*)&kbase[emptyx*(kib>>32)],((hsz>>HSIZEMPTY)<<LGBB));  // get next empty, which must exist
   PUTKVNEW(kbase+emptyx*(kib>>32),(void*)((I)k+cur*(kib>>32)),kib>>32,hsz&(DICFKINDIR<<DICFBASE))
   if(vbase)PUTKVNEW(vbase+emptyx*vb,(void*)((I)v+(likely(cur<vn)?cur:cur%vn)*vb),vb,hsz&(DICFVINDIR<<DICFBASE));  // not worth testing to skip empty values; but skip symbols
@@ -861,8 +872,8 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
 
  DICLKWRRQ(dic,lv); DICLKWRWTK(dic,lv)  // request write lock and wait for keys to be modifiable.  No resize could be happening.
 
- // Now that we can freely modify the hash, put the biased hash index of the new kvs into the hash
- DQ(nnew, UI4 t=HDECEMPTY((*empties)[i][1]); WRHASH1234(t, hsz>>HSIZHASHELE, &hashtbl[(*empties)[i][0]*((hsz>>HSIZHASHELE)&0x7)]))
+ // Now that we can freely modify the hash, put the biased hash index of the new kvs, plus hash LSBs, into the hash
+ DQ(nnew, UI4 t=(HDECEMPTY((*empties)[i][1])<<((hsz>>HSIZHSHBITS)))+((*empties)[i][0]&(((I)1<<(hsz>>HSIZHSHBITS))-1)); WRHASH1234(t, hsz>>HSIZHASHELE, &hashtbl[((*empties)[i][0]>>((hsz>>HSIZHSHBITS)))*((hsz>>HSIZHASHELE)&0x7)]))  // kv index/hashbits, stored into hashslot
 
  // chase the conflict keys (in ascending order), updating everything.  They should be few.  For new kvs, also take an empty slot & update the keys.  Leave values in the conflict chain, in ascending order. s[i] indexes the hashslot
  // Since the original search searched all the way to a hole looking for a match, we know that the only match must come from a previous key in this put.  This key would necessarily have gone into the first tombstone found,
@@ -870,12 +881,12 @@ static INLINE UI8 jtputslots(DIC *dic,void *k,I n,void *v,I vn,I8 *s,J jt,UI lv,
  if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)   // first compare, then copy
  for(cur=croot,emptyx=dic->bloc.emptyn;cur>=0;){
   // cur is the current element of conflict chain, emptyx is the root of the empty chain
-  I8 nxthsh=s[cur];  // fetch chain\hashslot
-  I curslot=(UI4)nxthsh;  I hval; // slot was originally birthstone where the search ended.  Now it has been filled in, and we resume the search there.  It could match right there.  hval is biased kv slot# from hashtable
+  I8 nxthsh=s[cur];  // fetch chain\hashslot\hash
+  I curslot=(UI4)nxthsh>>(hsz>>HSIZHSHBITS); I hval; // slot was originally birthstone where the search ended.  Now it has been filled in, and we resume the search there.  It could match right there.  hval is biased kv slot# from hashtable
   while(1){
    hval=_bzhi_u64(*(UI4*)&hashtbl[curslot*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB));   // point to field beginning with hash value, clear higher bits. remember the hash value, which will be the index of the kv.  high 32 0='old key'
-   if((hval-=HASHNRES)<0)goto notfound;  // if we hit a hole (birthstones have been filled), go allocate a new kv
-   if(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+cur*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0)goto found;   // if key matches, hval is the slot
+   if((hval-=(HASHNRES<<(hsz>>HSIZHSHBITS)))<0)goto notfound;  // if we hit a hole (birthstones have been filled), go allocate a new kv; remove bias from hval\hashbits
+   if(((nxthsh^hval)&(((I)1<<(hsz>>HSIZHSHBITS))-1))==0&&keysne((UI4)kib,kbase+(kib>>32)*(hval>>=(hsz>>HSIZHSHBITS)),(void*)((I)k+cur*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0)goto found;   // if key matches, hval is the unbiased kv slot
    // no match
    if(unlikely(--curslot<0))curslot+=(UI4)hsz;  // move to next hash slot, wrap to end if we hit 0
   }
@@ -891,16 +902,16 @@ notfound:;
     hsz|=(DICFRESIZE<<DICFBASE);   // indicate resize needed
     break;  // continue with truncated value work
    }
-   hval=emptyx; // get empty slot, save as biased kv slot#
-   emptyx=HDECEMPTY(hval); WRHASH1234(emptyx, hsz>>HSIZHASHELE, &hashtbl[(UI4)curslot*((hsz>>HSIZHASHELE)&0x7)])   // set hashtable to point to new kv (biased)
+   hval=emptyx; // get empty slot, save as unbiased kv slot#
+   emptyx=(HDECEMPTY(hval)<<(hsz>>HSIZHSHBITS))+((UI4)nxthsh&((((I)1<<(hsz>>HSIZHSHBITS))-1))); WRHASH1234(emptyx, hsz>>HSIZHASHELE, &hashtbl[(UI4)curslot*((hsz>>HSIZHASHELE)&0x7)])   // set hashtable to point to new kv (biased)
    PUTKVNEW(kbase+hval*(kib>>32),(void*)((I)k+cur*(kib>>32)),kib>>32,hsz&(DICFKINDIR<<DICFBASE));    // copy the new key
    dic->bloc.cardinality++;  // account for the new keys
    emptyx=emptynxt;  // advance to next empty now that we have filled one in
    if(unlikely(!(hsz&(DICFICF<<DICFBASE))))biasforcomp(virt)   // key copying finished, back to compares
    // fall through...
-found:;  // hval is the kv slot we compared with, or a new empty kv slot
+found:;  // hval is the kv slot we compared with, or a new empty kv slot.  hash bits have been removed
   // copy the values later; save the kv index in s
-  ((UI4*)(&s[cur]))[0]=hval;  // remember the unbiased slot the value must be moved into.  This changes s[i] from hashslot index to kv index
+  ((UI4*)(&s[cur]))[0]=hval;  // remember the unbiased slot the value must be moved into, discarding hash bits.  This changes s[i] from hashslot index to kv index, for old and new values
   cur=nxthsh>>32;  // advance to next
  }
  // compares finished - no more copying of keys so no need for unbiascomp
@@ -988,7 +999,7 @@ abortexit:;
 
 // del fast case: one key, no user hash or compare function.  We enter having requested a pre-write lock.
 // Result has DICLKWRK=0 if the key did not exist, otherwise the current lv with DICLMSKOKRET set and DICLMSKRESIZEREQ set if resize is needed.  Error is impossible
-static INLINE UI8 jtdel1(DIC *dic,void *k,UI8 lv,J jt){
+static NOINLINE UI8 jtdel1(DIC *dic,void *k,UI8 lv,J jt){  // scaf
  UI8 hsz=dic->bloc.hashsiz; UI8 kib=dic->bloc.klens; UI4 (*hf)(void*,I,J)=dic->bloc.hashfn; C *hashtbl=CAV1(dic->bloc.hash);  // elesiz/hashsiz kbytelen/kitemlen
  UI4 hsh=HPOLISH((*hf)(k,(UI4)kib,jt)); PREFETCH(&hashtbl[(((UI8)hsh*(UI4)hsz)>>32)*((hsz>>HSIZHASHELE)&0x7)]);
  // hash the key and prefetch from the hashtable
@@ -1005,15 +1016,16 @@ static INLINE UI8 jtdel1(DIC *dic,void *k,UI8 lv,J jt){
  I curslot=(((UI8)(UI4)hsh*(UI4)hsz)>>32); I hval; //  convert hash to slot#;  first tombstone (init none);place to read biased kv slot# into
  while(1){
   hval=_bzhi_u64(*(UI4*)&hashtbl[curslot*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB));   // point to field beginning with hash value, clear higher bits. this is the (biased) hashndx
-  if(withprob(hval<HASHTSTN,0.3))goto notfound;   // if hole, nothing to delete
-  if(withprob((hval-=HASHNRES)>=0,0.8)&&withprob(((I (*)(I,void*,void*,J))*cf)((UI4)kib,k,kbase+(kib>>32)*hval,jt)==0,0.7))goto found;  // if key match, we're done: hval is the unbiased match
-  // no match.  try next hashslot
+  if(withprob(hval<(HASHTSTN<<(hsz>>HSIZHSHBITS)),0.3))goto notfound;   // if hole, nothing to delete
+  if(withprob((hval-=(HASHNRES<<(hsz>>HSIZHSHBITS)))>=0,0.8)  // not a hole...
+    && withprob(((hsh^hval)&((((I)1<<(hsz>>HSIZHSHBITS))-1)))==0,0.6)   // ...and match on hash bits...
+    && (hval>>=hsz>>HSIZHSHBITS,withprob(((I (*)(I,void*,void*,J))*cf)((UI4)kib,k,kbase+(kib>>32)*hval,jt)==0,0.9)))goto found;  // ...and match on key, we're done: hval is the unbiased match. discard hash bits to get kv#
   if(unlikely(--curslot<0))curslot+=(UI4)hsz;  // move to next hash slot, wrap to end if we hit 0
  }  // never fall through
-found:;  // hval is the kv slot we compared with, curslot points to the hashslot that matched
+found:;  // hval is the kv slot we compared equal with (including low hash bits), curslot points to the hashslot that matched
  DICLKWRWTK(dic,lv)  // wait for keys to be modifiable.  No resize is possible.  We have to wait for keys before we can wait for values.
  I emptyx=dic->bloc.emptyn;   // first empty
- I t=HASHTSTN; WRHASH1234(t, hsz>>HSIZHASHELE, &hashtbl[(UI4)curslot*((hsz>>HSIZHASHELE)&0x7)])  // mark the slot as a tombstone
+ I t=HASHTSTN<<(hsz>>HSIZHSHBITS); WRHASH1234(t, hsz>>HSIZHASHELE, &hashtbl[(UI4)curslot*((hsz>>HSIZHASHELE)&0x7)])  // mark the slot as a tombstone
  DELKV(kbase+hval*(kib>>32),kib>>32,hsz&(DICFKINDIR<<DICFBASE))   // erase the key before waiting for values
  t=emptyx; WRHASH1234(t,hsz>>HSIZEMPTY,&kbase[hval*(kib>>32)])  // chain old free chain from new deletion
  DICLKWRWTV(dic,lv)  // wait for values to be modifiable.  Return with lock on values
@@ -1024,7 +1036,7 @@ found:;  // hval is the kv slot we compared with, curslot points to the hashslot
  UI cs=(UI4)curslot; I curslotn=cs-1; if(unlikely(curslotn<0))curslotn+=(UI4)hsz;   // point to next slot
  if(_bzhi_u64(*(UI4*)&hashtbl[curslotn*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB))==0){
   // curslot is followed by a hole.  Flip it & its predecessor tombstones to holes
-  do{hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)]=0; if(unlikely(++cs==(UI4)hsz))cs=0;}while(_bzhi_u64(*(UI4*)&hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB))==HASHTSTN);  // only the low byte needs to change
+  do{hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)]=0; if(unlikely(++cs==(UI4)hsz))cs=0;}while(_bzhi_u64(*(UI4*)&hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)],(UI)(hsz>>HSIZHASHELEB))==((UI)HASHTSTN<<(hsz>>HSIZHSHBITS)));  // only the low byte needs to change
  }
  R lv|DICLMSKOKRET;  // good return, holding write lock on values/keys
 
@@ -1040,7 +1052,7 @@ notfound:;  // key not found.  lv has DICLMSKWRK set; we clear that as an indica
 // resolve each key in the hash and copy new kvs
 // We have requested a prewrite lock; we may even have a full write lock on the keys and value
 // return holding a write lock on this dic; rc=0 if error, rc=-1 to request a resize
-static INLINE UI8 jtdelslots(DIC *dic,void *k,I n,I8 *s,J jt,UI lv,VIRT virt){I i;
+static NOINLINE UI8 jtdelslots(DIC *dic,void *k,I n,I8 *s,J jt,UI lv,VIRT virt){I i;  // scaf
  if(unlikely(!(dic->bloc.flags&DICFICF))){initvirt((A)virt.u,dic); initvirt((A)virt.h,dic); virt.self=dic->bloc.hashcompself; }   // fill in nonresizable info
  UI8 kib=dic->bloc.klens; I (*cf)(I,void*,void*)=dic->bloc.compfn;    // more nonresizable
  DICLKRWWT(dic,lv)  // wait for pre-write lock to be granted (NOP if we already have a write lock).  The DIC may have been resized during the wait, so pointers and limits must be refreshed after the lock
@@ -1056,9 +1068,13 @@ for(i=n-1;i>=0;--i){  // loop over keys, descending for comp. ease
   I curslot=(((UI8)(UI4)s[i]*(UI4)hsz)>>32); I hval; // convert hash to slot#; place where biased kv# comes in
   while(1){
    hval=_bzhi_u64(*(UI4*)&hashtbl[curslot*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB));   // point to field beginning with hash value, clear higher bits. remember the hash value, which will be the index of the kv.  high 32 0='old key'
-   if(withprob((hval-=HASHNRES)<0,0.3)){  // hole or tombstone
-    if(withprob(hval<HASHTSTN-HASHNRES,0.8)){s[i]=~0; break;}   // hole, exit not found
-   }else if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0,0.7)){s[i]=((I8)hval<<32)+curslot; break;}  // match, exit found
+   if(withprob(hval<(HASHTSTN<<(hsz>>HSIZHSHBITS)),0.3)){s[i]=~0; break;}   // if hole, nothing to delete
+   if(withprob((hval-=(HASHNRES<<(hsz>>HSIZHSHBITS)))>=0,0.8)  // not a hole.  Remove bias from hval.  If not hole/tombstone...
+     && withprob((((UI4)s[i]^hval)&((((I)1<<(hsz>>HSIZHSHBITS))-1)))==0,0.6)   // ...and match on hash bits...
+     && (hval>>=hsz>>HSIZHSHBITS,withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0,0.9))){s[i]=((I8)hval<<32)+curslot; break;}  // ...and match on key, we're done: hval is the unbiased match. discard hash bits to get kv#
+// obsolete    if(withprob((hval-=HASHNRES)<0,0.3)){  // hole or tombstone
+// obsolete     if(withprob(hval<HASHTSTN-HASHNRES,0.8)){s[i]=~0; break;}   // hole, exit not found
+// obsolete    }else if(withprob(keysne((UI4)kib,kbase+(kib>>32)*hval,(void*)((I)k+i*(kib>>32)),hsz&(DICFICF<<DICFBASE),virt,errexit)==0,0.7)){s[i]=((I8)hval<<32)+curslot; break;}  // match, exit found
    if(unlikely(--curslot<0))curslot+=(UI4)hsz;  // move to next hash slot, wrap to end if we hit 0
   }
  }
@@ -1074,8 +1090,8 @@ for(i=n-1;i>=0;--i){  // loop over keys, descending for comp. ease
   I8 curslot=s[i];
   if(likely(curslot!=~0)){   // if slot not found, skip processing it
    UI hval=_bzhi_u64(*(UI4*)&hashtbl[(UI4)curslot*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB));  // read biased hashtable index, to see if it's a tombstone already (double del)
-   if(likely(hval>=HASHNRES)){  // don't clear a slot more than once
-    I t=HASHTSTN; WRHASH1234(t, hsz>>HSIZHASHELE, &hashtbl[(UI4)curslot*((hsz>>HSIZHASHELE)&0x7)])  // mark the slot as a tombstone
+   if(likely(hval>((UI)HASHTSTN<<(hsz>>HSIZHSHBITS)))){  // don't clear a slot more than once.  Birthstones impossible here
+    I t=(UI)HASHTSTN<<(hsz>>HSIZHSHBITS); WRHASH1234(t, hsz>>HSIZHASHELE, &hashtbl[(UI4)curslot*((hsz>>HSIZHASHELE)&0x7)])  // mark the slot as a tombstone, with hash bits clear
    }else s[i]=~0;  // mark a double delete like empty
   }
  }
@@ -1096,7 +1112,7 @@ for(i=n-1;i>=0;--i){  // loop over keys, descending for comp. ease
    UI cs=(UI4)curslot; I curslotn=cs-1; if(unlikely(curslotn<0))curslotn+=(UI4)hsz;   // point to next slot
    if(_bzhi_u64(*(UI4*)&hashtbl[curslotn*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB))==0){
     // curslot is followed by a hole.  Flip it & its predecessor tombstones to holes
-    do{hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)]=0; if(unlikely(++cs==(UI4)hsz))cs=0;}while(_bzhi_u64(*(UI4*)&hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)],(hsz>>HSIZHASHELEB))==HASHTSTN);  // only the low byte needs to change
+    do{hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)]=0; if(unlikely(++cs==(UI4)hsz))cs=0;}while(_bzhi_u64(*(UI4*)&hashtbl[cs*((hsz>>HSIZHASHELE)&0x7)],(UI)(hsz>>HSIZHASHELEB))==(UI)(HASHTSTN<<(hsz>>HSIZHSHBITS)));  // only the low byte needs to change
    }
   }
  }

@@ -1060,6 +1060,9 @@ forms2 =: <@".;._2 ] 0 : 0
 
 )
 
+11 21 31 10 20 30 -: {{ a =. 10 20 30 + y
+(a =. a + 1) , a }} 0
+
 NB. The generated testcases:
 
 NB. dyad forks

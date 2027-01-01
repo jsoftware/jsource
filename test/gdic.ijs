@@ -77,23 +77,30 @@ assert. 4 5 6 -: get__mydict 1 3
 assert. 3 -: count__mydict ''
 3 4 5 put__mydict 5 6
 assert. 4 -: count__mydict ''
-assert. (_3 ]\ 1 2 3 2 3 4 3 4 5) -: get__mydict 2 3 , 4 5 ,: 5 6
+assert. (_3 ]\ 1 2 3  2 3 4  3 4 5) -: get__mydict 2 3 , 4 5 ,: 5 6
 assert. 4 5 6 -: get__mydict 1 3
 (4 5 6,:5 6 7) put__mydict 6 7,:7 8
-assert. 3 4 5 -: get__mydict 5 6
+assert. 6 -: count__mydict ''
+assert. (_3 ]\ 3 4 5  4 5 6  5 6 7) -: get__mydict 5 6 , 6 7 ,: 7 8
 assert. 100 -: get__mydict :: (100"_) 7 7
 assert. 90 91 92 -: 90 91 92 get__mydict 7 7
 50 51 52 put__mydict 7 7  NB. Put to nonexistent
+assert. 7 -: count__mydict ''
 assert. 50 51 52 -: get__mydict 7 7
 60 61 62 put__mydict 7 7  NB. Put to existent
+assert. 7 -: count__mydict ''
 assert. 60 61 62 -: get__mydict 7 7
 (10 11 12,:20 21 22) put__mydict 8 8,:8 8  NB. Double put nonexistent
+assert. 8 -: count__mydict ''
 assert. 20 21 22 -: get__mydict 8 8
 (30 31 32,40 41 42,:50 51 52) put__mydict 9 9,9 9,:9 9  NB. Triple put nonexistent - keeps last
+assert. 9 -: count__mydict ''
 assert. 50 51 52 -: get__mydict 9 9
 (60 61 62,:70 71 72) put__mydict 8 8,:8 8  NB. Double put existent
+assert. 9 -: count__mydict ''
 assert. 70 71 72 -: get__mydict 8 8
 (80 81 82,83 84 85,:90 91 92) put__mydict 9 9,9 9,:9 9  NB. Triple put existent - keeps last
+assert. 9 -: count__mydict ''
 assert. 90 91 92 -: get__mydict 9 9
 assert. 1 1 -: has__mydict 8 8,:9 9
 assert. 9 -: count__mydict ''
@@ -326,27 +333,27 @@ naivedict =. '' conew 'naivedictionary'
 keyrank =. # keyshape
 valrank =. # valshape
 for. i. n_iter do.
-  assert. (count__x '') -: count__naivedict ''
+  assert. (count__x '') -: count__naivedict '' [ 1
   NB. Put.
   keys =. (batchshape , keyshape) genkey"0@$ 0
   vals =. (batchshape , valshape) genval"0@$ 0
   vals put__naivedict"(valrank , keyrank) keys
-  assert. EMPTY -: vals put__x keys
-  assert. (count__x '') -: count__naivedict ''
+  assert. EMPTY -: vals put__x keys [ 2
+  assert. (count__x '') -: count__naivedict '' [ 3
   NB. Get.
   keys =. (batchshape , keyshape) genkey"0@$ 0
   vals =. (batchshape , valshape) genval"0@$ 0
   naivemask =. has__naivedict"keyrank keys
   jhasans =. has__x keys
-  assert. jhasans -: naivemask
+  assert. jhasans -: naivemask [ 4
   if. -. valshape -: 0 do.
     fillatom =. {. (3!:0 (genval`:6) 0) c. ''
     jgetans =. (valshape $ fillatom) get__x keys
     jmask =. +./@,"valrank ] fillatom ~: jgetans
-    assert. jmask -: naivemask
+    assert. jmask -: naivemask [ 5
     naivegetans =. get__naivedict"keyrank (, naivemask) # (_ , keyshape) ($ ,) keys
     if. 1 -: +./ , naivemask do.
-      assert. naivegetans -: (, jmask) # (_ , valshape) ($ ,) jgetans
+      assert. naivegetans -: (, jmask) # (_ , valshape) ($ ,) jgetans [ 6
     end.
   end.
   NB. Delete.
@@ -355,15 +362,15 @@ for. i. n_iter do.
   naivemask =. has__naivedict"keyrank keys
   del__naivedict"keyrank keys
   jdelans =. del__x keys
-  assert. (count__x '') -: count__naivedict ''
-  assert. jdelans -: naivemask *. batchshapefordel ($ ,) ~:&.|. (_ , keyshape) ($ ,) keys
+  assert. (count__x '') -: count__naivedict '' [ 7
+  assert. jdelans -: naivemask *. batchshapefordel ($ ,) ~:&.|. (_ , keyshape) ($ ,) keys [ 8
 end.
 if. valshape -: 0 do.
-  assert. (> keys__naivedict) (-: +. *.&(0=#))&(/:~) items__x ''  NB. naive matches dict, or both are empty
+  assert. (> keys__naivedict) (-: +. *.&(0=#))&(/:~) items__x '' [ 9  NB. naive matches dict, or both are empty
 else.
   'keys vals' =. items__x ''
-  assert. (> keys__naivedict) (-: +. *.&(0=#))&(/:~) keys  NB. naive matches dict, or both are empty
-  assert. (# vals) -: # keys
+  assert. (> keys__naivedict) (-: +. *.&(0=#))&(/:~) keys [ 10  NB. naive matches dict, or both are empty
+  assert. (# vals) -: # keys [ 11
 end.
 destroy__naivedict ''
 destroy__x ''

@@ -448,7 +448,6 @@ jobs:
 # rpi32arm -------------------------------------------------------------
   jerpi32arm:
     name: JE (Linux arm32)
-    if: ${{ false }}
     needs: all
     runs-on: ubuntu-22.04-arm
     steps:
@@ -521,6 +520,7 @@ jobs:
 # rpi32 raspbian/bookworm (official 32-bit armhf image, build & test inside chroot)
   jerpi32raspbian:
     name: JE (Raspberry Pi OS Bookworm 32-bit)
+    if: ${{ false }}
     needs: all
     runs-on: ubuntu-24.04-arm
     steps:
@@ -1687,7 +1687,7 @@ jobs:
       - jemacos
       - jemacosarm
       - jeopenbsd
-      - jerpi32raspbian
+      - jerpi32arm
       - jerpi64arm
       - jewasm32
       - jewasm64
@@ -1734,7 +1734,7 @@ jobs:
       - jemacosarm
       - jeopenbsd
       - jeopenbsdarm64-build
-      - jerpi32raspbian
+      - jerpi32arm
       - jerpi64arm
       - jewasm32
       - jewasm64
@@ -1789,7 +1789,7 @@ jobs:
       - jemacosarm
       - jeopenbsd
       - jeopenbsdarm64
-      - jerpi32raspbian
+      - jerpi32arm
       - jerpi64arm
       - jewasm32
       - jewasm64

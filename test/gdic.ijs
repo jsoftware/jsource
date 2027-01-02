@@ -954,7 +954,23 @@ NB. Leak test.
 }} ''
 
 1: 0!:_1^:(-.IF64) '$'   NB. skip if not 64-bit...
-d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 7e7  NB. Test 4-byte hashele to make sure keyhash bits fit
+d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 17e6  NB. Test 4-byte hashele to make sure keyhash bits fit
+1 put__d i. 100
+100 = +/ has__d i. 100
+destroy__d''
+d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 24e6  NB. Test 4-byte hashele to make sure keyhash bits fit
+1 put__d i. 100
+100 = +/ has__d i. 100
+destroy__d''
+d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 30e6  NB. Test 4-byte hashele to make sure keyhash bits fit
+1 put__d i. 100
+100 = +/ has__d i. 100
+destroy__d''
+d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 32e6  NB. Test 4-byte hashele to make sure keyhash bits fit
+1 put__d i. 100
+100 = +/ has__d i. 100
+destroy__d''
+d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 40e6  NB. Test 4-byte hashele to make sure keyhash bits fit
 1 put__d i. 100
 100 = +/ has__d i. 100
 destroy__d''

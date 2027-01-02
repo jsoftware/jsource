@@ -298,10 +298,12 @@ static DF1(jtcreatedic1){DF12IP;A box,box1;  // temp for box contents
   // The hash element is an even # bytes, while maxeles may be shorter.  This leaves unused bits in the hash element.  We put them to good use, holding low-order bits of the hash for the key.  We can compare
   // against these bits before making a key compare, and thus obviate the need for most key miscompares.  The hash bits are LSBs of the hash.  The number of saved hash bits can be from 0 to 6 to ensure that we can turn on a tombstone
   // with a single byte write.  Saving key-accesses is most important for large maps that overflow D2$.
-  I maxkeybits=CTLZI(hashsiz)+1;   // number of bits needed to hold the hash index.  Really, we should need just enough bits to hold the element index+HASHNRES, but in the implementation we cram hash index\low hash bits into a 4-byte field,
+  I maxelexbits=CTLZI(maxeles+HASHNRES-1)+1;  // number of bits needed to hold the element index
+  I maxhashxbits=CTLZI(hashsiz-1)+1;   // number of bits needed to hold the hash index.  Really, we should need just enough bits to hold the element index+HASHNRES, but in the implementation we cram hash index\low hash bits into a 4-byte field,
          // so we mustn't keep more hash bits that will allow the hash index to fit.
-  hashelesiz=MIN((maxkeybits+1+(BB-1))>>LGBB,4);  // add minimum of 1 for the hash bits, round up to even # bytes.  This is the size of the hash element, not to exceed 4
-  ((DIC*)z)->bloc.hashelesiz=(MIN(MAX((hashelesiz<<LGBB)-maxkeybits,0),5)<<(HSIZHSHBITS-HSIZHASHELE))+hashelesiz;   // up to 5 bits of keyhash (6 would be OK, probably - we need to keep the tombstone/birthstone bits in the LSB)
+  hashelesiz=MIN((maxelexbits+1+(BB-1))>>LGBB,4);  // add minimum of 1 for the hash bits, round up to even # bytes.  This is the size of the hash element, not to exceed 4
+  I keyhashbits=MIN(((I)hashelesiz<<LGBB)-maxelexbits,32-maxhashxbits); keyhashbits=MIN(keyhashbits,5);    // up to 5 bits of keyhash (6 would be OK, probably - we need to keep the tombstone/birthstone bits in the LSB)
+  ((DIC*)z)->bloc.hashelesiz=(keyhashbits<<(HSIZHSHBITS-HSIZHASHELE))+hashelesiz;
  }
  ((DIC*)z)->bloc.flags=flags;   // restore flags
  // Because we chain the empty keyslots on the empty chain, we must ensure that the length of that chain field

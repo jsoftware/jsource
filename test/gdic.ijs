@@ -953,10 +953,12 @@ NB. Leak test.
  100 > (7!:0 '') - s0
 }} ''
 
+1: 0!:_1^:(-.IF64) '$'   NB. skip if not 64-bit...
 d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 7e7  NB. Test 4-byte hashele to make sure keyhash bits fit
 1 put__d i. 100
 100 = +/ has__d i. 100
 destroy__d''
+NB.$  end of skip
 d =: 'jdict' conew~ 'hash' ,&< 'initcapacity' ; 14e6  NB. Test 3-byte hashele to make sure keyhash bits fit
 1 put__d i. 100
 100 = +/ has__d i. 100
